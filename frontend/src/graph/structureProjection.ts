@@ -13,6 +13,8 @@ export type GraphProjection = {
   elements: ElementDefinition[];
   topologyKey: string;
   duplicateCount: number;
+  positions?: Record<string, { x: number; y: number }>;
+  rings?: { hop: number; radius: number }[];
 };
 export type ProjectionResult = { ok: true; value: GraphProjection } | { ok: false; reason: string };
 

@@ -8,6 +8,7 @@ import type {
   DetailedHealthResponseDto,
   EntitySearchResultDto,
   EventBlastRadiusResponseDto,
+  ImpactPathEdgeDto,
   EventDetailDto,
   RiskHistoryResponseDto,
   RiskSummaryDto,
@@ -24,6 +25,7 @@ import type {
   EventType,
   ExposureContribution,
   ImpactAnalysis,
+  ImpactPathEdge,
   PathEntity,
   RiskHistory,
   RiskLevel,
@@ -194,16 +196,26 @@ export function adaptCompanyRisk(dto: RiskSummaryDto): CompanyRiskSummary {
   return { companyId: dto.company_id, currentRisk: dto.risk_score, riskLevel: normalizeRiskLevel(dto.risk_level), contributingEventCount: dto.contributing_event_count, maxHops: dto.max_hops };
 }
 
+function impactEdges(edges: ImpactPathEdgeDto[] | null | undefined): ImpactPathEdge[] | undefined {
+  return edges?.map(edge => ({
+    id: edge.id, sourceCompanyId: edge.source_company_id, targetCompanyId: edge.target_company_id,
+    dependencyWeight: edge.dependency_weight, weightSource: edge.weight_source,
+    evidence: { availability: edge.evidence_status, source: edge.source ?? undefined,
+      sourceUrl: edge.source_url ?? undefined, confidence: edge.confidence ?? undefined },
+  }));
+}
+
 export function adaptCompanyBlastRadius(dto: BlastRadiusResponseDto): ImpactAnalysis {
   const paths = dto.companies.map((company) => {
     const nodes = pathEntities(company.path);
     const id = pathId(`company:${dto.company_id}:${company.company_id}`, nodes);
-    return { pathId: id, nodes, trace: { hop: company.hop_distance } };
+    return { pathId: id, nodes, edges: impactEdges(company.path_edges), trace: { hop: company.hop_distance, combinedPathDependency: company.path_dependency ?? undefined, distanceDecay: company.distance_decay ?? undefined } };
   });
   return {
     origin: { kind: "Company", id: dto.company_id, name: dto.company_id },
     maxHops: dto.max_hops,
     metricType: "TRANSMISSION_FACTOR",
+    hopCounts: dto.hop_counts,
     paths,
     targets: dto.companies.map((company, index) => ({
       company: { id: company.company_id, type: "Company", name: company.company_name },
@@ -220,6 +232,7 @@ export function adaptEventBlastRadius(dto: EventBlastRadiusResponseDto): ImpactA
     return {
       pathId: pathId(`event:${dto.event_id}:${company.company_id}`, nodes),
       nodes,
+      edges: impactEdges(company.path_edges),
       trace: {
         hop: company.hop_distance,
         initialRisk: company.initial_risk,
@@ -233,11 +246,15 @@ export function adaptEventBlastRadius(dto: EventBlastRadiusResponseDto): ImpactA
     origin: { kind: "Event", id: dto.event_id, name: normalizeEventType(dto.event_type ?? "Event") },
     maxHops: dto.max_hops,
     metricType: "PROPAGATED_RISK",
+    hopCounts: dto.hop_counts,
+    severity: dto.severity ?? undefined,
+    directCompanies: dto.direct_companies?.map(company => ({ id: company.company_id, type: "Company", name: company.name })),
     paths,
     targets: dto.companies.map((company, index) => ({
       company: { id: company.company_id, type: "Company", name: company.company_name },
       hop: company.hop_distance,
       propagatedRisk: company.propagated_risk,
+      riskLevel: RISK_LEVELS.includes(company.risk_level as RiskLevel) ? company.risk_level as RiskLevel : undefined,
       pathId: paths[index].pathId,
     })),
   };

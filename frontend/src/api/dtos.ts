@@ -69,11 +69,20 @@ export type RiskSummaryDto = {
 export type RiskHistoryPointDto = { timestamp: unknown; risk_score: number; risk_level: string; event_id: string };
 export type RiskHistoryResponseDto = { company_id: string; max_hops: 1 | 2 | 3; points: RiskHistoryPointDto[]; count: number };
 
+export type ImpactPathEdgeDto = {
+  id: string; source_company_id: string; target_company_id: string;
+  dependency_weight: number; weight_source: string; evidence_status: EvidenceAvailabilityDto;
+  source?: string | null; source_url?: string | null; confidence?: number | null;
+};
+
 export type BlastRadiusCompanyDto = {
   company_id: string;
   company_name: string;
   hop_distance: 1 | 2 | 3;
   transmission_factor: number;
+  path_dependency?: number | null;
+  distance_decay?: number | null;
+  path_edges?: ImpactPathEdgeDto[] | null;
   path: Record<string, unknown>[];
 };
 export type BlastRadiusResponseDto = {
@@ -94,10 +103,13 @@ export type EventBlastRadiusCompanyDto = {
   path_dependency: number;
   distance_decay: number;
   propagated_risk: number;
+  risk_level?: string | null;
+  path_edges?: ImpactPathEdgeDto[] | null;
   path: Record<string, unknown>[];
 };
 export type EventBlastRadiusResponseDto = {
   event_id: string;
+  direct_companies?: { company_id: string; name: string }[] | null;
   event_type?: string | null;
   severity?: "unknown" | "low" | "medium" | "high" | "critical" | null;
   max_hops: 1 | 2 | 3;

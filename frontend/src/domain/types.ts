@@ -125,9 +125,15 @@ export type RiskTrace = {
   propagatedRisk?: number;
 };
 
+export type ImpactPathEdge = {
+  id: string; sourceCompanyId: string; targetCompanyId: string;
+  dependencyWeight: number; weightSource: string; evidence: EvidenceRef;
+};
+
 export type ImpactPath = {
   pathId: string;
   nodes: PathEntity[];
+  edges?: ImpactPathEdge[];
   trace: RiskTrace;
 };
 
@@ -146,6 +152,9 @@ export type ImpactAnalysis = {
   targets: ImpactTarget[];
   paths: ImpactPath[];
   metricType: "PROPAGATED_RISK" | "TRANSMISSION_FACTOR";
+  directCompanies?: EntityRef[];
+  severity?: EventSeverity;
+  hopCounts?: Record<string, number>;
 };
 
 export type CompanyRiskSummary = {
