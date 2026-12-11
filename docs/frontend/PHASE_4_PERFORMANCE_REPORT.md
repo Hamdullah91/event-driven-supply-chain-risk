@@ -50,3 +50,7 @@ Exact code/documentation head 79f25c9; actual Edge 158.0.4370.61, Vite live dev,
 ## Phase 4C local live initial observations
 
 At d056517, local Neo4j 5.26.30/Edge 158.0.4370.61, one read-only browser test passed. Existing test-origin Event max hops 1/2/3: 2 nodes/1 edge each; sync+layout 10.1/1.5/0.8ms. ASML Company max hops 1/2/3: 2/1, 3/2, 3/2 nodes/edges; sync+layout 2.7/1.3/1.1ms. Single small graph observations, not independent repeated benchmark or end-to-end render. Successful archive independently reviewed: all eight PNGs and both JSON records. Fitted three-ring Impact labels small (34% narrow, 41% desktop); outer rings clip at preserved 97% zoom after scope expansion; scrolled full-page sticky shell capture overlays content. Final visual/readability checks 4I/4J. WS ECONNABORTED warnings persist. Final 4I/4J acceptance still open.
+
+## Phase 4D hosted build and request behavior
+
+At 9f7af30 hosted build JS 565.13 kB /158.18 gzip, CSS 121.41 /17.13, lazy ChartSurfaces 445.55 /125.78, existing lazy Cytoscape 435.52 /138.03. No extra per-company ranking browser storm: isolated analytics test observed only selected company risk query on initial load and no pointer-hover-triggered requests. Complete ranking uses bounded read-only transaction; no local dataset latency yet. Existing 19 advisories including 2 high production and chunk warning remain. Local ranking read timings, screenshots pending; final repeated performance/accessibility gates still 4I/4J.

@@ -52,13 +52,13 @@ Date: 2026-12-12 PKT. Scope: 4A baseline and 4B Structure milestone closed; fina
 | 4C-04 | Trace/multiple Events | COMPLETE — hosted and actual local milestone acceptance |
 | 4C-05 | Controlled replay | COMPLETE — hosted and actual local milestone acceptance |
 | 4C-06 | Impact acceptance | COMPLETE — hosted isolated H0–H3 and local live test passed; all eight screenshots reviewed |
-| 4D-01 | Shared charts | NOT STARTED |
-| 4D-02 | Risk history | NOT STARTED |
-| 4D-03 | Hop exposure | NOT STARTED |
-| 4D-04 | Event contributions | NOT STARTED |
-| 4D-05 | Global ranking | CONTRACT GAP |
-| 4D-06 | Industry matrix | CONTRACT GAP |
-| 4D-07 | Chart acceptance | NOT RUN |
+| 4D-01 | Shared charts | IMPLEMENTED — hosted verified, local acceptance pending |
+| 4D-02 | Risk history | IMPLEMENTED — hosted verified, local acceptance pending |
+| 4D-03 | Hop exposure | IMPLEMENTED — hosted verified, local acceptance pending |
+| 4D-04 | Event contributions | IMPLEMENTED — hosted verified, local acceptance pending |
+| 4D-05 | Global ranking | IMPLEMENTED — hosted verified, local acceptance pending |
+| 4D-06 | Industry matrix | IMPLEMENTED — hosted verified, local acceptance pending |
+| 4D-07 | Chart acceptance | PARTIAL — hosted actual Neo4j API/browser passed; local research graph and visual review pending |
 | 4E-01 | Geographic data gate | PARTIAL BASELINE ONLY |
 | 4E-02 | Map/table | NOT STARTED |
 | 4E-03 | Geographic aggregate | CONTRACT GAP |
@@ -88,7 +88,7 @@ Date: 2026-12-12 PKT. Scope: 4A baseline and 4B Structure milestone closed; fina
 | 4K-04 | Full-stack evaluation/research claims | NOT RUN |
 | 4K-05 | Verification/status rules | NOT RUN |
 
-P4-T01, T02, T03, T04, T05, T06, T07, T08, T09, T10, T11, T12, T13, T14, T15, T16, T17, T18, T19, T20, T21, T22, T23, T24, T25: final acceptance NOT RUN. Initial Phase 4A browser smoke/benchmark is not a substitute. C01/C02 verified; C03/C04 partially evidenced; C05–C40 remain open for final-head audit (including retesting inherited invariants). No scope deferrals approved. Sequence 4A -> 4B -> 4C -> 4D -> 4E (conditional) -> 4F -> 4G -> 4I -> 4J -> 4K, with 4H extensions only when required by dependent milestones and early tests throughout. Owner authorized 4B after 4A and 4C after 4B; 4D not authorized.
+P4-T01, T02, T03, T04, T05, T06, T07, T08, T09, T10, T11, T12, T13, T14, T15, T16, T17, T18, T19, T20, T21, T22, T23, T24, T25: final acceptance NOT RUN. Initial Phase 4A browser smoke/benchmark is not a substitute. C01/C02 verified; C03/C04 partially evidenced; C05–C40 remain open for final-head audit (including retesting inherited invariants). No scope deferrals approved. Sequence 4A -> 4B -> 4C -> 4D -> 4E (conditional) -> 4F -> 4G -> 4I -> 4J -> 4K, with 4H extensions only when required by dependent milestones and early tests throughout. Owner authorized 4B after 4A, 4C after 4B, 4D after 4C; 4E not authorized.
 
 ## Exit gate evidence (completed)
 
@@ -118,3 +118,7 @@ At d056517, both Blast Radius queries simplified to return exact hydrated Neo4j 
 ### Phase 4C gate — COMPLETE (milestone level)
 
 At d056517 actual local Edge/Neo4j 5.26.30 acceptance passed. Independently reviewed successful archive, all eight PNGs and both JSON records. At documentation head 79fdadd run 48895023266 completed successfully, all three jobs. Six 4C requirements addressed; 416 reproducible backend tests, 64 frontend, 33 integrity, five hosted browser tests (three Structure synthetic and two actual isolated Neo4j/Impact), plus local actual graph test. Final cross-milestone pipeline/publisher scenario in 4G remains required by section 8.6/12, and final P4-T/C checks remain open. Small labels, preserved viewport clipping of outer rings, sticky shell capture overlap, WS warnings, security and research data caveats recorded. No claim of natural-news validation. No 4D started; owner authorization required. No merge/freeze.
+
+## Phase 4D in progress
+
+Owner authorized 4D. Phase 4C closure run 48896170855 all jobs successful. See PHASE_4D_ANALYTICS_REPORT.md. Implemented Recharts, bounded reconstructed history correction, unique hop chart/drilldown, non-additive individual contributions, authoritative bounded population ranking/matrix (targeted 4H). At 9f7af30 run 48897892550 all jobs successful; 421 reproducible backend, 69 frontend, 33 integrity, 3 Structure browser + 2 isolated Impact browser + 1 actual analytics API + 1 actual analytics browser case. Local read-only test prepared at e73899d. Live research dataset and screenshots pending. Final 4I/J/security and 4G pipeline gates remain open. No 4E or main changes.
