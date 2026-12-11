@@ -30,8 +30,13 @@ export function useCompany(companyId: string | undefined) {
   return useQuery({ queryKey: queryKeys.company(companyId ?? ""), queryFn: ({ signal }) => api.getCompany(companyId!, signal).then(adaptCompany), enabled: Boolean(companyId) });
 }
 
-export function useCompanyNetwork(companyId: string | undefined, depth: 1 | 2 | 3) {
-  return useQuery({ queryKey: queryKeys.companyNetwork(companyId ?? "", depth), queryFn: ({ signal }) => api.getCompanyNetwork(companyId!, depth, signal).then(adaptCompanyNetwork), enabled: Boolean(companyId) });
+export function useCompanyNetwork(companyId: string | undefined, depth: 1 | 2 | 3, keepSameFocus = false) {
+  return useQuery({
+    queryKey: queryKeys.companyNetwork(companyId ?? "", depth),
+    queryFn: ({ signal }) => api.getCompanyNetwork(companyId!, depth, signal).then(adaptCompanyNetwork),
+    enabled: Boolean(companyId),
+    placeholderData: keepSameFocus ? previous => previous?.focus.id === companyId && previous?.focus.type === "Company" ? previous : undefined : undefined,
+  });
 }
 
 export function useEntitySearch(query: string, limit = 25) {

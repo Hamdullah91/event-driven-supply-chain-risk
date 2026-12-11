@@ -5,6 +5,9 @@ import { join } from "node:path";
 export default defineConfig({
   testDir: "./e2e",
   testMatch: "**/*.pw.mjs",
+  // Frozen 4A measurements belong to their original code head; the legacy
+  // canvas is intentionally retired from live Structure in 4B.
+  testIgnore: "**/phase4a-*.pw.mjs",
   fullyParallel: false,
   workers: 1,
   retries: 0,
