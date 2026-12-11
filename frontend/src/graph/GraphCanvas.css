@@ -1,0 +1,16 @@
+.production-graph { display: flex; flex-direction: column; gap: 0; min-width: 0; }
+.production-graph-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 10px 12px; border-bottom: 1px solid var(--color-border); background: var(--color-panel); }
+.production-graph-controls output { min-width: 42px; text-align: center; font-variant-numeric: tabular-nums; color: var(--color-text-secondary); font-size: 12px; }
+.production-graph-pan { display: flex; flex-wrap: wrap; gap: 2px; }
+.production-graph-frame { position: relative; min-width: 0; overflow: hidden; background-color: var(--color-app-bg); background-image: radial-gradient(#253142 0.8px, transparent 0.8px); background-size: 22px 22px; }
+.production-graph-host { position: relative; width: 100%; height: clamp(380px, 56vh, 680px); min-width: 0; touch-action: none; }
+.production-graph-overlay { position: absolute; inset: 0; display: grid; place-content: center; padding: 20px; text-align: center; background: var(--color-app-bg); color: var(--color-text-secondary); font-size: 14px; }
+.production-graph-context, .production-graph-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 10px 12px; border-top: 1px solid var(--color-border); background: var(--color-panel); color: var(--color-text-secondary); font-size: 12px; line-height: 1.5; }
+.production-graph-hover { overflow-wrap: anywhere; }
+.production-graph-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.production-graph-legend b { color: var(--entity-color); font-size: 17px; line-height: 1; }
+.production-graph-controls button:focus-visible, .structure-item:focus-visible, .structure-filter select:focus-visible, .structure-list summary:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+@media (max-width: 1024px) {
+  .production-graph-host { height: 420px; }
+  .production-graph-controls { gap: 4px; }
+}
