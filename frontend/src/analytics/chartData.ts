@@ -19,6 +19,10 @@ export function hopChartData(impact: ImpactAnalysis) {
     seen.add(target.company.id);
     rows[target.hop].count!++;
   }
+  if (impact.hopCounts) for (const row of rows) {
+    const reported = impact.hopCounts[String(row.hop)];
+    if (reported !== undefined && reported !== row.count) throw new Error("Returned hop count does not match unique representatives.");
+  }
   return rows;
 }
 
