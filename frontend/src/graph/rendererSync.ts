@@ -48,16 +48,16 @@ export function syncStructureRenderer(
     if (dataChanged) {
       const desired = new Map(projection.elements.map(element => [String(element.data.id), element]));
       cy.elements().forEach(element => {
-      const next = desired.get(element.id());
-      if (!next || (element.isEdge() && (element.data("source") !== next.data.source || element.data("target") !== next.data.target))) {
-        element.remove();
-      }
-    });
-    // Nodes precede edges in the validated projection.
-    for (const definition of projection.elements) {
-      const current = cy.getElementById(String(definition.data.id));
-      if (current.empty()) cy.add(dataCopy(definition));
-      else current.data({ ...definition.data });
+        const next = desired.get(element.id());
+        if (!next || (element.isEdge() && (element.data("source") !== next.data.source || element.data("target") !== next.data.target))) {
+          element.remove();
+        }
+      });
+      // Nodes precede edges in the validated projection.
+      for (const definition of projection.elements) {
+        const current = cy.getElementById(String(definition.data.id));
+        if (current.empty()) cy.add(dataCopy(definition));
+        else current.data({ ...definition.data });
       }
     }
     cy.elements().removeClass("graph-focus graph-muted graph-emphasis graph-primary graph-labelled graph-hover");

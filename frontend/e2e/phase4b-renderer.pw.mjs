@@ -141,8 +141,10 @@ test("synthetic renderer: canvas pointer, keyboard parity, filters and viewport"
   await expect(canvas(page)).toHaveAttribute("data-selected-renderer-id", "edge:operates");
   await expect(page.locator(".entity-inspector .inspector-identity p")).toHaveText("operates");
 
+  await expect(canvas(page)).toHaveAttribute("data-zoom", /[0-9]/);
+  const beforeZoomOut = Number(await canvas(page).getAttribute("data-zoom"));
   await page.getByRole("button", { name: "Zoom out", exact: true }).click();
-  await expect.poll(async () => Number(await canvas(page).getAttribute("data-zoom"))).toBeLessThan(3);
+  await expect.poll(async () => Number(await canvas(page).getAttribute("data-zoom"))).toBeLessThan(beforeZoomOut);
   const zoomBefore = Number(await canvas(page).getAttribute("data-zoom"));
   await page.getByRole("button", { name: "Zoom in", exact: true }).click();
   await expect.poll(async () => Number(await canvas(page).getAttribute("data-zoom"))).toBeGreaterThan(zoomBefore);
@@ -151,6 +153,7 @@ test("synthetic renderer: canvas pointer, keyboard parity, filters and viewport"
   await expect.poll(async () => Number(await canvas(page).getAttribute("data-pan-x"))).toBeGreaterThan(panBefore);
   await expect(canvas(page)).toHaveAttribute("data-layout-count", initialLayoutCount);
   await page.getByRole("button", { name: "Fit to View" }).click();
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
   const dragBox = await canvas(page).boundingBox();
   const dragPan = Number(await canvas(page).getAttribute("data-pan-x"));
   await page.mouse.move(dragBox.x + 8, dragBox.y + 8);

@@ -20,9 +20,13 @@ test("Phase 4B actual live Structure graph and navigation", async ({ page, reque
   const health = await get(request, "/api/v1/health/detailed");
   expect(health.services.neo4j.status).toBe("healthy");
   expect(health.services.event_poller.status).toBe("disabled");
-  const errors = [];
+  const errors = [], graphResponses = [];
   page.on("pageerror", error => errors.push(error.message));
-  const evidence = { browser: page.context().browser()?.version(), mode: "LIVE", screenshots: [], measurements: [], errors };
+  page.on("response", response => {
+    const url = new URL(response.url());
+    if (/^\\/companies\\/[^/]+\\/network$/.test(url.pathname)) graphResponses.push({ path: url.pathname, depth: url.searchParams.get("depth"), status: response.status() });
+  });
+  const evidence = { browser: page.context().browser()?.version(), mode: "LIVE", screenshots: [], measurements: [], graphResponses, errors };
   const screenshot = async name => {
     await page.screenshot({ path: testInfo.outputPath(name + ".png"), fullPage: true, animations: "disabled" });
     evidence.screenshots.push(name + ".png");
@@ -42,6 +46,7 @@ test("Phase 4B actual live Structure graph and navigation", async ({ page, reque
       readyMs: Math.round(performance.now() - start),
       graphSyncAndLayoutMs: Number(await canvas(page).getAttribute("data-layout-ms")),
     });
+    expect(graphResponses.some(r => r.path === "/companies/" + encodeURIComponent(id) + "/network" && r.depth === String(depth) && r.status === 200)).toBe(true);
     await screenshot(id + "-depth" + depth);
   }
 
@@ -78,7 +83,7 @@ test("Phase 4B actual live Structure graph and navigation", async ({ page, reque
   await assertGraph(page, graph);
   await expect(canvas(page)).toHaveAttribute("data-selected-renderer-id", "");
   await expect(page.locator(".entity-inspector")).toHaveCount(0);
-  const edge = graph.relationships[0];
+  const edge = graph.relationships.find(e => e.relationship_type === "SUPPLIES") ?? graph.relationships[0];
   if (edge) {
     // Select the exact backend relationship ID, not a guessed name.
     const item = page.locator("[data-structure-edge=" + JSON.stringify(edge.id) + "]");
@@ -87,13 +92,23 @@ test("Phase 4B actual live Structure graph and navigation", async ({ page, reque
     await page.keyboard.press("Enter");
     await expect(canvas(page)).toHaveAttribute("data-selected-renderer-id", "edge:" + edge.id);
     await expect(page.locator(".entity-inspector .inspector-identity p")).toHaveText(edge.id);
+    const source = graph.nodes.find(n => n.id === edge.source)?.name;
+    const target = graph.nodes.find(n => n.id === edge.target)?.name;
+    await expect(page.locator(".entity-inspector")).toContainText(source + " → " + target);
     await screenshot("tsmc-relationship-inspector");
-    await page.getByRole("button", { name: "Close inspector" }).click();
+    await page.getByRole("combobox", { name: "Relationship type", exact: true }).selectOption(edge.relationship_type);
+    await expect(canvas(page)).toHaveAttribute("data-selected-renderer-id", "edge:" + edge.id);
+    await expect(canvas(page)).toHaveAttribute("data-graph-edges", String(graph.relationships.filter(e => e.relationship_type === edge.relationship_type).length));
+    await page.getByRole("combobox", { name: "Relationship type", exact: true }).selectOption(edge.relationship_type === "SUPPLIES" ? "DEPENDS_ON" : "SUPPLIES");
+    await expect(page.locator(".entity-inspector")).toHaveCount(0);
+    await page.getByRole("button", { name: "Clear Filters" }).click();
+    await assertGraph(page, graph);
   }
 
   await page.locator('[data-structure-node="company:tsmc"]').click();
   await expect(page.locator(".entity-inspector")).toBeVisible();
   await page.getByRole("button", { name: "Fit to View" }).click();
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
   await expect(canvas(page)).toHaveAttribute("data-zoom", /[0-9]/);
   const initialZoom = Number(await canvas(page).getAttribute("data-zoom"));
   if (initialZoom < 3) {

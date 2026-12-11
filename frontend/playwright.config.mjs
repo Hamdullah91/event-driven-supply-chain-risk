@@ -15,7 +15,13 @@ export default defineConfig({
   expect: { timeout: 20_000 },
   reporter: "list",
   outputDir: process.env.PHASE4_PLAYWRIGHT_OUTPUT || join(tmpdir(), "supply-chain-phase4-playwright"),
-  ...(process.env.PHASE4_FIXTURE_CI === "1" ? { webServer: { command: "npm run preview -- --host 127.0.0.1 --port 5173 --strictPort", url: "http://127.0.0.1:5173", reuseExistingServer: false, timeout: 30_000 } } : {}),
+  ...(process.env.PHASE4_FIXTURE_CI === "1" || process.env.PHASE4_LIVE_TEST_SERVER === "1" ? {
+    webServer: {
+      command: process.env.PHASE4_FIXTURE_CI === "1" ? "npm run preview -- --host 127.0.0.1 --port 5173 --strictPort" : "npm run dev -- --host 127.0.0.1 --port 5173 --strictPort",
+      url: "http://127.0.0.1:5173", reuseExistingServer: false, timeout: 60_000,
+      env: { VITE_DATA_MODE: "live" },
+    },
+  } : {}),
   use: {
     baseURL: process.env.PHASE4_FRONTEND_URL || "http://127.0.0.1:5173",
     browserName: "chromium",
