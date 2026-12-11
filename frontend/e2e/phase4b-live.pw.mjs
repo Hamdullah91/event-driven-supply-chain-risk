@@ -24,7 +24,8 @@ test("Phase 4B actual live Structure graph and navigation", async ({ page, reque
   page.on("pageerror", error => errors.push(error.message));
   page.on("response", response => {
     const url = new URL(response.url());
-    if (/^\\/companies\\/[^/]+\\/network$/.test(url.pathname)) graphResponses.push({ path: url.pathname, depth: url.searchParams.get("depth"), status: response.status() });
+    const parts = url.pathname.split("/");
+    if (parts.length === 4 && parts[1] === "companies" && parts[3] === "network") graphResponses.push({ path: url.pathname, depth: url.searchParams.get("depth"), status: response.status() });
   });
   const evidence = { browser: page.context().browser()?.version(), mode: "LIVE", screenshots: [], measurements: [], graphResponses, errors };
   const screenshot = async name => {
