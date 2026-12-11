@@ -198,6 +198,9 @@ export type RiskHistory = {
   points: RiskHistoryPoint[];
   count: number;
   semantics: "EVENT_DERIVED_RECONSTRUCTION";
+  totalPoints?: number;
+  limit?: number;
+  truncated?: boolean;
 };
 
 export type SearchResult = {
@@ -235,3 +238,25 @@ export type RiskStreamMessage =
       triggerEventType?: string;
       timestamp: string;
     };
+
+export type RankingCompany = CompanyRiskSummary & {
+  name: string;
+  industries: { id: string; name: string }[];
+};
+export type IndustryRiskCounts = {
+  industryId: string | null;
+  name: string;
+  counts: Record<RiskLevel, number>;
+  companyCount: number;
+};
+export type RiskRanking = {
+  maxHops: HopDepth;
+  limit: number;
+  offset: number;
+  populationCount: number;
+  total: number;
+  zeroEventCount: number;
+  multiIndustryCount: number;
+  rows: RankingCompany[];
+  matrix: IndustryRiskCounts[];
+};

@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { api, type CompanyFilters } from "../api/endpoints";
+import { api, type CompanyFilters, type RankingFilters } from "../api/endpoints";
 import {
   adaptAgentAnswer,
   adaptCompany,
@@ -11,6 +11,7 @@ import {
   adaptEvent,
   adaptEventBlastRadius,
   adaptRiskHistory,
+  adaptRiskRanking,
   adaptSearchResult,
   adaptSystemHealth,
 } from "../api/adapters";
@@ -83,4 +84,8 @@ export function useDetailedHealth() {
 
 export function useAgentQuery() {
   return useMutation({ mutationFn: (question: string) => api.queryAgent(question).then(adaptAgentAnswer) });
+}
+
+export function useRiskRanking(filters: RankingFilters, enabled = true) {
+  return useQuery({queryKey:queryKeys.riskRanking(filters),queryFn:({signal})=>api.getRiskRanking(filters,signal).then(adaptRiskRanking),enabled,staleTime:60_000,retry:false});
 }

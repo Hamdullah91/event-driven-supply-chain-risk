@@ -1,6 +1,7 @@
-import type { CompanyFilters } from "../api/endpoints";
+import type { CompanyFilters, RankingFilters } from "../api/endpoints";
 
 export const queryKeys = {
+  riskRanking: (filters: RankingFilters) => ['risk-ranking', filters] as const,
   companies: (filters: CompanyFilters = {}) => ["companies", filters] as const,
   company: (companyId: string) => ["company", companyId] as const,
   companyNetwork: (companyId: string, depth: number) => ["company-network", companyId, depth] as const,

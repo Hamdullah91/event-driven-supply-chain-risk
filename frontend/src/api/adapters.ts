@@ -11,6 +11,7 @@ import type {
   ImpactPathEdgeDto,
   EventDetailDto,
   RiskHistoryResponseDto,
+  RiskRankingDto,
   RiskSummaryDto,
   RiskUpdatedDto,
   ConnectionEstablishedDto,
@@ -28,6 +29,7 @@ import type {
   ImpactPathEdge,
   PathEntity,
   RiskHistory,
+  RiskRanking,
   RiskLevel,
   RiskStreamMessage,
   SearchResult,
@@ -293,6 +295,9 @@ export function adaptRiskHistory(dto: RiskHistoryResponseDto): RiskHistory {
     maxHops: dto.max_hops,
     count: dto.count,
     semantics: "EVENT_DERIVED_RECONSTRUCTION",
+    totalPoints: dto.total_points ?? undefined,
+    limit: dto.limit ?? undefined,
+    truncated: dto.truncated ?? undefined,
     points: dto.points.map((point) => ({ timestamp: toTimestamp(point.timestamp), currentRisk: point.risk_score, riskLevel: normalizeRiskLevel(point.risk_level), eventId: point.event_id })),
   };
 }
@@ -333,4 +338,23 @@ export function adaptRiskStreamMessage(dto: ConnectionEstablishedDto | RiskUpdat
     ...(dto.trigger_event_type ? { triggerEventType: normalizeEventType(dto.trigger_event_type) } : {}),
     timestamp: dto.timestamp,
   };
+}
+
+export function adaptRiskRanking(dto: RiskRankingDto): RiskRanking {
+  const integer = (n: number) => Number.isInteger(n) && n >= 0;
+  const requireValid = (condition: boolean) => { if (!condition) throw new Error("Malformed ranking response. Complete population unavailable."); };
+  requireValid([1,2,3].includes(dto.max_hops) && [dto.limit,dto.offset,dto.population_count,dto.total,dto.zero_event_count,dto.multi_industry_count].every(integer)
+    && dto.limit >= 1 && dto.limit <= 100 && dto.total <= dto.population_count && dto.zero_event_count <= dto.population_count && dto.multi_industry_count <= dto.population_count
+    && dto.rows.length === Math.min(dto.limit, Math.max(0,dto.total-dto.offset))
+    && new Set(dto.rows.map(row=>row.company_id)).size === dto.rows.length);
+  for (const row of dto.rows) requireValid(Boolean(row.company_id && row.name) && RISK_LEVELS.includes(row.risk_level as RiskLevel)
+    && Number.isFinite(row.risk_score) && row.risk_score >= 0 && row.risk_score <= 1 && integer(row.contributing_event_count)
+    && row.industries.every(i=>Boolean(i.id && i.name)) && new Set(row.industries.map(i=>i.id)).size===row.industries.length);
+  requireValid(new Set(dto.matrix.map(row=>row.industry_id)).size===dto.matrix.length);
+  for (const row of dto.matrix) requireValid(Boolean(row.name) && integer(row.company_count) && row.company_count <= dto.population_count
+    && RISK_LEVELS.every(level=>integer(row.counts[level])) && RISK_LEVELS.reduce((sum,level)=>sum+row.counts[level],0)===row.company_count);
+  return {maxHops:dto.max_hops,limit:dto.limit,offset:dto.offset,populationCount:dto.population_count,total:dto.total,
+    zeroEventCount:dto.zero_event_count,multiIndustryCount:dto.multi_industry_count,
+    rows:dto.rows.map(row=>({...adaptCompanyRisk({...row,max_hops:dto.max_hops}),name:row.name,industries:row.industries})),
+    matrix:dto.matrix.map(row=>({industryId:row.industry_id,name:row.name,counts:row.counts as Record<RiskLevel,number>,companyCount:row.company_count}))};
 }

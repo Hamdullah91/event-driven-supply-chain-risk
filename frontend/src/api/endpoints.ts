@@ -12,6 +12,7 @@ import type {
   EventDetailDto,
   EventListResponseDto,
   RiskHistoryResponseDto,
+  RiskRankingDto,
   RiskSummaryDto,
 } from "./dtos";
 
@@ -26,7 +27,12 @@ function queryString(values: Record<string, string | number | undefined>): strin
 
 export type CompanyFilters = { limit?: number; offset?: number; search?: string; industryId?: string; entityType?: string };
 
+export type RankingFilters = { maxHops: 1 | 2 | 3; limit: number; offset: number; industryId?: string; unassigned?: boolean; riskLevel?: string };
+
 export const api = {
+  getRiskRanking(filters: RankingFilters, signal?: AbortSignal) {
+    return apiRequest<RiskRankingDto>(`/api/v1/risk/ranking${queryString({max_hops:filters.maxHops,limit:filters.limit,offset:filters.offset,industry_id:filters.industryId,unassigned:filters.unassigned ? 'true' : undefined,risk_level:filters.riskLevel})}`, {signal,timeoutMs:25000});
+  },
   listCompanies(filters: CompanyFilters = {}, signal?: AbortSignal) {
     return apiRequest<CompanyListResponseDto>(`/companies${queryString({ limit: filters.limit ?? 100, offset: filters.offset ?? 0, search: filters.search, industry_id: filters.industryId, entity_type: filters.entityType })}`, { signal });
   },

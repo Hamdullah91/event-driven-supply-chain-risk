@@ -67,7 +67,7 @@ export type RiskSummaryDto = {
 };
 
 export type RiskHistoryPointDto = { timestamp: unknown; risk_score: number; risk_level: string; event_id: string };
-export type RiskHistoryResponseDto = { company_id: string; max_hops: 1 | 2 | 3; points: RiskHistoryPointDto[]; count: number };
+export type RiskHistoryResponseDto = { company_id: string; max_hops: 1 | 2 | 3; points: RiskHistoryPointDto[]; count: number; total_points?: number | null; limit?: number | null; truncated?: boolean | null };
 
 export type ImpactPathEdgeDto = {
   id: string; source_company_id: string; target_company_id: string;
@@ -171,4 +171,16 @@ export type RiskUpdatedDto = {
   max_hops: 1 | 2 | 3;
   trigger_event_type?: string | null;
   timestamp: string;
+};
+
+export type RiskRankingDto = {
+  max_hops: 1 | 2 | 3;
+  limit: number;
+  offset: number;
+  population_count: number;
+  total: number;
+  zero_event_count: number;
+  multi_industry_count: number;
+  rows: { company_id: string; name: string; industries: {id:string;name:string}[]; risk_score:number; risk_level:string; contributing_event_count:number }[];
+  matrix: {industry_id:string|null; name:string; counts:Record<string,number>; company_count:number}[];
 };
