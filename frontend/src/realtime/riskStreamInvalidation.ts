@@ -34,8 +34,12 @@ export async function invalidateForRiskUpdate(
   );
 }
 
-export async function refetchForRiskUpdate(queryClient: QueryClient, update: RiskUpdateIdentity): Promise<void> {
+export async function refetchForRiskUpdate(queryClient: QueryClient, update: RiskUpdateIdentity & { pendingUpdates?: RiskUpdateIdentity[] }): Promise<void> {
+  const prefixes = new Map<string, readonly string[]>();
+  for (const item of update.pendingUpdates ?? [update]) {
+    for (const key of riskUpdateQueryPrefixes(item)) prefixes.set(JSON.stringify(key), key);
+  }
   await Promise.all(
-    riskUpdateQueryPrefixes(update).map((queryKey) => queryClient.refetchQueries({ queryKey, type: "active" })),
+    [...prefixes.values()].map((queryKey) => queryClient.refetchQueries({ queryKey, type: "active" })),
   );
 }
