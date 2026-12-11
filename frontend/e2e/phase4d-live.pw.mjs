@@ -41,7 +41,8 @@ test("Phase 4D actual research graph: bounded ranking, history, contributions, c
   expect(health.services.event_poller.status).toBe("disabled");
   const snapshot=async()=>{const data=await get(request,"/api/v1/events?limit=500&offset=0");return data.events.map(e=>({id:e.event_id,severity:e.severity,timestamp:e.timestamp})).sort((a,b)=>a.id.localeCompare(b.id));};
   const before=await snapshot();
-  const errors=[],calls=[],screenshots=[],scopes=[];
+  const errors=[],calls=[],screenshots=[],scopes=[],duplicateKeyWarnings=[];
+  page.on("console",message=>{if(/same key|duplicate key|unique.*key.*prop/i.test(message.text()))duplicateKeyWarnings.push(message.text());});
   page.on("pageerror",error=>errors.push(error.message));
   page.on("request",req=>{if(["fetch","xhr"].includes(req.resourceType()))calls.push(new URL(req.url()).pathname);});
   const capture=async name=>{await page.screenshot({path:testInfo.outputPath(name+".png"),fullPage:true,animations:"disabled"});screenshots.push(name+".png");};
@@ -84,10 +85,13 @@ test("Phase 4D actual research graph: bounded ranking, history, contributions, c
       const table=page.getByRole("table",{name:"Individual Event contribution values"});
       for(let i=0;i<Math.min(8,exposures.exposures.length);i++)await expect(table.locator("tbody tr").nth(i)).toContainText(exposures.exposures[i].propagated_risk.toFixed(3));
     }
-    await expect(page.locator('[data-hop-count="0"]')).toContainText("N/A");
+    await expect(page.getByRole("heading",{name:"Hop exposure distribution",exact:true})).toHaveCount(1);
+    await expect(page.getByRole("heading",{name:"Individual Event contributions",exact:true})).toHaveCount(1);
+    await expect(page.locator('[data-hop-count="0"]')).toHaveCount(1);
+    await expect(page.locator('[data-hop-count="0"]').locator("span")).toHaveText("N/A");
     for(let hop=1;hop<=3;hop++){
       const count=hop<=hops?downstream.hop_counts[String(hop)]:"N/A";
-      await expect(page.locator('[data-hop-count="'+hop+'"]')).toContainText(String(count));
+      await expect(page.locator('[data-hop-count="'+hop+'"]').locator("span")).toHaveText(String(count));
     }
     scopes.push({hops,population:ranking.population_count,zeroEventCount:ranking.zero_event_count,multiIndustryCount:ranking.multi_industry_count,matrix:ranking.matrix,rankingTop:ranking.rows.slice(0,5),sampleIds:samples.map(r=>r.company_id),history:history.points,contributionCount:exposures.exposures.length,downstreamCounts:downstream.hop_counts,rankReadMs:rankMs});
     await capture("tsmc-analytics-hops-"+hops);
@@ -100,7 +104,7 @@ test("Phase 4D actual research graph: bounded ranking, history, contributions, c
   const eventId=events[1]??events[0];
   const event=await get(request,"/api/v1/events/"+encodeURIComponent(eventId)+"/blast-radius?max_hops=3");
   await page.getByRole("combobox",{name:"Hop exposure origin"}).selectOption(eventId);
-  for(let hop=0;hop<=3;hop++)await expect(page.locator('[data-hop-count="'+hop+'"]')).toContainText(String(event.hop_counts[String(hop)]));
+  for(let hop=0;hop<=3;hop++)await expect(page.locator('[data-hop-count="'+hop+'"]').locator("span")).toHaveText(String(event.hop_counts[String(hop)]));
   await capture("event-hop-distribution");
   const selectedHop=event.companies[0]?.hop_distance??0;
   await page.locator('[data-hop-count="'+selectedHop+'"]').click();
@@ -129,6 +133,7 @@ test("Phase 4D actual research graph: bounded ranking, history, contributions, c
   await capture("analytics-narrow");
   expect(await snapshot()).toEqual(before);
   expect(errors).toEqual([]);
+  expect(duplicateKeyWarnings).toEqual([]);
   const report={mode:"LIVE research graph; no writes",browser:page.context().browser()?.version(),scopes,screenshots,errors,initialRiskIds,events:before,selectedContributionEvent:eventId};
   await writeFile(testInfo.outputPath("phase4d-live-evidence.json"),JSON.stringify(report,null,2));
   console.log(JSON.stringify({mode:report.mode,browser:report.browser,scopes:scopes.map(s=>({hops:s.hops,population:s.population,zeroEventCount:s.zeroEventCount,multiIndustryCount:s.multiIndustryCount,rankReadMs:s.rankReadMs,historyPoints:s.history.length,contributions:s.contributionCount,downstream:s.downstreamCounts})),screenshots,errors,initialRiskIds,selectedContributionEvent:eventId},null,2));

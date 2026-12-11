@@ -67,8 +67,8 @@ export function LiveRiskAnalysisPage() {
       </section>
 
       <HistoryPanel query={history} companyId={companyId} maxHops={maxHops}/>
-      <HopExposurePanel key={companyId+":"+maxHops} companyId={companyId} maxHops={maxHops} exposures={exposure.data??[]}/>
-      <ContributionsPanel key={companyId+":"+maxHops} query={exposure} companyId={companyId} maxHops={maxHops}/>
+      <HopExposurePanel key={"hop-exposure:"+companyId+":"+maxHops} companyId={companyId} maxHops={maxHops} exposures={exposure.data??[]}/>
+      <ContributionsPanel key={"contributions:"+companyId+":"+maxHops} query={exposure} companyId={companyId} maxHops={maxHops}/>
       <section className="live-risk-lens-bar" aria-label="Analytical lens"><span className="metadata-text">ANALYTICAL LENS</span>{(["NETWORK", "GEOGRAPHY", "HEATMAP"] as Lens[]).map((item) => <button type="button" key={item} className={lens === item ? "is-active" : ""} onClick={() => setLens(item)}>{item === "NETWORK" ? <BarChart3 size={14} /> : item === "GEOGRAPHY" ? <Map size={14} /> : <Activity size={14} />}{item}</button>)}</section>
       {lens === "NETWORK" ? <Panel variant="workspace" eyebrow="Company scope" title="Network Lens"><div className="phase2-network-empty"><div><strong>Open Impact for propagation analysis</strong><span>The dedicated Network workspace owns the live Structure/Impact visualization so Risk Analysis does not create a second graph system.</span></div><Button variant="primary" onClick={() => navigate(`/network?mode=impact&focusType=Company&focusId=${encodeURIComponent(companyId)}&maxHops=${maxHops}`)}>Open Impact</Button></div></Panel> : <Panel variant="workspace" eyebrow={lens} title={`${lens[0]}${lens.slice(1).toLowerCase()} lens unavailable`}><RiskState text={lens === "GEOGRAPHY" ? "Verified coordinate coverage is not guaranteed by the current public contracts. No map coordinates are invented." : "The industry count matrix below provides the supported complete research-graph grouping; geographic heatmaps remain unavailable."} /></Panel>}
 

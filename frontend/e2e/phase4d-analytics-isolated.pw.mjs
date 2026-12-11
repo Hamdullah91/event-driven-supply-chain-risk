@@ -60,7 +60,8 @@ test("actual isolated Neo4j analytics: complete ranking, history window and indu
 
 test("actual browser charts: values, exact drilldown, filters, empty/error and responsive",async({page,request},testInfo)=>{
   expect(process.env.PHASE4C_ISOLATED).toBe("1");
-  const errors=[],calls=[];
+  const errors=[],calls=[],duplicateKeyWarnings=[];
+  page.on("console",message=>{if(/same key|duplicate key|unique.*key.*prop/i.test(message.text()))duplicateKeyWarnings.push(message.text());});
   page.on("pageerror",e=>errors.push(e.message));
   page.on("request",req=>{if(["fetch","xhr"].includes(req.resourceType()))calls.push(new URL(req.url()).pathname);});
   const history=await get(request,"/risk/p4c-d/history?max_hops=3&limit=100");
@@ -83,6 +84,29 @@ test("actual browser charts: values, exact drilldown, filters, empty/error and r
     await expect(table.locator("tbody tr").nth(i)).toContainText(exposures.exposures[i].propagated_risk.toFixed(3));
   }
   await expect(page.locator('[data-hop-count="0"]')).toContainText("N/A");
+  // Regression: changing scope on the same hash route must remove old
+  // panels, not leave duplicate controls from sibling React keys.
+  const scope=page.getByRole("region",{name:"Risk analysis scope"});
+  for(const hops of [1,2,3,2,1,3]){
+    await scope.getByRole("button",{name:String(hops),exact:true}).click();
+    await expect(page).toHaveURL(new RegExp("maxHops="+hops+"(?:&|$)"));
+    await expect(page.locator(".live-risk-primary")).toContainText("max "+hops+" hops");
+    await expect(page.getByRole("heading",{name:"Hop exposure distribution",exact:true})).toHaveCount(1);
+    await expect(page.getByRole("heading",{name:"Individual Event contributions",exact:true})).toHaveCount(1);
+    await expect(page.getByRole("heading",{name:"Event-derived risk history",exact:true})).toHaveCount(1);
+    await expect(page.locator('[data-hop-count="0"]')).toHaveCount(1);
+    await expect(page.locator('[data-hop-count="0"]')).toContainText("N/A");
+    await expect(page.getByTestId("ranking-coverage")).toContainText("max "+hops+" hops");
+    await expect(page.getByRole("combobox",{name:"Hop exposure origin"})).toHaveCount(1);
+    const body=await get(request,"/risk/p4c-d/blast-radius?max_hops="+hops);
+    for(let h=1;h<=3;h++){
+      const control=page.locator('[data-hop-count="'+h+'"]');
+      await expect(control).toHaveCount(1);
+      await expect(control.locator("span")).toHaveText(h<=hops?String(body.hop_counts[String(h)]):"N/A");
+    }
+  }
+  await expect(page.getByTestId("history-chart").locator("svg.recharts-surface")).toBeVisible();
+  await expect(page.getByTestId("contribution-chart").locator("svg.recharts-surface")).toBeVisible();
   const beforeHover=calls.length;
   await page.getByTestId("history-chart").locator("svg.recharts-surface").hover();
   await page.getByTestId("contribution-chart").locator("svg.recharts-surface").hover();
@@ -128,5 +152,6 @@ test("actual browser charts: values, exact drilldown, filters, empty/error and r
   await page.getByRole("button",{name:"Refresh ranking"}).click();
   await expect(page.getByText(/Ranking \/ matrix unavailable: Controlled ranking failure/)).toBeVisible();
   expect(errors).toEqual([]);
+  expect(duplicateKeyWarnings).toEqual([]);
   await writeFile(testInfo.outputPath("phase4d-browser.json"),JSON.stringify({mode:"actual isolated browser, explicit intercepted error case",errors,requests:calls},null,2));
 });
