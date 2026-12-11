@@ -89,7 +89,6 @@ jobs:
       PHASE4C_ISOLATED: "1"
       PHASE4_LIVE_TEST_SERVER: "1"
       PHASE4_BROWSER_CHANNEL: chromium
-      PHASE4_PLAYWRIGHT_OUTPUT: ${{ runner.temp }}/phase4c-isolated
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v6
@@ -121,6 +120,8 @@ jobs:
       - run: npx playwright install --with-deps chromium
         working-directory: frontend
       - name: Real API and browser acceptance on isolated graph
+        env:
+          PHASE4_PLAYWRIGHT_OUTPUT: ${{ runner.temp }}/phase4c-isolated
         run: npx playwright test e2e/phase4c-isolated.pw.mjs
         working-directory: frontend
       - name: Upload isolated fixture evidence
