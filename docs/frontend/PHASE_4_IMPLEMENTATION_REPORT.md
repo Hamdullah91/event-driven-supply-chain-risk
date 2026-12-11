@@ -46,12 +46,12 @@ Date: 2026-12-12 PKT. Scope: 4A baseline and 4B Structure milestone closed; fina
 | 4B-06 | Filters/counts/selection reconciliation | COMPLETE — hosted and actual live acceptance; see 4B report |
 | 4B-07 | Accessible graph/resize/tooltips/legend | COMPLETE — hosted and actual live acceptance; see 4B report |
 | 4B-08 | Structure acceptance | COMPLETE — hosted synthetic browser 3/3 pass; actual live test passed and eight screenshots reviewed |
-| 4C-01 | Origin/metric separation | NOT STARTED |
-| 4C-02 | Hop layout/real paths | NOT STARTED |
-| 4C-03 | Impact controls | NOT STARTED |
-| 4C-04 | Trace/multiple Events | NOT STARTED |
-| 4C-05 | Controlled replay | NOT STARTED |
-| 4C-06 | Impact acceptance | NOT RUN |
+| 4C-01 | Origin/metric separation | IMPLEMENTED — hosted verified, local acceptance pending |
+| 4C-02 | Hop layout/real paths | IMPLEMENTED — hosted verified, local acceptance pending |
+| 4C-03 | Impact controls | IMPLEMENTED — hosted verified, local acceptance pending |
+| 4C-04 | Trace/multiple Events | IMPLEMENTED — hosted verified, local acceptance pending |
+| 4C-05 | Controlled replay | IMPLEMENTED — hosted verified, local acceptance pending |
+| 4C-06 | Impact acceptance | PARTIAL — isolated real Neo4j/HTTP/browser 2/2; local research graph and screenshot review pending |
 | 4D-01 | Shared charts | NOT STARTED |
 | 4D-02 | Risk history | NOT STARTED |
 | 4D-03 | Hop exposure | NOT STARTED |
@@ -106,3 +106,7 @@ Verdict: Phase 4A technical baseline gate COMPLETE at verified code/dependency h
 ## Phase 4B gate — COMPLETE (2026-12-12 PKT)
 
 Owner authorized 4B after 4A. Verified head 79f25c929c1990bdde9512aa65e96c419754cf25, GitHub Actions run 48887805930 both jobs success. Earlier exact code head b6b1c95 run 48887381959: 411 backend, 60 frontend tests, 33 integrity checks, 3 hosted synthetic Chromium tests, lint/build passed. Actual local Playwright at 79f25c9: 1 passed (18.4s, 35.7s total), 5 configurations including actual Samsung Electronics, 5 captured network HTTP 200 and 1 expected 404, zero page errors, 8 screenshots and JSON independently reviewed; clean local tree. See PHASE_4B_STRUCTURE_REPORT.md for timings, screenshot findings, WS proxy errors, viewport/readability limits and dependency debt. All 4B implementation IDs addressed at milestone level; P4-T03–T06 and C05–C09 are supported by milestone evidence but not declared final-head acceptance. Other final criteria and phases remain open. No backend changes, no DB writes, no main merge or new tag. 4C requires separate owner authorization.
+
+## Phase 4C in progress
+
+Owner authorized 4C. 4B closure head e7e9e09 CI 48889006786 success. See PHASE_4C_IMPACT_REPORT.md for additive 4H contract change, exact path projection/renderer/Inspector/replay, and actual hosted evidence. At b19254e all three jobs of run 48891858026 passed: 414 reproducible backend, 64 frontend, 33 integrity, 3 Structure browser, 2 isolated real Neo4j/HTTP/Impact browser. P4-T Impact requirements supported by milestone tests; no final-head acceptance declared. Local read-only test prepared at 88f04e0. Full actual EventPipeline/publisher/browser proof remains 4G. No 4D or other later milestone authorized. Main unchanged.
