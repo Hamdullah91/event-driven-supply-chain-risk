@@ -1,6 +1,6 @@
 # Phase 4 performance report — controlled baseline
 
-Status: baseline observations recorded; final comparison NOT RUN. Date: 2026-12-12 PKT. Source application: adb1a2c2cd8822c77a6292416d667cd94cfdda98 (frontend-phase3-freeze). Browser harness: 59eae05a2fb81058ef3aabd0e6f8d49af56f9820. Playwright 1.66.0 installed locally; manifest/lockfile additions not yet committed at time of observation.
+Status: baseline observations recorded; final comparison NOT RUN. Date: 2026-12-12 PKT. Source application: adb1a2c2cd8822c77a6292416d667cd94cfdda98 (frontend-phase3-freeze). Browser harness: 59eae05a2fb81058ef3aabd0e6f8d49af56f9820. Playwright 1.66.0 installed locally; manifest/lockfile additions subsequently committed at adb2976.
 
 ## Environment and method
 
@@ -25,8 +25,20 @@ npm ci succeeded after Windows native Rolldown file lock resolved; ESLint passed
 
 ## Outstanding comparisons
 
-Legacy pan/zoom absent, so N/A rather than invented timings. Isolated graph layout duration, frame rate, 100/200 and 300/600 stress cases not measured; renderer-specific instrumentation to be introduced in 4B/4I, with explicit baseline limitation. Final production chunks, repeated API latency, chart rendering, WS performance, accessibility and full acceptance not yet run. Record comparable method and preserve original data. Do not present synthetic stress fixture as live graph.
+Legacy pan/zoom absent, so N/A rather than invented timings. Whole-renderer graph layout duration, frame rate, 100/200 and 300/600 stress cases not measured; legacy label placement subsequently measured (below); renderer-specific instrumentation to be introduced in 4B/4I, with explicit baseline limitation. Final production chunks, repeated API latency, chart rendering, WS performance, accessibility and full acceptance not yet run. Record comparable method and preserve original data. Do not present synthetic stress fixture as live graph.
 
 ## Controlled evidence archive review — 2026-12-12
 
 Owner supplied phase4a-controlled-baseline.zip: 14 PNG files, controlled-baseline.json, .last-run.json (status passed, failedTests empty). All 41 runs present; zero scenario failures and zero pageErrors. 152 completed HTTP responses, all 200; 146 requestfailed entries, all net::ERR_ABORTED, explicitly tolerated by harness. Do not report zero canceled requests or infer their cause; compare development and production request lifecycles in 4I. Before/after snapshot identical (six Events, latest b7279f82-be4d-5d8a-804a-7079df1bd557; same ID/severity/timestamp tuples). No full database hash checked. Overview screenshot verifies event_poller disabled and WS connected; connection is not live publisher acceptance. Controlled initial TSMC Structure D1 11 nodes/12 edges; D2 31/42; D3 46/57. Company ASML Impact two targets; latest Event QUOTA_CHANGE Impact zero targets, honest empty state shown. No Event selected-target screenshot because no targets, so no nonempty Event impact path proof. Desktop and narrow Inspector resolved TSMC details and current risk 0.750 (test-origin exposure caveat); narrow Inspector reserves space but graph labels clip/overlap. D2/D3 label congestion and long Event UUID labels persist. Event filter styling visible; Intelligence idle only, no agent query proven. All six workspaces visually reviewed, no claim of full accessibility or visual correctness. Raw controlled evidence retained by owner; do not commit local absolute paths or screenshots without review. 
+
+## Isolated legacy label-placement baseline — PASS
+
+Owner executed frontend/e2e/phase4a-legacy-layout.pw.mjs at e751c6c, 1 test passed (16.4s total, test 8.1s). Edge 158.0.4370.61, real TSMC payload and rendered 1150x420 graph surface; one warmup then 20 measured calls per depth to actual frozen relationshipLabelPositions helper.
+
+| Depth | Nodes | Edges | Placed labels | Median ms | p95 ms |
+|---|---:|---:|---:|---:|---:|
+| 1 | 11 | 12 | 12 (100%) | 1.00 | 2.10 |
+| 2 | 31 | 42 | 19 (45.2%) | 13.65 | 19.10 |
+| 3 | 46 | 57 | 13 (22.8%) | 14.20 | 15.70 |
+
+Remaining labels are handled by existing overflow presentation. Timing excludes structural positioning, React lifecycle, paint and API activity. No legacy pan/zoom implementation: N/A, not pass. Whole-renderer layout, production page timing and stress/FPS measurement remain 4I work. Baseline audit records available measurements and explicit unmeasurable legacy operations, not waiver of final targets.
