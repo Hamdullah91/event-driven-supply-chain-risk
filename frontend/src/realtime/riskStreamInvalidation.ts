@@ -12,6 +12,7 @@ function riskUpdateQueryPrefixes(update: RiskUpdateIdentity): readonly (readonly
     ["company-exposure", update.companyId],
     ["company-blast-radius", update.companyId],
     ["risk-history", update.companyId],
+    ["risk-ranking"],
   ];
 
   if (update.eventId) {

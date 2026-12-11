@@ -63,7 +63,7 @@ export function LiveNetworkPage() {
     if (mode === state.mode) return;
     const preserve = state.focusType === "Company" && inspectorRef?.entityType === "Company" && inspectorRef.kind === "entity";
     updateUrl({
-      ...state, mode,
+      ...state, mode, ring: undefined,
       selectedTargetId: preserve && mode === "impact" && inspectorRef.id !== state.focusId ? inspectorRef.id : undefined,
       pathId: undefined,
       eventId: state.focusType === "Event" ? state.focusId : undefined,
@@ -80,6 +80,7 @@ export function LiveNetworkPage() {
       ...state,
       focusType: type,
       focusId: result.entity.id,
+      ring: undefined,
       selectedTargetId: undefined,
       pathId: undefined,
       ...(type === "Event" ? { eventId: result.entity.id } : { eventId: undefined }),
@@ -101,7 +102,7 @@ export function LiveNetworkPage() {
   };
 
   const reset = () => {
-    updateUrl({ ...state, depth: 1, maxHops: 1, selectedTargetId: undefined, pathId: undefined });
+    updateUrl({ ...state, depth: 1, maxHops: 1, ring: undefined, selectedTargetId: undefined, pathId: undefined });
     setNodeTypeFilter("ALL");
     setRelationshipFilter("ALL");
     setResetVersion(version => version + 1);
@@ -128,7 +129,7 @@ export function LiveNetworkPage() {
           state={state} nodeTypeFilter={nodeTypeFilter} relationshipFilter={relationshipFilter}
           onNodeTypeFilter={setNodeTypeFilter} onRelationshipFilter={setRelationshipFilter}
           inspectorRef={inspectorRef} resetVersion={resetVersion} />
-        : <ImpactWorkspace state={state} selectedId={selectedId} highlightedPathId={highlightedPathId} onSelect={selectImpactTarget} onRestore={restoreImpactTarget} onClear={clearImpactSelection} resetVersion={resetVersion} />}
+        : <ImpactWorkspace state={state} selectedId={selectedId} highlightedPathId={highlightedPathId} onSelect={selectImpactTarget} onRestore={restoreImpactTarget} onClear={clearImpactSelection} onRingChange={ring => updateUrl({...state,ring})} resetVersion={resetVersion} />}
     </div>
   );
 }

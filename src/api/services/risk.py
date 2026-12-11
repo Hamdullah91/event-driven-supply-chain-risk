@@ -360,8 +360,10 @@ class RiskAnalyticsService:
 
         active: dict[str, float] = {}
         points: list[dict] = []
-        for event_id, item in ordered_events:
+        for index, (event_id, item) in enumerate(ordered_events):
             active[event_id] = float(item["risk"])
+            if index < len(ordered_events) - limit:
+                continue
             aggregate = aggregate_company_risk(
                 company_id=company_id,
                 contributions=[
@@ -383,9 +385,9 @@ class RiskAnalyticsService:
             "max_hops": max_hops,
             "points": points[-limit:],
             "count": min(len(points), limit),
-            "total_points": len(points),
+            "total_points": len(ordered_events),
             "limit": limit,
-            "truncated": len(points) > limit,
+            "truncated": len(ordered_events) > limit,
         }
 
     def get_ranking(self, *, max_hops=3, limit=25, offset=0, industry_id=None,

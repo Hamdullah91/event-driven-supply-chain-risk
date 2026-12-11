@@ -187,18 +187,18 @@ class RiskRepository:
         Reject over-cap populations rather than returning an incomplete ranking.
         Both statements run in one read transaction; no company-by-company queries.
         """
-        from neo4j import Query
+        from neo4j import READ_ACCESS
 
         if max_hops not in {1, 2, 3}:
             raise ValueError("max_hops must be between 1 and 3.")
         def read(tx):
-            population = [dict(record) for record in tx.run(Query("""
+            population = [dict(record) for record in tx.run("""
                 MATCH (c:Company)
                 OPTIONAL MATCH (c)-[:OPERATES_IN]->(i:Industry)
-                RETURN c.company_id AS company_id, c.name AS name,
-                       collect(DISTINCT {id:i.industry_id, name:i.name}) AS industries
+                WITH c, collect(DISTINCT {id:i.industry_id, name:i.name}) AS industries
+                RETURN c.company_id AS company_id, c.name AS name, industries
                 LIMIT 2001
-            """, timeout=10))]
+            """)]
             if len(population) > 2000:
                 raise ValueError("Ranking population exceeds the 2000-company safety bound.")
             paths = []
@@ -206,7 +206,7 @@ class RiskRepository:
                 MATCH path = (source)-[:SUPPLIES*0..{max_hops}]->(target:Company)
                 WHERE all(node IN nodes(path) WHERE single(other IN nodes(path) WHERE other = node))
                 RETURN event AS matched_event, path AS matched_path LIMIT 50001"""
-            for record in tx.run(Query(query, timeout=10)):
+            for record in tx.run(query):
                 if len(paths) == 50000:
                     raise ValueError("Ranking path population exceeds the 50000-path safety bound.")
                 event, path = record["matched_event"], record["matched_path"]
@@ -220,5 +220,8 @@ class RiskRepository:
                     ],
                 })
             return population, paths
-        with self.connection.driver.session() as session:
-            return session.execute_read(read)
+        with self.connection.driver.session(default_access_mode=READ_ACCESS) as session:
+            with session.begin_transaction(timeout=20) as tx:
+                result = read(tx)
+                tx.commit()
+                return result

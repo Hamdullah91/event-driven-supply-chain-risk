@@ -11,7 +11,7 @@ import { useUiStore } from "../../state/uiStore";
 import "./ImpactWorkspace.css";
 
 type Props = { state: NetworkUrlState; selectedId: string | null; highlightedPathId: string | null;
-  onSelect: (target: ImpactTarget) => void; onRestore: (target: ImpactTarget) => void; onClear: () => void; resetVersion: number };
+  onSelect: (target: ImpactTarget) => void; onRestore: (target: ImpactTarget) => void; onClear: () => void; onRingChange: (ring: NetworkUrlState['ring']) => void; resetVersion: number };
 
 function Notice({ title, text, error = false }: { title: string; text: string; error?: boolean }) {
   return <div className="network-canvas network-canvas--state"><div className="network-canvas-header"><strong>{title}</strong></div>
@@ -37,11 +37,11 @@ export function ImpactWorkspace(props: Props) {
     event={eventId ? event.data : undefined} stale={!!query.isPlaceholderData} updatedAt={query.dataUpdatedAt} />;
 }
 
-export function ImpactResult({ state, analysis, originName, event, stale, updatedAt, selectedId, highlightedPathId, onSelect, onRestore, onClear, resetVersion }: Props & {
+export function ImpactResult({ state, analysis, originName, event, stale, updatedAt, selectedId, highlightedPathId, onSelect, onRestore, onClear, onRingChange, resetVersion }: Props & {
   analysis: ImpactAnalysis; originName: string; event?: SupplyChainEvent; stale: boolean; updatedAt: number;
 }) {
-  const [filters, setFilters] = useState({ reset: resetVersion, ring: "ALL", metric: "ALL" });
-  const ring = filters.reset === resetVersion && (filters.ring === "ALL" || Number(filters.ring) <= analysis.maxHops) ? filters.ring : "ALL";
+  const [filters, setFilters] = useState({ reset: resetVersion, metric: "ALL" });
+  const ring = state.ring !== undefined && state.ring <= analysis.maxHops ? String(state.ring) : "ALL";
   const metric = filters.reset === resetVersion ? filters.metric : "ALL";
   const [replay, setReplay] = useState<{ scope: string; stage: number; running: boolean } | null>(null);
   const result = useMemo(() => {
@@ -94,7 +94,7 @@ export function ImpactResult({ state, analysis, originName, event, stale, update
   };
   const selection = selected ? { kind: "node" as const, id: "company:" + selected.company.id } : null;
   const counts = Array.from({ length: analysis.maxHops + 1 }, (_, hop) => ({ hop, count: analysis.targets.filter(t => t.hop === hop).length }));
-  const changeFilter = (next: {ring?: string; metric?: string}) => { setReplay(null); setFilters({ reset: resetVersion, ring, metric, ...next }); };
+  const changeFilter = (next: {ring?: string; metric?: string}) => { setReplay(null); setFilters({ reset: resetVersion, metric: next.metric ?? metric }); if (next.ring !== undefined) onRingChange(next.ring === "ALL" ? undefined : Number(next.ring) as 0|1|2|3); };
   const display = (value: number | undefined) => value === undefined ? "Not available" : value.toFixed(3);
   const reduced = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
   return <div className="network-canvas production-structure impact-canvas" aria-busy={stale}>

@@ -26,6 +26,7 @@ describe("risk stream targeted invalidation", () => {
       ["company-exposure", "nvidia"],
       ["company-blast-radius", "nvidia"],
       ["risk-history", "nvidia"],
+      ["risk-ranking"],
       ["event", "evt-1"],
       ["event-blast-radius", "evt-1"],
       ["events"],
@@ -50,7 +51,7 @@ describe("risk stream targeted invalidation", () => {
     });
 
     const keys = invalidate.mock.calls.map(([filters]) => filters?.queryKey);
-    expect(keys).toHaveLength(4);
+    expect(keys).toHaveLength(5);
     expect(keys.some((key) => key?.[0] === "event" || key?.[0] === "events")).toBe(false);
   });
 
@@ -60,7 +61,7 @@ describe("risk stream targeted invalidation", () => {
 
     await refetchForRiskUpdate(client, { companyId: "nvidia", eventId: "evt-1" });
 
-    expect(refetch).toHaveBeenCalledTimes(7);
+    expect(refetch).toHaveBeenCalledTimes(8);
     expect(refetch.mock.calls.every(([filters]) => filters?.type === "active")).toBe(true);
     expect(refetch.mock.calls.map(([filters]) => filters?.queryKey)).toContainEqual(["company-risk", "nvidia"]);
     expect(refetch.mock.calls.map(([filters]) => filters?.queryKey)).toContainEqual(["events"]);
