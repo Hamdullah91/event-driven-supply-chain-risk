@@ -141,12 +141,14 @@ test("synthetic renderer: canvas pointer, keyboard parity, filters and viewport"
   await expect(canvas(page)).toHaveAttribute("data-selected-renderer-id", "edge:operates");
   await expect(page.locator(".entity-inspector .inspector-identity p")).toHaveText("operates");
 
+  await page.getByRole("button", { name: "Zoom out", exact: true }).click();
+  await expect.poll(async () => Number(await canvas(page).getAttribute("data-zoom"))).toBeLessThan(3);
   const zoomBefore = Number(await canvas(page).getAttribute("data-zoom"));
   await page.getByRole("button", { name: "Zoom in", exact: true }).click();
   await expect.poll(async () => Number(await canvas(page).getAttribute("data-zoom"))).toBeGreaterThan(zoomBefore);
-  const panBefore = Number(await canvas(page).getAttribute("data-panX"));
+  const panBefore = Number(await canvas(page).getAttribute("data-pan-x"));
   await page.getByRole("button", { name: "Pan right" }).click();
-  await expect.poll(async () => Number(await canvas(page).getAttribute("data-panX"))).toBeGreaterThan(panBefore);
+  await expect.poll(async () => Number(await canvas(page).getAttribute("data-pan-x"))).toBeGreaterThan(panBefore);
   await expect(canvas(page)).toHaveAttribute("data-layout-count", initialLayoutCount);
   await page.screenshot({ path: testInfo.outputPath("fixture-structure-inspector.png"), fullPage: true, animations: "disabled" });
   const widthBefore = (await canvas(page).boundingBox()).width;

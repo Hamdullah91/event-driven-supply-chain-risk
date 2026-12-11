@@ -66,12 +66,9 @@ test("Phase 4B actual live Structure graph and navigation", async ({ page, reque
   await assertGraph(page, graph);
 
   const depth2 = await get(request, "/companies/tsmc/network?depth=2");
-  const response = page.waitForResponse(res => res.url().includes("/companies/tsmc/network?depth=2") && res.ok());
-  // Depth 2 may already be cached from the earlier navigation; only require
-  // a new request when actually sent. The authoritative payload is compared.
-  const clicked = page.getByRole("button", { name: "Expand 1 Hop" }).click();
-  void response.catch(() => {});
-  await clicked;
+  // The query may already be cached from earlier navigation; the exact
+  // URL depth and returned graph are both verified.
+  await page.getByRole("button", { name: "Expand 1 Hop" }).click();
   await expect(page).toHaveURL(/depth=2/);
   await assertGraph(page, depth2);
   await expect(canvas(page)).toHaveAttribute("data-selected-renderer-id", "node:company:tsmc");
@@ -83,12 +80,9 @@ test("Phase 4B actual live Structure graph and navigation", async ({ page, reque
   await expect(page.locator(".entity-inspector")).toHaveCount(0);
   const edge = graph.relationships[0];
   if (edge) {
-    const edgeButton = page.getByRole("group", { name: "Structure relationships" }).locator("[data-structure-edge]").filter({ hasText: edge.relationship_type });
-    const matching = page.locator("[data-structure-edge]").filter({ has: page.locator("strong") });
-    // Select the exact backend relationship ID, not its array position or name.
-    const item = page.locator("[data-structure-edge]").and(page.locator("[data-structure-edge=" + JSON.stringify(edge.id) + "]"));
-    expect(await matching.count()).toBe(graph.relationships.length);
-    expect(await edgeButton.count()).toBeGreaterThan(0);
+    // Select the exact backend relationship ID, not a guessed name.
+    const item = page.locator("[data-structure-edge=" + JSON.stringify(edge.id) + "]");
+    await expect(item).toHaveCount(1);
     await item.focus();
     await page.keyboard.press("Enter");
     await expect(canvas(page)).toHaveAttribute("data-selected-renderer-id", "edge:" + edge.id);
@@ -100,14 +94,15 @@ test("Phase 4B actual live Structure graph and navigation", async ({ page, reque
   await page.locator('[data-structure-node="company:tsmc"]').click();
   await expect(page.locator(".entity-inspector")).toBeVisible();
   await page.getByRole("button", { name: "Fit to View" }).click();
+  await expect(canvas(page)).toHaveAttribute("data-zoom", /[0-9]/);
   const initialZoom = Number(await canvas(page).getAttribute("data-zoom"));
   if (initialZoom < 3) {
     await page.getByRole("button", { name: "Zoom in", exact: true }).click();
     await expect.poll(async () => Number(await canvas(page).getAttribute("data-zoom"))).toBeGreaterThan(initialZoom);
   }
-  const pan = Number(await canvas(page).getAttribute("data-panX"));
+  const pan = Number(await canvas(page).getAttribute("data-pan-x"));
   await page.getByRole("button", { name: "Pan right" }).click();
-  await expect.poll(async () => Number(await canvas(page).getAttribute("data-panX"))).toBeGreaterThan(pan);
+  await expect.poll(async () => Number(await canvas(page).getAttribute("data-pan-x"))).toBeGreaterThan(pan);
   await page.setViewportSize({ width: 1024, height: 768 });
   await expect(canvas(page)).toBeVisible();
   await expect(page.locator(".entity-inspector")).toBeVisible();

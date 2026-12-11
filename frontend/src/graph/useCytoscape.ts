@@ -35,11 +35,14 @@ export function useCytoscape({ projection, visibleIds, selectedRendererId, reset
     const selectedPosition = () => {
       const id = host.dataset.selectedRendererId;
       const selected = id && instance ? instance.getElementById(id) : null;
-      if (!selected?.length) { delete host.dataset.selectedX; delete host.dataset.selectedY; return; }
-      const point = selected.nodes().length ? selected.nodes()[0].renderedPosition() : selected.edges()[0].renderedMidpoint();
-      if (point && Number.isFinite(point.x) && Number.isFinite(point.y)) {
-        host.dataset.selectedX = String(point.x); host.dataset.selectedY = String(point.y);
-      }
+      delete host.dataset.selectedX; delete host.dataset.selectedY;
+      if (!selected?.length || selected.hasClass("graph-hidden")) return;
+      try {
+        const point = selected.nodes().length ? selected.nodes()[0].renderedPosition() : selected.edges()[0].renderedMidpoint();
+        if (point && Number.isFinite(point.x) && Number.isFinite(point.y)) {
+          host.dataset.selectedX = String(point.x); host.dataset.selectedY = String(point.y);
+        }
+      } catch { /* A diagnostic must never disrupt graph interaction. */ }
     };
     const resize = () => {
       if (instance && !instance.destroyed()) instance.resize();
@@ -79,7 +82,7 @@ export function useCytoscape({ projection, visibleIds, selectedRendererId, reset
         container: host, elements: [], style: structureStyles,
         layout: { name: "preset" }, minZoom: 0.15, maxZoom: 3,
         boxSelectionEnabled: false, autounselectify: true,
-        selectionType: "single", wheelSensitivity: 0.7,
+        selectionType: "single",
       });
       instance.on("tap", "node, edge", tap);
       instance.on("mouseover", "node, edge", enter);
@@ -130,18 +133,9 @@ export function useCytoscape({ projection, visibleIds, selectedRendererId, reset
       host.dataset.graphNodes = String(core.nodes().filter(n => !n.hasClass("graph-hidden")).length);
       host.dataset.graphEdges = String(core.edges().filter(e => !e.hasClass("graph-hidden")).length);
       host.dataset.selectedRendererId = selectedRendererId ?? "";
-      // Public, presentation-only diagnostics for browser tests; no global engine handle.
-      const selected = selectedRendererId ? core.getElementById(selectedRendererId) : core.collection();
-      if (selected.length) {
-        const position = selected.nodes().length ? selected.nodes()[0].renderedPosition() : selected.edges()[0].renderedMidpoint();
-        if (position && Number.isFinite(position.x) && Number.isFinite(position.y)) {
-          host.dataset.selectedX = String(position.x);
-          host.dataset.selectedY = String(position.y);
-        }
-      } else {
-        delete host.dataset.selectedX;
-        delete host.dataset.selectedY;
-      }
+      // The render listener publishes the selected geometry after paint.
+      delete host.dataset.selectedX;
+      delete host.dataset.selectedY;
     } catch {
       delete host.dataset.graphReady;
       queueMicrotask(() => {

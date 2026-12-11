@@ -52,7 +52,7 @@ export function GraphCanvas({ projection, visible, selection, resetVersion, stal
           : !hasVisible ? <div className="production-graph-overlay" role="status">No nodes match the current filter.</div> : null}
     </div>
     <div className="production-graph-context">
-      <span>Drag to pan · scroll or use controls to zoom · select a node or directed edge to inspect.</span>
+      <span>Drag background to pan · drag nodes to arrange · scroll or use controls to zoom · select a node or edge to inspect.</span>
       <span className="production-graph-hover">{hoverText || "Hover for full identity and direction."}</span>
     </div>
     <div className="production-graph-legend" aria-label="Entity and relationship legend">
