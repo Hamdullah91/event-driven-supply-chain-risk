@@ -58,7 +58,7 @@ export function useCytoscape({ projection, visibleIds, selectedRendererId, reset
       if (target.hasClass("graph-hidden")) return;
       target.addClass("graph-hover");
       setHoverText(target.isNode()
-        ? String(target.data("entityType")) + " · " + String(target.data("fullLabel"))
+        ? String(target.data("entityType")) + " · " + String(target.data("fullLabel")) + (target.data("impactHop") === undefined ? "" : " · H" + target.data("impactHop") + (typeof target.data("metric") === "number" ? " · " + target.data("metric").toFixed(3) : ""))
         : String(target.data("relationType")) + " · " + String(target.source().data("fullLabel")) + " → " + String(target.target().data("fullLabel")));
     };
     const leave = (event: EventObject) => { event.target.removeClass("graph-hover"); setHoverText(""); };

@@ -7,6 +7,7 @@ import { GraphCanvas } from "../../graph/GraphCanvas";
 import { impactMetric, impactVisibility, projectImpact, replayHighlight } from "../../graph/impactProjection";
 import { type GraphSelection } from "../../graph/structureProjection";
 import { Button } from "../../components/ui/Button";
+import { useUiStore } from "../../state/uiStore";
 import "./ImpactWorkspace.css";
 
 type Props = { state: NetworkUrlState; selectedId: string | null; highlightedPathId: string | null;
@@ -57,6 +58,11 @@ export function ImpactResult({ state, analysis, originName, event, stale, update
   const scope = JSON.stringify([projection?.topologyKey, state.maxHops, resetVersion, ring, metric, state.selectedTargetId, state.pathId]);
   const activeReplay = replay?.scope === scope ? replay : null;
   useEffect(() => {
+    if (!replay || replay.scope === scope) return;
+    const timer = window.setTimeout(() => setReplay(current => current?.scope !== scope ? null : current), 0);
+    return () => window.clearTimeout(timer);
+  }, [replay, scope]);
+  useEffect(() => {
     if (!activeReplay?.running || stale) return;
     const timer = window.setTimeout(() => {
       setReplay(current => current?.scope === scope && current.running
@@ -66,11 +72,16 @@ export function ImpactResult({ state, analysis, originName, event, stale, update
   }, [activeReplay, scope, analysis.maxHops, stale]);
 
   useEffect(() => {
-    if (!projection || stale || !state.selectedTargetId) return;
+    if (!projection || stale) return;
+    if (!state.selectedTargetId) {
+      const current = useUiStore.getState();
+      if (current.inspectorRef?.context?.impactOriginId === analysis.origin.id && current.inspectorRef.context.impactOriginType === analysis.origin.kind) current.clearSelection();
+      return;
+    }
     if (!selected) { onClear(); return; }
     // Restore is idempotent and refreshes scope after a successful hop change.
     onRestore(selected);
-  }, [projection, stale, state.selectedTargetId, selected, selectedId, highlightedPathId, onClear, onRestore]);
+  }, [projection, stale, state.selectedTargetId, selected, selectedId, highlightedPathId, onClear, onRestore, analysis.origin.id, analysis.origin.kind]);
   const visible = useMemo(() => projection ? impactVisibility(projection, visibleTargets, path, ring === "ALL" && metric === "ALL") : null, [projection, visibleTargets, path, ring, metric]);
   const emphasis = useMemo(() => projection ? activeReplay ? replayHighlight(projection, activeReplay.stage) : path ? projection.pathIds.get(path.pathId) : undefined : undefined, [projection, activeReplay, path]);
   if (!projection || !visible) return <Notice title="Malformed Impact data" text={(result.error ?? "Projection unavailable") + " No edges or scores are fabricated."} error />;
@@ -106,6 +117,7 @@ export function ImpactResult({ state, analysis, originName, event, stale, update
       <Button variant="ghost" disabled={stale || !analysis.targets.length} onClick={() => setReplay({scope, stage: Math.min((activeReplay?.stage ?? -1) + 1, analysis.maxHops), running:false})}>Next Hop</Button>
       <span role="status" data-testid="replay-stage">{activeReplay ? "Replay H" + activeReplay.stage + (activeReplay.running ? " · running" : " · paused / complete") : "Replay idle"}</span>
     </div>
+    {eventMode && <div className="impact-level-legend" aria-label="Event score band legend">{[["NONE","#94A3B8"],["LOW","#34D399"],["MEDIUM","#EAB308"],["HIGH","#FB923C"],["CRITICAL","#F87171"],["UNKNOWN","#94A3B8"]].map(([label,color]) => <span key={label}><i style={{backgroundColor:color}} aria-hidden="true"/>{label}</span>)}</div>}
     <div className="impact-hop-counts">{counts.map(({hop,count}) => <span key={hop}>H{hop}: {count}{hop === 0 && !eventMode ? " targets (origin separate)" : ""}</span>)}</div>
     <GraphCanvas projection={projection} visible={visible} selection={selection} mode="impact" emphasisIds={emphasis}
       resetVersion={resetVersion} stale={stale} onSelect={graphSelect} onClear={onClear} />
@@ -128,5 +140,6 @@ export function ImpactResult({ state, analysis, originName, event, stale, update
         </> : <p>Select a returned target to inspect its trace and evidence.</p>}
       </section>
     </div>
+    <details className="structure-list impact-edge-list"><summary>Visible authoritative path edges ({visible.edges.length})</summary><div className="structure-list-content">{visible.edges.length ? visible.edges.map(edge => <div key={edge.id} className="structure-item"><span><strong>{edge.sourceId} → {edge.targetId}</strong><small>{edge.id}</small><small>Weight: {display(edge.weight)} · {edge.weightSource ?? "Not available"} · Evidence: {edge.evidence?.availability ?? "UNAVAILABLE"}</small></span></div>) : <p>No exact supply edges in the current view.</p>}</div></details>
   </div>;
 }

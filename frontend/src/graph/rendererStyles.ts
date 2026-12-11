@@ -46,6 +46,7 @@ export const structureStyles: CytoscapeOptions["style"] = [
   { selector: 'edge[relationType = "AFFECTS"], edge[relationType = "OCCURS_AT"]', style: { "line-color": "#C084FC", "target-arrow-color": "#C084FC", "line-style": "dashed" } },
   { selector: "node.graph-focus", style: { width: 56, height: 56, "border-width": 4 } },
   { selector: "edge.graph-labelled, edge.graph-emphasis, edge.graph-hover", style: { label: "data(relationType)" } },
+  { selector: "node[impactHop]", style: { "font-size": 24, "text-max-width": "190px", "min-zoomed-font-size": 7, width: 52, height: 52 } },
   { selector: 'node[impactLevel = "TRANSMISSION"]', style: { "border-color": "#60A5FA", "background-color": "#60A5FA" } },
   { selector: 'node[impactLevel = "UNKNOWN"], node[impactLevel = "NONE"]', style: { "border-color": "#94A3B8", "background-color": "#94A3B8" } },
   { selector: 'node[impactLevel = "LOW"]', style: { "border-color": "#34D399", "background-color": "#34D399" } },

@@ -17,6 +17,7 @@ export const impactMetric = (analysis: ImpactAnalysis, target: ImpactTarget) =>
   analysis.metricType === "TRANSMISSION_FACTOR" ? target.transmissionFactor : target.propagatedRisk;
 
 export function projectImpact(analysis: ImpactAnalysis): ImpactProjection {
+  if (!analysis.origin.id || ![1,2,3].includes(analysis.maxHops) || (analysis.origin.kind === "Event" ? analysis.metricType !== "PROPAGATED_RISK" : analysis.origin.kind !== "Company" || analysis.metricType !== "TRANSMISSION_FACTOR")) throw Error("Invalid Impact origin or metric scope.");
   const nodes = new Map<string, GraphNode>();
   const edges = new Map<string, GraphEdge>();
   const hops = new Map<string, number>();

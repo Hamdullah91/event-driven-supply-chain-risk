@@ -16,11 +16,13 @@ export default defineConfig({
   reporter: "list",
   outputDir: process.env.PHASE4_PLAYWRIGHT_OUTPUT || join(tmpdir(), "supply-chain-phase4-playwright"),
   ...(process.env.PHASE4_FIXTURE_CI === "1" || process.env.PHASE4_LIVE_TEST_SERVER === "1" ? {
-    webServer: {
+    webServer: [
+      ...(process.env.PHASE4C_MANAGE_BACKEND === "1" ? [{ command: "python -m uvicorn src.api.app:app --host 127.0.0.1 --port 8000", cwd: "..", url: "http://127.0.0.1:8000/api/v1/health/detailed", reuseExistingServer: false, timeout: 90_000, env: { NEWS_POLLER_ENABLED: "false" } }] : []),
+      {
       command: process.env.PHASE4_FIXTURE_CI === "1" ? "npm run preview -- --host 127.0.0.1 --port 5173 --strictPort" : "npm run dev -- --host 127.0.0.1 --port 5173 --strictPort",
       url: "http://127.0.0.1:5173", reuseExistingServer: false, timeout: 60_000,
       env: { VITE_DATA_MODE: "live" },
-    },
+    }],
   } : {}),
   use: {
     baseURL: process.env.PHASE4_FRONTEND_URL || "http://127.0.0.1:5173",

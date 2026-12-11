@@ -77,6 +77,7 @@ function HopRings({ core, rings }: { core: Core | null; rings: { hop: number; ra
       if (core.destroyed()) return;
       const pan = core.pan();
       group.current?.setAttribute("transform", `translate(${pan.x} ${pan.y}) scale(${core.zoom()})`);
+      group.current?.querySelectorAll("text").forEach(text => text.setAttribute("font-size", String(12 / core.zoom())));
     };
     core.on("viewport resize render", update);
     update();

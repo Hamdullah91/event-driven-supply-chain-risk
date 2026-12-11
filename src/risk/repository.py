@@ -83,7 +83,7 @@ class RiskRepository:
         target.company_id AS target_company_id, target.name AS target_company_name, hop_distance,
         [node IN nodes(path) | {{company_id: node.company_id, name: node.name}}] AS path_nodes,
         [relationship IN relationships(path) | {{id: 'company:' + startNode(relationship).company_id + '|SUPPLIES|company:' + endNode(relationship).company_id + '|' + elementId(relationship), source_company_id: startNode(relationship).company_id, target_company_id: endNode(relationship).company_id, dependency_weight: coalesce(relationship.dependency_weight, $default_weight), weight_source: CASE WHEN relationship.dependency_weight IS NULL THEN 'default' ELSE 'relationship' END, properties: properties(relationship)}}] AS path_relationships
-        ORDER BY hop_distance, target.company_id"""
+        ORDER BY hop_distance, target_company_id, [edge IN path_relationships | edge.id]"""
         with self.connection.driver.session() as session:
             records = list(session.run(query, company_id=company_id, default_weight=DEFAULT_DEPENDENCY_WEIGHT))
         return [dict(r) for r in records]
@@ -100,7 +100,7 @@ class RiskRepository:
         [relationship IN relationships(path) | coalesce(relationship.dependency_weight, $default_weight)] AS dependency_weights,
         [relationship IN relationships(path) | {{id: 'company:' + startNode(relationship).company_id + '|SUPPLIES|company:' + endNode(relationship).company_id + '|' + elementId(relationship), source_company_id: startNode(relationship).company_id, target_company_id: endNode(relationship).company_id, dependency_weight: coalesce(relationship.dependency_weight, $default_weight), weight_source: CASE WHEN relationship.dependency_weight IS NULL THEN 'default' ELSE 'relationship' END, properties: properties(relationship)}}] AS path_relationships,
         [node IN nodes(path) | {{company_id: node.company_id, name: node.name}}] AS path_nodes
-        ORDER BY hop_distance, target.company_id, affected_company_id"""
+        ORDER BY hop_distance, target_company_id, affected_company_id, [edge IN path_relationships | edge.id]"""
         with self.connection.driver.session() as session:
             records = list(session.run(query, event_id=event_id, default_weight=DEFAULT_DEPENDENCY_WEIGHT))
         return [dict(r) for r in records]
