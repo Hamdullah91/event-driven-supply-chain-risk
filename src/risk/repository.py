@@ -195,7 +195,7 @@ class RiskRepository:
             population = [dict(record) for record in tx.run("""
                 MATCH (c:Company)
                 OPTIONAL MATCH (c)-[:OPERATES_IN]->(i:Industry)
-                WITH c, collect(DISTINCT {id:i.industry_id, name:i.name}) AS industries
+                WITH c, collect(DISTINCT {id:i.industry_id, name:i.name, present:i IS NOT NULL}) AS industries
                 RETURN c.company_id AS company_id, c.name AS name, industries
                 LIMIT 2001
             """)]

@@ -353,6 +353,8 @@ export function adaptRiskRanking(dto: RiskRankingDto): RiskRanking {
   requireValid(new Set(dto.matrix.map(row=>row.industry_id)).size===dto.matrix.length);
   for (const row of dto.matrix) requireValid(Boolean(row.name) && integer(row.company_count) && row.company_count <= dto.population_count
     && RISK_LEVELS.every(level=>integer(row.counts[level])) && RISK_LEVELS.reduce((sum,level)=>sum+row.counts[level],0)===row.company_count);
+  const membershipCount = dto.matrix.reduce((sum,row)=>sum+row.company_count,0);
+  requireValid(dto.matrix.some(row=>row.industry_id===null) && membershipCount>=dto.population_count+dto.multi_industry_count && (dto.multi_industry_count>0 || membershipCount===dto.population_count));
   return {maxHops:dto.max_hops,limit:dto.limit,offset:dto.offset,populationCount:dto.population_count,total:dto.total,
     zeroEventCount:dto.zero_event_count,multiIndustryCount:dto.multi_industry_count,
     rows:dto.rows.map(row=>({...adaptCompanyRisk({...row,max_hops:dto.max_hops}),name:row.name,industries:row.industries})),

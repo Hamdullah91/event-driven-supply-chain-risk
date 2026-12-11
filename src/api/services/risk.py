@@ -405,6 +405,8 @@ class RiskAnalyticsService:
             for item in row["industries"]:
                 iid = item.get("id")
                 if not iid:
+                    if item.get("present"):
+                        raise ValueError("Ranking unavailable: missing canonical industry identity.")
                     continue
                 name = item.get("name") or iid
                 if iid in industry_names and industry_names[iid] != name:
