@@ -74,36 +74,86 @@ class RiskRepository:
             record = session.run("MATCH (event:Event {event_id: $event_id}) RETURN count(event) > 0 AS exists", event_id=event_id).single()
         return bool(record["exists"]) if record else False
 
+    @staticmethod
+    def _blast_radius_rows(records, *, event_mode: bool) -> list[dict]:
+        """Project actual directed paths without nested Cypher property projections.
+
+        Some Neo4j 5 planners fail internally when combining DISTINCT, nested
+        relationship map projections and ORDER BY list comprehensions. Return
+        matched paths directly and serialize their hydrated nodes/relationships.
+        This keeps parallel edge identity and avoids additional graph queries.
+        """
+        unique = {}
+        for record in records:
+            path = record["matched_path"]
+            nodes = [
+                {"company_id": node["company_id"], "name": node["name"]}
+                for node in path.nodes
+            ]
+            edges = []
+            for index, relationship in enumerate(path.relationships):
+                source = nodes[index]["company_id"]
+                target = nodes[index + 1]["company_id"]
+                properties = dict(relationship)
+                stored_weight = properties.get("dependency_weight")
+                edges.append({
+                    "id": f"company:{source}|SUPPLIES|company:{target}|{relationship.element_id}",
+                    "source_company_id": source,
+                    "target_company_id": target,
+                    "dependency_weight": DEFAULT_DEPENDENCY_WEIGHT if stored_weight is None else stored_weight,
+                    "weight_source": "default" if stored_weight is None else "relationship",
+                    "properties": properties,
+                })
+            origin, target = nodes[0], nodes[-1]
+            row = {
+                "target_company_id": target["company_id"],
+                "target_company_name": target["name"],
+                "hop_distance": len(edges),
+                "path_nodes": nodes,
+                "path_relationships": edges,
+            }
+            if event_mode:
+                event = record["matched_event"]
+                row.update({
+                    "event_id": event["event_id"],
+                    "event_type": event.get("event_type"),
+                    "severity": event.get("severity"),
+                    "affected_company_id": origin["company_id"],
+                    "affected_company_name": origin["name"],
+                    "dependency_weights": [edge["dependency_weight"] for edge in edges],
+                })
+            else:
+                row.update({
+                    "source_company_id": origin["company_id"],
+                    "source_company_name": origin["name"],
+                })
+            edge_ids = tuple(edge["id"] for edge in edges)
+            # Duplicate AFFECTS relationships can return the same exact path.
+            # Distinct parallel SUPPLIES relationships must remain candidates.
+            identity = (row.get("event_id"), origin["company_id"], target["company_id"], edge_ids)
+            unique.setdefault(identity, row)
+        return sorted(unique.values(), key=lambda row: (
+            row["hop_distance"], row["target_company_id"],
+            row.get("affected_company_id", row.get("source_company_id")),
+            tuple(edge["id"] for edge in row["path_relationships"]),
+        ))
+
     def get_company_blast_radius(self, company_id: str, *, max_hops: int = 3) -> list[dict]:
         if max_hops not in {1, 2, 3}: raise ValueError("max_hops must be between 1 and 3.")
         query = f"""MATCH path = (source:Company {{company_id: $company_id}})-[:SUPPLIES*1..{max_hops}]->(target:Company)
         WHERE target <> source AND all(node IN nodes(path) WHERE single(other IN nodes(path) WHERE other = node))
-        WITH source, target, path, length(path) AS hop_distance
-        RETURN source.company_id AS source_company_id, source.name AS source_company_name,
-        target.company_id AS target_company_id, target.name AS target_company_name, hop_distance,
-        [node IN nodes(path) | {{company_id: node.company_id, name: node.name}}] AS path_nodes,
-        [relationship IN relationships(path) | {{id: 'company:' + startNode(relationship).company_id + '|SUPPLIES|company:' + endNode(relationship).company_id + '|' + elementId(relationship), source_company_id: startNode(relationship).company_id, target_company_id: endNode(relationship).company_id, dependency_weight: coalesce(relationship.dependency_weight, $default_weight), weight_source: CASE WHEN relationship.dependency_weight IS NULL THEN 'default' ELSE 'relationship' END, properties: properties(relationship)}}] AS path_relationships
-        ORDER BY hop_distance, target_company_id, [edge IN path_relationships | edge.id]"""
+        RETURN path AS matched_path"""
         with self.connection.driver.session() as session:
-            records = list(session.run(query, company_id=company_id, default_weight=DEFAULT_DEPENDENCY_WEIGHT))
-        return [dict(r) for r in records]
+            return self._blast_radius_rows(session.run(query, company_id=company_id), event_mode=False)
 
     def get_event_blast_radius(self, event_id: str, *, max_hops: int = 3) -> list[dict]:
         if max_hops not in {1, 2, 3}: raise ValueError("max_hops must be between 1 and 3.")
         query = f"""MATCH (event:Event {{event_id: $event_id}})-[:AFFECTS]->(source:Company)
         MATCH path = (source)-[:SUPPLIES*0..{max_hops}]->(target:Company)
         WHERE all(node IN nodes(path) WHERE single(other IN nodes(path) WHERE other = node))
-        WITH event, source, target, path, length(path) AS hop_distance
-        RETURN DISTINCT event.event_id AS event_id, event.event_type AS event_type, event.severity AS severity,
-        source.company_id AS affected_company_id, source.name AS affected_company_name,
-        target.company_id AS target_company_id, target.name AS target_company_name, hop_distance,
-        [relationship IN relationships(path) | coalesce(relationship.dependency_weight, $default_weight)] AS dependency_weights,
-        [relationship IN relationships(path) | {{id: 'company:' + startNode(relationship).company_id + '|SUPPLIES|company:' + endNode(relationship).company_id + '|' + elementId(relationship), source_company_id: startNode(relationship).company_id, target_company_id: endNode(relationship).company_id, dependency_weight: coalesce(relationship.dependency_weight, $default_weight), weight_source: CASE WHEN relationship.dependency_weight IS NULL THEN 'default' ELSE 'relationship' END, properties: properties(relationship)}}] AS path_relationships,
-        [node IN nodes(path) | {{company_id: node.company_id, name: node.name}}] AS path_nodes
-        ORDER BY hop_distance, target_company_id, affected_company_id, [edge IN path_relationships | edge.id]"""
+        RETURN event AS matched_event, path AS matched_path"""
         with self.connection.driver.session() as session:
-            records = list(session.run(query, event_id=event_id, default_weight=DEFAULT_DEPENDENCY_WEIGHT))
-        return [dict(r) for r in records]
+            return self._blast_radius_rows(session.run(query, event_id=event_id), event_mode=True)
 
     def get_company_event_exposure(self, company_id: str, *, max_hops: int = 3) -> list[dict]:
         if max_hops not in {1, 2, 3}: raise ValueError("max_hops must be between 1 and 3.")
