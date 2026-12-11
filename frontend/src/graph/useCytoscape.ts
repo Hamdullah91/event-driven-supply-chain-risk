@@ -117,7 +117,7 @@ export function useCytoscape({ projection, visibleIds, selectedRendererId, reset
       // Public, presentation-only diagnostics for browser tests; no global engine handle.
       const selected = selectedRendererId ? core.getElementById(selectedRendererId) : core.collection();
       if (selected.length) {
-        const position = selected.isNode() ? selected.renderedPosition() : selected.renderedMidpoint();
+        const position = selected.nodes().length ? selected.nodes()[0].renderedPosition() : selected.edges()[0].renderedMidpoint();
         if (position && Number.isFinite(position.x) && Number.isFinite(position.y)) {
           host.dataset.selectedX = String(position.x);
           host.dataset.selectedY = String(position.y);

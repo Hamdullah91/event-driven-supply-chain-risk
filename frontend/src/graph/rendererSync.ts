@@ -56,7 +56,7 @@ export function syncStructureRenderer(
     }
     cy.elements().removeClass("graph-focus graph-muted graph-emphasis graph-primary graph-labelled graph-hover");
     if (projection.focusId) cy.getElementById(projection.focusId).addClass("graph-focus");
-    cy.elements().forEach(element => element.toggleClass("graph-hidden", !visibleIds.has(element.id())));
+    cy.elements().forEach(element => { element.toggleClass("graph-hidden", !visibleIds.has(element.id())); });
   });
 
   if (topologyChanged || resetRequested) {
@@ -73,7 +73,7 @@ export function syncStructureRenderer(
       state.layout.run();
       state.layoutCount++;
     }
-    cy.batch(() => cy.elements().forEach(element => element.toggleClass("graph-hidden", !visibleIds.has(element.id()))));
+    cy.batch(() => cy.elements().forEach(element => { element.toggleClass("graph-hidden", !visibleIds.has(element.id())); }));
     if (focusChanged || resetRequested) fitVisible(cy);
     else cy.viewport(viewport);
     state.topologyKey = projection.topologyKey;
@@ -87,7 +87,7 @@ export function syncStructureRenderer(
     if (!selectedId || !visibleIds.has(selectedId)) return;
     const selected = cy.getElementById(selectedId);
     if (selected.empty()) return;
-    const related = selected.isNode() ? selected.closedNeighborhood() : selected.union(selected.connectedNodes());
+    const related = selected.nodes().length ? selected.closedNeighborhood() : selected.union(selected.edges().connectedNodes());
     visible.difference(related).addClass("graph-muted");
     related.intersection(visible).addClass("graph-emphasis");
     selected.addClass("graph-primary");
