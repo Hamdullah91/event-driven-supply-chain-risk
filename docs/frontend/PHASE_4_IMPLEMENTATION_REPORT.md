@@ -1,6 +1,6 @@
-# Phase 4 implementation report — 4A closure and 4B implementation
+# Phase 4 implementation report — 4A and 4B closure
 
-Date: 2026-12-12 PKT. Scope: 4A baseline closed; 4B implementation and hosted verification, local acceptance pending. Source specification: owner-approved PHASE_4_SPECIFICATION.md v2.0, section 6, held in project files. Phase 4A baseline gate closure record; this is not Phase 4 final release acceptance.
+Date: 2026-12-12 PKT. Scope: 4A baseline and 4B Structure milestone closed; final Phase 4 release acceptance remains open. Source specification: owner-approved PHASE_4_SPECIFICATION.md v2.0, section 6, held in project files. Phase 4A baseline gate closure record; this is not Phase 4 final release acceptance.
 
 ## Verified starting point
 
@@ -34,18 +34,18 @@ Date: 2026-12-12 PKT. Scope: 4A baseline closed; 4B implementation and hosted ve
 
 ## Remaining scope and traceability
 
-4B implementation evidence is recorded in PHASE_4B_STRUCTURE_REPORT.md. All subsequent milestone requirements remain open. IDs below map to specification sections 7–16; grouping of 4B-04 through 4B-07 uses the shared subsection 7.4 (provisional division of requirements, not a change to scope). Future reports must add actual file/test/evidence links per ID before any completion claim.
+4B implementation and milestone acceptance evidence are recorded in PHASE_4B_STRUCTURE_REPORT.md. All subsequent milestone requirements remain open. IDs below map to specification sections 7–16; grouping of 4B-04 through 4B-07 uses the shared subsection 7.4 (provisional division of requirements, not a change to scope). Future reports must add actual file/test/evidence links per ID before any completion claim.
 
 | ID | Requirement | Status |
 |---|---|---|
-| 4B-01 | Renderer boundary/lifecycle | IMPLEMENTED — hosted checks pass; local acceptance pending |
-| 4B-02 | Structure focus/data/layout | IMPLEMENTED — hosted checks pass; local acceptance pending |
-| 4B-03 | Entity/relationship visual vocabulary | IMPLEMENTED — hosted checks pass; local acceptance pending |
-| 4B-04 | Controls/viewport/expansion | IMPLEMENTED — hosted checks pass; local acceptance pending |
-| 4B-05 | Canonical selection/Inspector | IMPLEMENTED — hosted checks pass; local acceptance pending |
-| 4B-06 | Filters/counts/selection reconciliation | IMPLEMENTED — hosted checks pass; local acceptance pending |
-| 4B-07 | Accessible graph/resize/tooltips/legend | IMPLEMENTED — hosted checks pass; local acceptance pending |
-| 4B-08 | Structure acceptance | PARTIAL — hosted synthetic browser 3/3 pass; real-stack test and visual review pending |
+| 4B-01 | Renderer boundary/lifecycle | COMPLETE — hosted and actual live acceptance; see 4B report |
+| 4B-02 | Structure focus/data/layout | COMPLETE — hosted and actual live acceptance; see 4B report |
+| 4B-03 | Entity/relationship visual vocabulary | COMPLETE — hosted and actual live acceptance; see 4B report |
+| 4B-04 | Controls/viewport/expansion | COMPLETE — hosted and actual live acceptance; see 4B report |
+| 4B-05 | Canonical selection/Inspector | COMPLETE — hosted and actual live acceptance; see 4B report |
+| 4B-06 | Filters/counts/selection reconciliation | COMPLETE — hosted and actual live acceptance; see 4B report |
+| 4B-07 | Accessible graph/resize/tooltips/legend | COMPLETE — hosted and actual live acceptance; see 4B report |
+| 4B-08 | Structure acceptance | COMPLETE — hosted synthetic browser 3/3 pass; actual live test passed and eight screenshots reviewed |
 | 4C-01 | Origin/metric separation | NOT STARTED |
 | 4C-02 | Hop layout/real paths | NOT STARTED |
 | 4C-03 | Impact controls | NOT STARTED |
@@ -101,4 +101,8 @@ P4-T01, T02, T03, T04, T05, T06, T07, T08, T09, T10, T11, T12, T13, T14, T15, T1
 
 Actual topology two SUPPLIES edges, no live H3; weights default 1.0, five of six Events unknown severity, test-like high-severity contribution visible, both directly linked Events carry test-origin indicators (heuristic, not independently authenticated); no typed affected_entities payload in any Event. Geography presence/range not factual accuracy. React Router 2 high production vulnerabilities; dev tooling critical/high/moderate findings; do not expose vulnerable dev server, do not blanket force-upgrade. History repository applies row limit before strongest-path per Event reduction; investigate bounded-series semantics before chart work. Structure relationship IDs include Neo4j elementId and are snapshot-local, not guaranteed across graph rebuilds; path node-only contract lacks exact edge IDs. Network path query caps at 500 paths without ordering/truncation metadata; do not advertise completeness for arbitrarily dense graphs. No live agent inference in 4A suite. No full graph hash or actual WS publish test in baseline. These are recorded limitations, not silently passed final requirements.
 
-Verdict: Phase 4A technical baseline gate COMPLETE at verified code/dependency head adb2976; final closure documentation-head CI run 48883639037 also passed. Owner then authorized 4B. 4B implementation is recorded separately; local acceptance remains open. No merge, freeze tag, or Phase 4 final acceptance authorized.
+Verdict: Phase 4A technical baseline gate COMPLETE at verified code/dependency head adb2976; final closure documentation-head CI run 48883639037 also passed. Owner then authorized 4B. 4B implementation and actual live milestone acceptance complete; see PHASE_4B_STRUCTURE_REPORT.md. No merge, freeze tag, or Phase 4 final acceptance authorized.
+
+## Phase 4B gate — COMPLETE (2026-12-12 PKT)
+
+Owner authorized 4B after 4A. Verified head 79f25c929c1990bdde9512aa65e96c419754cf25, GitHub Actions run 48887805930 both jobs success. Earlier exact code head b6b1c95 run 48887381959: 411 backend, 60 frontend tests, 33 integrity checks, 3 hosted synthetic Chromium tests, lint/build passed. Actual local Playwright at 79f25c9: 1 passed (18.4s, 35.7s total), 5 configurations including actual Samsung Electronics, 5 captured network HTTP 200 and 1 expected 404, zero page errors, 8 screenshots and JSON independently reviewed; clean local tree. See PHASE_4B_STRUCTURE_REPORT.md for timings, screenshot findings, WS proxy errors, viewport/readability limits and dependency debt. All 4B implementation IDs addressed at milestone level; P4-T03–T06 and C05–C09 are supported by milestone evidence but not declared final-head acceptance. Other final criteria and phases remain open. No backend changes, no DB writes, no main merge or new tag. 4C requires separate owner authorization.
