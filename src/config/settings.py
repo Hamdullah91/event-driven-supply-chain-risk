@@ -74,7 +74,7 @@ class Settings:
         os.getenv("EVENT_CLASSIFIER_MAX_LENGTH", "256")
     )
     EVENT_CLASSIFIER_CONFIDENCE_THRESHOLD: float = float(
-        os.getenv("EVENT_CLASSIFIER_CONFIDENCE_THRESHOLD", "0.70")
+        os.getenv("EVENT_CLASSIFIER_CONFIDENCE_THRESHOLD", "0.25")
     )
 
     # ============================================

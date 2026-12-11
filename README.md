@@ -155,3 +155,10 @@ Live Neo4j audits/integration checks are performed separately where unit tests a
 ## Objective
 
 Build an explainable event-driven supply-chain intelligence system that identifies disruptions, connects them to a dynamic knowledge graph, measures direct and indirect exposure, and produces graph-grounded risk intelligence across multi-tier supplier networks.
+
+
+### Classifier confidence configuration
+
+Set `EVENT_CLASSIFIER_CONFIDENCE_THRESHOLD` to control review routing in the production news poller. The approved FYP default is 0.25. Restart the backend after changing this environment setting. A score below the configured threshold requires review.
+
+This operating point was selected for demonstration coverage under submission time constraints. The reviewed sample contained incorrect categories and irrelevant news above 0.25. Scores are uncalibrated and do not represent verified event correctness. Entity resolution, deduplication, Event provenance, severity assessment, and risk propagation still run through their existing production code. See the threshold candidate review and runtime acceptance report under `docs/frontend/`.

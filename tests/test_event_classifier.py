@@ -51,3 +51,9 @@ def test_classifier_returns_valid_prediction() -> None:
     assert 0.0 <= result.second_confidence <= 1.0
     assert result.confidence_margin >= 0.0
     assert result.confidence >= result.second_confidence
+
+@pytest.mark.parametrize("threshold", [0.0, 0.25, 1.0])
+def test_configurable_confidence_review_boundary(threshold: float) -> None:
+    classifier = EventClassifier(model_path=MODEL_PATH, confidence_threshold=threshold)
+    result = classifier.classify("A fire shut down production at a semiconductor fabrication plant.")
+    assert result.requires_review == (result.confidence < threshold)
