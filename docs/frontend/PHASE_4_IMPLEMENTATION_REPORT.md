@@ -18,7 +18,7 @@ Date: 2026-12-12 PKT. Scope: baseline/preparation only. Source specification: ow
 | 4A-02 | COMPLETE | App/LiveApp, LiveAppShell, route and Inspector reconciliation, DTO/adapters/hooks/store, live pages/styles, networkLayout, risk stream, package lock, backend schemas/repos/services, tests/CI; PHASE_4_CONTRACT_AUDIT.md, PHASE_4_GRAPH_ARCHITECTURE.md | Future features not implemented |
 | 4A-03 | PARTIAL | Contract matrix and source audit, live OpenAPI/graph audit; scripts/audit_phase4a_baseline.py added | Run read-only local raw payload, graph identity/edge direction and numerical contract verification; record findings |
 | 4A-04 | COMPLETE | PHASE_4_PERFORMANCE_REPORT.md and PHASE_4_CONTRACT_AUDIT.md; local hardware/runtime and data audit, poller verified disabled | Configured external providers not guaranteed operational |
-| 4A-05 | PARTIAL | Controlled browser baseline, 14 screenshots, graph counts, selection/readiness, HTTP timing, bundle measurements | Legacy pan/zoom unsupported (N/A, not pass). No isolated layout timing in baseline; instrument new renderer in 4B/4I; owner to acknowledge this baseline measurement limitation, not waive final performance gate |
+| 4A-05 | PARTIAL | Controlled browser baseline, 14 screenshots, graph counts, selection/readiness, HTTP timing, bundle measurements | Legacy pan/zoom unsupported (N/A, not pass). Legacy label-layout microbenchmark added (pending local execution); excludes structural positioning/React/paint. Final renderer instrumentation in 4B/4I; no final performance waiver |
 | 4A-06 | PARTIAL | Existing local tests and frozen CI; frontend/playwright.config.mjs and frontend/e2e/phase4a-baseline.pw.mjs; controlled run passed; new phase4 CI | Exact local manifest/lock audit, commit, exact-head CI incl Playwright discovery |
 | 4A-07 | COMPLETE (design) | PHASE_4_GRAPH_ARCHITECTURE.md; frozen lock and dependency security assessment | Renderer/chart versions and size delta at implementation; targeted security remediation still required before release |
 | 4A-08 | COMPLETE | feat/frontend-phase4 created from adb1a2c, tracking verified | No merge or freeze without approval |
@@ -29,6 +29,7 @@ Date: 2026-12-12 PKT. Scope: baseline/preparation only. Source specification: ow
 - 65a23cf: baseline performance report; d661420: contract audit; 8432519: architecture design; 0e598bc: controlled evidence review.
 - 16aec247: local read-only API and graph audit plus exact Playwright-only package delta check. The new script has not been executed against the owner's environment; no raw assertions reported as passed.
 - ab3e1608: new .github/workflows/frontend-phase4.yml, automatically runs reproducible backend and frontend tests on feature-branch pushes; browser discovery only, no fabricated live-stack execution. Production npm audit reported as nonblocking diagnostic at preparation stage, unresolved security findings remain release debt. First push run 48882103713 was in progress when inspected; exact final SHA CI still required.
+- e751c6c: isolated timing of the actual legacy label-placement helper using live TSMC graph and real DOM geometry (20 samples per depth). Not yet executed. Legacy pan/zoom is unsupported and therefore not measurable.
 - This report: consolidated requirement mapping and milestone plan. No production app source, graph schema, risk model, database records, classifier threshold, or main branch modified.
 
 ## Remaining scope and traceability
@@ -93,8 +94,8 @@ P4-T01, T02, T03, T04, T05, T06, T07, T08, T09, T10, T11, T12, T13, T14, T15, T1
 
 1. Pull feature branch without overwriting the local package changes.
 2. With backend/Neo4j running and poller disabled, run python scripts/audit_phase4a_baseline.py from root. It reads actual graph and API, checks IDs/edges/path factors/history and flags test-like Event metadata, and checks local dependency delta. No secrets/raw articles or writes. A nonzero exit is a blocker requiring review.
-3. Verify diff, stage only frontend/package.json and frontend/package-lock.json, commit and push if the audit passes. Remote CI can then run without the owner repeating all frontend/backend commands. No need to repeat successful browser benchmark.
-4. Review local output, exact-head remote CI, and acknowledge missing legacy layout/pan-zoom measurements. Finalize 4A statuses only from observed evidence. No production feature implementation before exit gate.
+3. Run only the new local layout benchmark with npx playwright test e2e/phase4a-legacy-layout.pw.mjs --output <separate temporary directory> from frontend. Then verify diff, stage only frontend/package.json and frontend/package-lock.json, commit and push if the audit passes. Remote CI can then run without the owner repeating all frontend/backend commands. No need to repeat successful browser benchmark.
+4. Review local output, exact-head remote CI, and record measured label placement and explicitly distinguish unsupported legacy pan/zoom and uninstrumented whole-layout/paint. Finalize 4A statuses only from observed evidence. No production feature implementation before exit gate.
 
 ## Outstanding risks
 
