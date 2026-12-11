@@ -1,17 +1,20 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import type { StructureGraph } from "../../domain/types";
 import { useUiStore } from "../../state/uiStore";
 import { LiveNetworkPage } from "./LiveNetworkPage";
 
-const { useEventImpactMock } = vi.hoisted(() => ({
+const { useEventImpactMock, useCompanyNetworkMock } = vi.hoisted(() => ({
   useEventImpactMock: vi.fn(),
+  useCompanyNetworkMock: vi.fn(() => ({ data: undefined as StructureGraph | undefined, isPending: false, isError: false })),
 }));
 
 vi.mock("../../query/hooks", () => ({
   useEntitySearch: () => ({ data: [], isPending: false, isError: false }),
-  useCompanyNetwork: () => ({ data: undefined, isPending: false, isError: false }),
+  useCompanyNetwork: useCompanyNetworkMock,
   useCompanyImpact: () => ({ data: undefined, isPending: false, isError: false }),
   useEventImpact: useEventImpactMock,
   useCompany: () => ({ data: undefined, isPending: false, isError: false }),
@@ -79,6 +82,7 @@ function resetStore() {
 }
 
 beforeEach(() => {
+  useCompanyNetworkMock.mockReturnValue({ data: undefined, isPending: false, isError: false });
   useEventImpactMock.mockImplementation((_eventId: string | undefined, maxHops: number) => ({
     data: eventImpact(maxHops, "nvidia"),
     isPending: false,
@@ -164,4 +168,58 @@ describe("LIVE Impact URL selection", () => {
     expect(useUiStore.getState().selectedGraphObjectId).toBeNull();
     expect(useUiStore.getState().highlightedPathId).toBeNull();
   });
+});
+
+it("selects canonical Structure relationship IDs by pointer and keyboard", async () => {
+  const user = userEvent.setup();
+  const edges = [
+    { id: "supply-a-b", type: "SUPPLIES", sourceId: "a", targetId: "b" },
+    { id: "depend-b-a", type: "DEPENDS_ON", sourceId: "b", targetId: "a" },
+    { id: "supply-c-a", type: "SUPPLIES", sourceId: "c", targetId: "a" },
+  ];
+  useCompanyNetworkMock.mockReturnValue({
+    data: {
+      focus: { id: "a", type: "Company", name: "A" },
+      depth: 1,
+      nodes: ["a", "b", "c"].map((id) => ({ id, entityId: id, entityType: "Company", label: id.toUpperCase(), metadata: {} })),
+      edges: edges.map((edge) => ({ ...edge, directed: true, metadata: {} })),
+    },
+    isPending: false,
+    isError: false,
+  });
+  class TestResizeObserver {
+    observe() {}
+    disconnect() {}
+  }
+  vi.stubGlobal("ResizeObserver", TestResizeObserver);
+  const width = vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(790);
+  const height = vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(390);
+
+  try {
+    render(
+      <MemoryRouter initialEntries={["/network?mode=structure&focusType=Company&focusId=a&depth=1"]}>
+        <LiveNetworkPage />
+      </MemoryRouter>,
+    );
+
+    for (const edge of edges) {
+      const button = screen.getByRole("button", { name: `Inspect ${edge.type} ${edge.sourceId} to ${edge.targetId}` });
+      expect(button).toHaveClass("live-relationship-label--placed");
+      await user.click(button);
+      expect(useUiStore.getState().inspectorRef).toMatchObject({ kind: "relationship", id: edge.id });
+      expect(button).toHaveAttribute("aria-pressed", "true");
+    }
+
+    for (const edge of [...edges].reverse()) {
+      const button = screen.getByRole("button", { name: `Inspect ${edge.type} ${edge.sourceId} to ${edge.targetId}` });
+      button.focus();
+      await user.keyboard("{Enter}");
+      expect(useUiStore.getState().inspectorRef).toMatchObject({ kind: "relationship", id: edge.id });
+      expect(button).toHaveFocus();
+    }
+  } finally {
+    width.mockRestore();
+    height.mockRestore();
+    vi.unstubAllGlobals();
+  }
 });
