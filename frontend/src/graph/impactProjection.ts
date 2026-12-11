@@ -96,16 +96,17 @@ export function projectImpact(analysis: ImpactAnalysis): ImpactProjection {
     elements: [
       ...nodeList.map(node => {
         const target = targets.get(node.entityId);
-        return { group: "nodes" as const, data: { id: nodeRendererId(node.id), domainId: node.entityId, entityId: node.entityId, entityType: "Company", label: node.label, fullLabel: node.label, impactHop: hops.get(node.id), direct: directIds.has(node.id) ? "yes" : "no", impactLevel: analysis.origin.kind === "Event" ? target?.riskLevel ?? "UNKNOWN" : "TRANSMISSION", metric: target ? impactMetric(analysis,target) : null } };
+        return { group: "nodes" as const, data: { id: nodeRendererId(node.id), domainId: node.id, entityId: node.entityId, entityType: "Company", label: node.label, fullLabel: node.label, impactHop: hops.get(node.id), direct: directIds.has(node.id) ? "yes" : "no", impactLevel: analysis.origin.kind === "Event" ? target?.riskLevel ?? "UNKNOWN" : "TRANSMISSION", metric: target ? impactMetric(analysis,target) : null } };
       }),
       ...edgeList.map(edge => ({ group: "edges" as const, data: { id: edgeRendererId(edge.id), domainId: edge.id, source: nodeRendererId(edge.sourceId), target: nodeRendererId(edge.targetId), relationType: "SUPPLIES", weight: edge.weight, weightSource: edge.weightSource } })),
     ],
   };
 }
 
-export function impactVisibility(projection: ImpactProjection, visibleTargets: ImpactTarget[], selected: ImpactPath | undefined): VisibleStructure {
+export function impactVisibility(projection: ImpactProjection, visibleTargets: ImpactTarget[], selected: ImpactPath | undefined, allTargets = false): VisibleStructure {
   const ids = new Set<string>([...projection.directIds].map(nodeRendererId));
   for (const target of visibleTargets) ids.add(rid(target.company.id));
+  if (allTargets) for (const node of projection.nodes) ids.add(nodeRendererId(node.id));
   // A selected, visible target explicitly reveals its entire authoritative path.
   if (selected) for (const id of projection.pathIds.get(selected.pathId) ?? []) ids.add(id);
   const nodes = projection.nodes.filter(n => ids.has(nodeRendererId(n.id)));

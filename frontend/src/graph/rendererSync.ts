@@ -16,7 +16,13 @@ export function newRendererState(): RendererState {
 
 function visibleElements(cy: Core) { return cy.elements().filter(element => !element.hasClass("graph-hidden")); }
 
-export function fitVisible(cy: Core) {
+export function fitVisible(cy: Core, projection?: GraphProjection) {
+  if (projection?.rings?.length) {
+    const radius = Math.max(...projection.rings.map(ring => ring.radius)) + 85;
+    const zoom = Math.max(cy.minZoom(), Math.min(cy.maxZoom(), Math.min(cy.width(), cy.height()) / (radius * 2)));
+    cy.viewport({ zoom, pan: { x: cy.width() / 2, y: cy.height() / 2 } });
+    return;
+  }
   const visible = visibleElements(cy);
   if (visible.length) cy.fit(visible, 40);
 }
@@ -35,7 +41,7 @@ function dataCopy(definition: ElementDefinition): ElementDefinition {
 // No API queries or state-store mutations occur in this module.
 export function syncStructureRenderer(
   cy: Core, state: RendererState, projection: GraphProjection, visibleIds: ReadonlySet<string>,
-  selectedId: string | null, resetVersion: number, stale: boolean,
+  selectedId: string | null, resetVersion: number, stale: boolean, emphasisIds?: ReadonlySet<string>,
 ) {
   const topologyChanged = state.topologyKey !== projection.topologyKey;
   const focusChanged = state.focusId !== projection.focusId || state.topologyKey === null;
@@ -71,13 +77,13 @@ export function syncStructureRenderer(
     cy.elements().removeClass("graph-hidden");
     if (cy.nodes().length) {
       const focus = projection.focusId ? cy.getElementById(projection.focusId) : cy.collection();
-      state.layout = cy.layout({
+      state.layout = projection.positions ? cy.layout({ name: "preset", positions: projection.positions, fit: false, animate: false }) : cy.layout({
         name: "breadthfirst", directed: false, circle: true, avoidOverlap: true,
         nodeDimensionsIncludeLabels: true, spacingFactor: 1.55, animate: false, fit: false,
         ...(focus.length ? { roots: focus } : {}),
       });
       state.layout.run();
-      if (previousFocus && !resetRequested && projection.focusId) {
+      if (!projection.positions && previousFocus && !resetRequested && projection.focusId) {
         const currentFocus = cy.getElementById(projection.focusId).position();
         const dx = previousFocus.x - currentFocus.x, dy = previousFocus.y - currentFocus.y;
         cy.nodes().positions(node => ({ x: node.position().x + dx, y: node.position().y + dy }));
@@ -85,7 +91,7 @@ export function syncStructureRenderer(
       state.layoutCount++;
     }
     cy.batch(() => cy.elements().forEach(element => { element.toggleClass("graph-hidden", !visibleIds.has(element.id())); }));
-    if (focusChanged || resetRequested) fitVisible(cy);
+    if (focusChanged || resetRequested) fitVisible(cy, projection);
     else cy.viewport(viewport);
     state.topologyKey = projection.topologyKey;
     state.focusId = projection.focusId;
@@ -96,6 +102,13 @@ export function syncStructureRenderer(
   cy.batch(() => {
     const visible = visibleElements(cy);
     if (visible.edges().length <= 14) visible.edges().addClass("graph-labelled");
+    if (emphasisIds) {
+      const related = visible.filter(element => emphasisIds.has(element.id()));
+      visible.difference(related).addClass("graph-muted");
+      related.addClass("graph-emphasis");
+      if (selectedId && visibleIds.has(selectedId)) cy.getElementById(selectedId).addClass("graph-primary");
+      return;
+    }
     if (!selectedId || !visibleIds.has(selectedId)) return;
     const selected = cy.getElementById(selectedId);
     if (selected.empty()) return;

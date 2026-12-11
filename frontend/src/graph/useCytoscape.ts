@@ -10,13 +10,15 @@ type Inputs = {
   selectedRendererId: string | null;
   resetVersion: number;
   stale: boolean;
+  emphasisIds?: ReadonlySet<string>;
   onSelect: (selection: GraphSelection) => void;
 };
 
-export function useCytoscape({ projection, visibleIds, selectedRendererId, resetVersion, stale, onSelect }: Inputs) {
+export function useCytoscape({ projection, visibleIds, selectedRendererId, resetVersion, stale, emphasisIds, onSelect }: Inputs) {
   const container = useRef<HTMLDivElement>(null);
   const callbacks = useRef({ onSelect, stale });
   const lifecycle = useRef(newRendererState());
+  const presetMode = useRef(Boolean(projection.positions));
   const [core, setCore] = useState<Core | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
   const [hoverText, setHoverText] = useState("");
@@ -82,7 +84,7 @@ export function useCytoscape({ projection, visibleIds, selectedRendererId, reset
         container: host, elements: [], style: structureStyles,
         layout: { name: "preset" }, minZoom: 0.15, maxZoom: 3,
         boxSelectionEnabled: false, autounselectify: true,
-        selectionType: "single",
+        selectionType: "single", autoungrabify: presetMode.current,
       });
       instance.on("tap", "node, edge", tap);
       instance.on("mouseover", "node, edge", enter);
@@ -125,7 +127,7 @@ export function useCytoscape({ projection, visibleIds, selectedRendererId, reset
     try {
       const previousLayouts = lifecycle.current.layoutCount;
       const started = performance.now();
-      syncStructureRenderer(core, lifecycle.current, projection, visibleIds, selectedRendererId, resetVersion, stale);
+      syncStructureRenderer(core, lifecycle.current, projection, visibleIds, selectedRendererId, resetVersion, stale, emphasisIds);
       if (previousLayouts !== lifecycle.current.layoutCount) host.dataset.layoutMs = String(performance.now() - started);
       queueMicrotask(() => { if (!cancelled) setFailure(null); });
       host.dataset.graphReady = "true";
@@ -143,7 +145,7 @@ export function useCytoscape({ projection, visibleIds, selectedRendererId, reset
       });
     }
     return () => { cancelled = true; };
-  }, [core, projection, visibleIds, selectedRendererId, resetVersion, stale]);
+  }, [core, projection, visibleIds, selectedRendererId, resetVersion, stale, emphasisIds]);
 
   return { container, core, failure, hoverText, zoom };
 }
