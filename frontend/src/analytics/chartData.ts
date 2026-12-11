@@ -25,6 +25,6 @@ export function hopChartData(impact: ImpactAnalysis) {
 export function contributionChartData(exposures: ExposureContribution[]) {
   // Backend order retained; occurrence index disambiguates parallel returned
   // paths with identical generated display identity. Never use it as Event ID.
-  return exposures.map((item,index)=>({item,key:JSON.stringify([item.exposureId,index]),score:riskNumber(item.propagatedRisk),
+  return exposures.map((item,index)=>({item,key:JSON.stringify([item.exposureId,item.eventId,item.initialRisk,item.combinedPathDependency,item.distanceDecay,item.propagatedRisk,index]),score:riskNumber(item.propagatedRisk),
     label:(index+1)+". "+(item.eventType ?? "Event")+" · H"+item.hop}));
 }
