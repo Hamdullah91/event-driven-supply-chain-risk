@@ -55,6 +55,22 @@ jobs:
           else
             echo "::warning::Playwright manifest/lockfile changes not yet committed; browser discovery not run."
           fi
+      - name: Install hosted browser for synthetic renderer acceptance
+        run: npx playwright install --with-deps chromium
+      - name: Hosted production-build renderer acceptance (synthetic contracts)
+        env:
+          PHASE4_FIXTURE_CI: "1"
+          PHASE4_BROWSER_CHANNEL: chromium
+          PHASE4_PLAYWRIGHT_OUTPUT: ${{ runner.temp }}/phase4b-browser
+        run: npx playwright test e2e/phase4b-renderer.pw.mjs
+      - name: Upload synthetic browser evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: phase4b-hosted-browser-evidence
+          path: ${{ runner.temp }}/phase4b-browser
+          if-no-files-found: ignore
+          retention-days: 7
       - name: Report production dependency advisories
         continue-on-error: true
         run: npm audit --omit=dev

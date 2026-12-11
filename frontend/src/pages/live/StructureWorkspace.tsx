@@ -106,6 +106,12 @@ export function StructureWorkspace({ state, nodeTypeFilter, relationshipFilter, 
   if (projection.nodes.length === 0) return <State title="Empty Structure graph" detail="The backend returned no nodes for this focus. No other graph is substituted." />;
 
   const labels = new Map(projection.nodes.map(node => [node.id, node.label]));
+  const parallelCounts = new Map<string, number>();
+  for (const edge of visible.edges) {
+    const key = JSON.stringify([edge.type, edge.sourceId, edge.targetId]);
+    parallelCounts.set(key, (parallelCounts.get(key) ?? 0) + 1);
+  }
+  const parallel = (edge: { type: string; sourceId: string; targetId: string }) => (parallelCounts.get(JSON.stringify([edge.type, edge.sourceId, edge.targetId])) ?? 0) > 1;
   const relationshipTypes = [...new Set([...STRUCTURE_RELATIONSHIP_TYPES, ...projection.edges.map(edge => edge.type)])].sort();
   if (relationshipFilter !== "ALL" && !relationshipTypes.includes(relationshipFilter)) relationshipTypes.push(relationshipFilter);
 
@@ -153,9 +159,9 @@ export function StructureWorkspace({ state, nodeTypeFilter, relationshipFilter, 
             {visible.edges.length === 0 && <p>No relationships match the current filter.</p>}
             {visible.edges.map(edge => <button type="button" key={edge.id} className="structure-item" data-structure-edge={edge.id}
               disabled={stale} aria-pressed={selection?.kind === "edge" && selection.id === edge.id}
-              aria-label={`Inspect ${edge.type} ${edge.sourceId} to ${edge.targetId}`}
+              aria-label={`Inspect ${edge.type} ${edge.sourceId} to ${edge.targetId}${parallel(edge) ? " · " + edge.id : ""}`}
               onClick={() => select({ kind: "edge", id: edge.id })}>
-              <span><strong>{edge.type}</strong><small>{labels.get(edge.sourceId)} → {labels.get(edge.targetId)}</small></span>
+              <span><strong>{edge.type}</strong><small>{labels.get(edge.sourceId)} → {labels.get(edge.targetId)}</small>{parallel(edge) && <small>{edge.id}</small>}</span>
               <small>{edge.evidence?.availability ?? "UNAVAILABLE"}</small>
             </button>)}
           </div>

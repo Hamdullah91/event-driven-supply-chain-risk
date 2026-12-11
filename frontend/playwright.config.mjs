@@ -14,7 +14,8 @@ export default defineConfig({
   timeout: 360_000,
   expect: { timeout: 20_000 },
   reporter: "list",
-  outputDir: join(tmpdir(), "supply-chain-phase4a-playwright"),
+  outputDir: process.env.PHASE4_PLAYWRIGHT_OUTPUT || join(tmpdir(), "supply-chain-phase4-playwright"),
+  ...(process.env.PHASE4_FIXTURE_CI === "1" ? { webServer: { command: "npm run preview -- --host 127.0.0.1 --port 5173 --strictPort", url: "http://127.0.0.1:5173", reuseExistingServer: false, timeout: 30_000 } } : {}),
   use: {
     baseURL: process.env.PHASE4_FRONTEND_URL || "http://127.0.0.1:5173",
     browserName: "chromium",
