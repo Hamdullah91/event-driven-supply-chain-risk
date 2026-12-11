@@ -40,7 +40,7 @@ export function StructureWorkspace({ state, nodeTypeFilter, relationshipFilter, 
   const visible = useMemo(() => projection ? filterStructure(projection, nodeTypeFilter, relationshipFilter) : null,
     [projection, nodeTypeFilter, relationshipFilter]);
   const stale = !!graph.isPlaceholderData;
-  const correctScope = !!graph.data && graph.data.focus.id === focusId && graph.data.focus.type === "Company"
+  const correctScope = !!graph.data && graph.data.focus?.id === focusId && graph.data.focus?.type === "Company"
     && (stale || graph.data.depth === state.depth);
   const selection = correctScope && visible ? selectionFromInspector(visible, inspectorRef) : null;
 
@@ -98,7 +98,7 @@ export function StructureWorkspace({ state, nodeTypeFilter, relationshipFilter, 
   if (state.focusType !== "Company") return <State title="Structure focus not supported by the current endpoint"
     detail={`The live structural endpoint requires a Company focus. ${state.focusType}:${state.focusId} is preserved in the URL; it is not replaced with another company.`} />;
   if (graph.isError) return <State title="Structure graph unavailable"
-    detail={`${graph.error instanceof Error ? graph.error.message : "Unknown backend error."} No development topology is substituted.`} error />;
+    detail={`${graph.error instanceof Error ? graph.error.message : "Unknown backend error."} No development topology is substituted.${inspectorRef?.context?.graphFocusId ? " Previous Inspector context has not been revalidated for this request." : ""}`} error />;
   if (graph.isPending) return <State title="Loading Structure graph" detail="Retrieving the bounded live company neighborhood…" />;
   if (!graph.data || !correctScope) return <State title="Structure graph unavailable" detail="No graph response matching the requested canonical focus and depth was returned." error />;
   if (!result?.ok || !projection || !visible) return <State title="Malformed Structure graph"

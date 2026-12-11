@@ -32,6 +32,15 @@ export function useCytoscape({ projection, visibleIds, selectedRendererId, reset
     let observer: ResizeObserver | undefined;
     let frame: number | undefined;
 
+    const selectedPosition = () => {
+      const id = host.dataset.selectedRendererId;
+      const selected = id && instance ? instance.getElementById(id) : null;
+      if (!selected?.length) { delete host.dataset.selectedX; delete host.dataset.selectedY; return; }
+      const point = selected.nodes().length ? selected.nodes()[0].renderedPosition() : selected.edges()[0].renderedMidpoint();
+      if (point && Number.isFinite(point.x) && Number.isFinite(point.y)) {
+        host.dataset.selectedX = String(point.x); host.dataset.selectedY = String(point.y);
+      }
+    };
     const resize = () => {
       if (instance && !instance.destroyed()) instance.resize();
     };
@@ -58,6 +67,7 @@ export function useCytoscape({ projection, visibleIds, selectedRendererId, reset
         host.dataset.panX = String(pan.x);
         host.dataset.panY = String(pan.y);
         setZoom(Math.round(instance.zoom() * 100));
+        selectedPosition();
       });
     };
 
@@ -75,6 +85,7 @@ export function useCytoscape({ projection, visibleIds, selectedRendererId, reset
       instance.on("mouseover", "node, edge", enter);
       instance.on("mouseout", "node, edge", leave);
       instance.on("viewport", viewport);
+      instance.on("render", selectedPosition);
       if (typeof ResizeObserver !== "undefined") {
         observer = new ResizeObserver(resize);
         observer.observe(host);
@@ -96,6 +107,7 @@ export function useCytoscape({ projection, visibleIds, selectedRendererId, reset
         instance.off("mouseover", "node, edge", enter);
         instance.off("mouseout", "node, edge", leave);
         instance.off("viewport", viewport);
+        instance.off("render", selectedPosition);
         instance.stop(true, false);
         instance.destroy();
       }
@@ -108,7 +120,11 @@ export function useCytoscape({ projection, visibleIds, selectedRendererId, reset
     if (!core || core.destroyed() || !host) return;
     let cancelled = false;
     try {
+      const previousLayouts = lifecycle.current.layoutCount;
+      const started = performance.now();
       syncStructureRenderer(core, lifecycle.current, projection, visibleIds, selectedRendererId, resetVersion, stale);
+      if (previousLayouts !== lifecycle.current.layoutCount) host.dataset.layoutMs = String(performance.now() - started);
+      queueMicrotask(() => { if (!cancelled) setFailure(null); });
       host.dataset.graphReady = "true";
       host.dataset.layoutCount = String(lifecycle.current.layoutCount);
       host.dataset.graphNodes = String(core.nodes().filter(n => !n.hasClass("graph-hidden")).length);

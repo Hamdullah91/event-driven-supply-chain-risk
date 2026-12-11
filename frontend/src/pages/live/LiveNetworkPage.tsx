@@ -57,6 +57,7 @@ export function LiveNetworkPage() {
   };
 
   const changeMode = (mode: NetworkMode) => {
+    if (mode === state.mode) return;
     updateUrl({
       ...state,
       mode,
@@ -111,7 +112,7 @@ export function LiveNetworkPage() {
       </header>
 
       <section className="network-toolbar" aria-label="Network controls">
-        <div className="network-focus-control"><Search size={14} aria-hidden="true" /><input value={focusQuery} onChange={(event) => setFocusQuery(event.target.value)} placeholder={state.focusId ? "Change focus…" : "Choose focus…"} aria-label="Focus Network" /><small>{state.focusType ?? "None"}</small>{focusQuery.trim().length >= 2 && <div className="network-focus-results">{search.isPending ? <div className="network-focus-empty">Searching live graph…</div> : search.isError ? <div className="network-focus-empty">Search unavailable. Current focus is unchanged.</div> : search.data?.length ? search.data.map((result) => <button type="button" key={`${result.entity.type}:${result.entity.id}`} onClick={() => chooseFocus(result)}><strong>{result.entity.name}</strong><span>{result.entity.type} · {result.entity.id}</span></button>) : <div className="network-focus-empty">No matching entity.</div>}</div>}</div>
+        <div className="network-focus-control"><Search size={14} aria-hidden="true" /><input value={focusQuery} onChange={(event) => setFocusQuery(event.target.value)} placeholder={state.focusId ? "Change focus…" : "Choose focus…"} aria-label="Focus Network" /><small>{state.focusType ?? "None"}</small>{focusQuery.trim().length >= 2 && <div className="network-focus-results">{search.isPending || focusQuery.trim() !== debouncedFocusQuery ? <div className="network-focus-empty">Searching live graph…</div> : search.isError ? <div className="network-focus-empty">Search unavailable. Current focus is unchanged.</div> : search.data?.length ? search.data.map((result) => <button type="button" key={`${result.entity.type}:${result.entity.id}`} onClick={() => chooseFocus(result)}><strong>{result.entity.name}</strong><span>{result.entity.type} · {result.entity.id}</span></button>) : <div className="network-focus-empty">No matching entity.</div>}</div>}</div>
         <span className="network-toolbar-divider" />
         <div className="network-control-group"><span className="network-control-label">{state.mode === "structure" ? "Depth" : "Max Hops"}</span>{([1, 2, 3] as const).map((value) => <button type="button" className={`depth-button${(state.mode === "structure" ? state.depth : state.maxHops) === value ? " is-active" : ""}`} key={value} onClick={() => changeDepth(value)}>{value}</button>)}</div>
         {state.mode === "structure" && <Button variant="secondary" disabled={state.focusType !== "Company" || !state.focusId || state.depth === 3} onClick={() => { if (state.depth < 3) changeDepth((state.depth + 1) as 2 | 3); }}>Expand 1 Hop</Button>}
