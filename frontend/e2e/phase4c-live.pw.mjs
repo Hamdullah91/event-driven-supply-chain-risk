@@ -81,9 +81,9 @@ test("Phase 4C existing live dataset: Event and Company Impact, exact trace and 
   for(const edge of chosen.path_edges)await expect(inspector).toContainText(edge.id);
   await page.getByRole("button",{name:"Fit to View"}).click();
   await capture("event-selected-trace");
-  await page.getByRole("combobox",{name:"Show Ring"}).selectOption(String(chosen.hop));
+  await page.getByRole("combobox",{name:"Show Ring"}).selectOption(String(chosen.hop_distance));
   await expect(canvas(page)).toHaveAttribute("data-selected-renderer-id","node:company:"+chosen.company_id);
-  await page.getByRole("combobox",{name:"Show Ring"}).selectOption(chosen.hop===0?"1":"0");
+  await page.getByRole("combobox",{name:"Show Ring"}).selectOption(chosen.hop_distance===0?"1":"0");
   await expect(inspector).toHaveCount(0);
   await expect(page).not.toHaveURL(/targetId=/);
   await page.getByRole("button",{name:"Clear Filters"}).click();
