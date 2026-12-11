@@ -1,6 +1,6 @@
-# Phase 4 implementation report — 4A exit checklist
+# Phase 4 implementation report — 4A closure and 4B implementation
 
-Date: 2026-12-12 PKT. Scope: baseline/preparation only. Source specification: owner-approved PHASE_4_SPECIFICATION.md v2.0, section 6, held in project files. Phase 4A baseline gate closure record; this is not Phase 4 final release acceptance.
+Date: 2026-12-12 PKT. Scope: 4A baseline closed; 4B implementation and hosted verification, local acceptance pending. Source specification: owner-approved PHASE_4_SPECIFICATION.md v2.0, section 6, held in project files. Phase 4A baseline gate closure record; this is not Phase 4 final release acceptance.
 
 ## Verified starting point
 
@@ -34,18 +34,18 @@ Date: 2026-12-12 PKT. Scope: baseline/preparation only. Source specification: ow
 
 ## Remaining scope and traceability
 
-All later requirements remain open, even when existing baseline behavior is promising. IDs below map to specification sections 7–16; grouping of 4B-04 through 4B-07 uses the shared subsection 7.4 (provisional division of requirements, not a change to scope). Future reports must add actual file/test/evidence links per ID before any completion claim.
+4B implementation evidence is recorded in PHASE_4B_STRUCTURE_REPORT.md. All subsequent milestone requirements remain open. IDs below map to specification sections 7–16; grouping of 4B-04 through 4B-07 uses the shared subsection 7.4 (provisional division of requirements, not a change to scope). Future reports must add actual file/test/evidence links per ID before any completion claim.
 
 | ID | Requirement | Status |
 |---|---|---|
-| 4B-01 | Renderer boundary/lifecycle | NOT STARTED |
-| 4B-02 | Structure focus/data/layout | NOT STARTED |
-| 4B-03 | Entity/relationship visual vocabulary | NOT STARTED |
-| 4B-04 | Controls/viewport/expansion | NOT STARTED |
-| 4B-05 | Canonical selection/Inspector | NOT STARTED |
-| 4B-06 | Filters/counts/selection reconciliation | NOT STARTED |
-| 4B-07 | Accessible graph/resize/tooltips/legend | NOT STARTED |
-| 4B-08 | Structure acceptance | NOT RUN |
+| 4B-01 | Renderer boundary/lifecycle | IMPLEMENTED — hosted checks pass; local acceptance pending |
+| 4B-02 | Structure focus/data/layout | IMPLEMENTED — hosted checks pass; local acceptance pending |
+| 4B-03 | Entity/relationship visual vocabulary | IMPLEMENTED — hosted checks pass; local acceptance pending |
+| 4B-04 | Controls/viewport/expansion | IMPLEMENTED — hosted checks pass; local acceptance pending |
+| 4B-05 | Canonical selection/Inspector | IMPLEMENTED — hosted checks pass; local acceptance pending |
+| 4B-06 | Filters/counts/selection reconciliation | IMPLEMENTED — hosted checks pass; local acceptance pending |
+| 4B-07 | Accessible graph/resize/tooltips/legend | IMPLEMENTED — hosted checks pass; local acceptance pending |
+| 4B-08 | Structure acceptance | PARTIAL — hosted synthetic browser 3/3 pass; real-stack test and visual review pending |
 | 4C-01 | Origin/metric separation | NOT STARTED |
 | 4C-02 | Hop layout/real paths | NOT STARTED |
 | 4C-03 | Impact controls | NOT STARTED |
@@ -88,7 +88,7 @@ All later requirements remain open, even when existing baseline behavior is prom
 | 4K-04 | Full-stack evaluation/research claims | NOT RUN |
 | 4K-05 | Verification/status rules | NOT RUN |
 
-P4-T01, T02, T03, T04, T05, T06, T07, T08, T09, T10, T11, T12, T13, T14, T15, T16, T17, T18, T19, T20, T21, T22, T23, T24, T25: final acceptance NOT RUN. Initial Phase 4A browser smoke/benchmark is not a substitute. C01/C02 verified; C03/C04 partially evidenced; C05–C40 remain open for final-head audit (including retesting inherited invariants). No scope deferrals approved. Sequence 4A -> 4B -> 4C -> 4D -> 4E (conditional) -> 4F -> 4G -> 4I -> 4J -> 4K, with 4H extensions only when required by dependent milestones and early tests throughout. Owner permission required before 4B.
+P4-T01, T02, T03, T04, T05, T06, T07, T08, T09, T10, T11, T12, T13, T14, T15, T16, T17, T18, T19, T20, T21, T22, T23, T24, T25: final acceptance NOT RUN. Initial Phase 4A browser smoke/benchmark is not a substitute. C01/C02 verified; C03/C04 partially evidenced; C05–C40 remain open for final-head audit (including retesting inherited invariants). No scope deferrals approved. Sequence 4A -> 4B -> 4C -> 4D -> 4E (conditional) -> 4F -> 4G -> 4I -> 4J -> 4K, with 4H extensions only when required by dependent milestones and early tests throughout. Owner authorized 4B after 4A closure; 4C not authorized.
 
 ## Exit gate evidence (completed)
 
@@ -101,4 +101,4 @@ P4-T01, T02, T03, T04, T05, T06, T07, T08, T09, T10, T11, T12, T13, T14, T15, T1
 
 Actual topology two SUPPLIES edges, no live H3; weights default 1.0, five of six Events unknown severity, test-like high-severity contribution visible, both directly linked Events carry test-origin indicators (heuristic, not independently authenticated); no typed affected_entities payload in any Event. Geography presence/range not factual accuracy. React Router 2 high production vulnerabilities; dev tooling critical/high/moderate findings; do not expose vulnerable dev server, do not blanket force-upgrade. History repository applies row limit before strongest-path per Event reduction; investigate bounded-series semantics before chart work. Structure relationship IDs include Neo4j elementId and are snapshot-local, not guaranteed across graph rebuilds; path node-only contract lacks exact edge IDs. Network path query caps at 500 paths without ordering/truncation metadata; do not advertise completeness for arbitrarily dense graphs. No live agent inference in 4A suite. No full graph hash or actual WS publish test in baseline. These are recorded limitations, not silently passed final requirements.
 
-Verdict: Phase 4A technical baseline gate COMPLETE at verified code/dependency head adb2976; final closure documentation-only head CI tracked separately. No production feature implemented; 4B may begin only with owner permission. No merge, freeze tag, or Phase 4 final acceptance authorized.
+Verdict: Phase 4A technical baseline gate COMPLETE at verified code/dependency head adb2976; final closure documentation-head CI run 48883639037 also passed. Owner then authorized 4B. 4B implementation is recorded separately; local acceptance remains open. No merge, freeze tag, or Phase 4 final acceptance authorized.
