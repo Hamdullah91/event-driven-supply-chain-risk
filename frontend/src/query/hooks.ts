@@ -58,7 +58,7 @@ export function useEvent(eventId: string | undefined) {
 }
 
 export function useEventImpact(eventId: string | undefined, maxHops: 1 | 2 | 3, keepSameOrigin = false) {
-  return useQuery({ queryKey: queryKeys.eventBlastRadius(eventId ?? "", maxHops), queryFn: ({ signal }) => api.getEventBlastRadius(eventId!, maxHops, signal).then(adaptEventBlastRadius), enabled: Boolean(eventId), placeholderData: keepSameOrigin ? previous => previous?.origin.id === eventId && previous.origin.kind === "Event" ? previous : undefined : undefined });
+  return useQuery({ queryKey: queryKeys.eventBlastRadius(eventId ?? "", maxHops), queryFn: ({ signal }) => api.getEventBlastRadius(eventId!, maxHops, signal).then(adaptEventBlastRadius), enabled: Boolean(eventId), placeholderData: keepSameOrigin ? previous => previous && previous.origin.id === eventId && previous.origin.kind === "Event" ? previous : undefined : undefined });
 }
 
 export function useCompanyRisk(companyId: string | undefined, maxHops: 1 | 2 | 3) {
@@ -70,7 +70,7 @@ export function useCompanyExposure(companyId: string | undefined, maxHops: 1 | 2
 }
 
 export function useCompanyImpact(companyId: string | undefined, maxHops: 1 | 2 | 3, keepSameOrigin = false) {
-  return useQuery({ queryKey: queryKeys.companyBlastRadius(companyId ?? "", maxHops), queryFn: ({ signal }) => api.getCompanyBlastRadius(companyId!, maxHops, signal).then(adaptCompanyBlastRadius), enabled: Boolean(companyId), placeholderData: keepSameOrigin ? previous => previous?.origin.id === companyId && previous.origin.kind === "Company" ? previous : undefined : undefined });
+  return useQuery({ queryKey: queryKeys.companyBlastRadius(companyId ?? "", maxHops), queryFn: ({ signal }) => api.getCompanyBlastRadius(companyId!, maxHops, signal).then(adaptCompanyBlastRadius), enabled: Boolean(companyId), placeholderData: keepSameOrigin ? previous => previous && previous.origin.id === companyId && previous.origin.kind === "Company" ? previous : undefined : undefined });
 }
 
 export function useRiskHistory(companyId: string | undefined, maxHops: 1 | 2 | 3, limit = 100) {

@@ -12,6 +12,10 @@ export type InspectorRef = {
     graphFocusId?: string;
     graphDepth?: HopDepth;
     relationshipId?: string;
+    impactOriginId?: string;
+    impactOriginType?: "Company" | "Event";
+    impactMaxHops?: HopDepth;
+    impactPathId?: string;
   };
 };
 
