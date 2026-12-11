@@ -132,11 +132,27 @@ class RiskHistoryResponse(BaseModel):
     count: int = Field(ge=0)
 
 
+class ImpactPathEdge(BaseModel):
+    """Exact selected SUPPLIES relationship; identity is graph-snapshot scoped."""
+    id: str
+    source_company_id: str
+    target_company_id: str
+    dependency_weight: float = Field(ge=0, le=1)
+    weight_source: str
+    evidence_status: EvidenceAvailability = EvidenceAvailability.UNAVAILABLE
+    source: str | None = None
+    source_url: str | None = None
+    confidence: float | None = None
+
+
 class BlastRadiusCompany(BaseModel):
     company_id: str
     company_name: str
     hop_distance: int = Field(ge=1, le=3)
     transmission_factor: float = Field(ge=0, le=1)
+    path_dependency: float | None = Field(default=None, ge=0, le=1)
+    distance_decay: float | None = Field(default=None, ge=0, le=1)
+    path_edges: list[ImpactPathEdge] | None = None
     path: list[dict[str, Any]] = Field(default_factory=list)
 
 
@@ -158,11 +174,14 @@ class EventBlastRadiusCompany(BaseModel):
     path_dependency: float = Field(ge=0, le=1)
     distance_decay: float = Field(ge=0, le=1)
     propagated_risk: float = Field(ge=0, le=1)
+    risk_level: str | None = None
+    path_edges: list[ImpactPathEdge] | None = None
     path: list[dict[str, Any]] = Field(default_factory=list)
 
 
 class EventBlastRadiusResponse(BaseModel):
     event_id: str
+    direct_companies: list[dict[str, str]] | None = None
     event_type: str | None = None
     severity: EventSeverity | None = None
     max_hops: int = Field(ge=1, le=3)

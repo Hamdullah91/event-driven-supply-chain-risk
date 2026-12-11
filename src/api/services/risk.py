@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from src.provenance import event_evidence_availability
+from src.provenance import event_evidence_availability, relationship_evidence_availability
 from src.risk.aggregation import RiskContribution, aggregate_company_risk
 from src.risk.mathematics import calculate_path_risk
 from src.risk.repository import RiskRepository
@@ -39,6 +39,29 @@ class RiskAnalyticsService:
             result.propagated_risk,
         )
 
+    @staticmethod
+    def _path_edges(row: dict) -> list[dict] | None:
+        relationships = row.get("path_relationships")
+        if relationships is None or len(relationships) != int(row["hop_distance"]):
+            return None
+        result = []
+        for edge in relationships:
+            if not all(edge.get(key) for key in ("id", "source_company_id", "target_company_id")):
+                return None
+            props = edge.get("properties") or {}
+            result.append({
+                "id": edge["id"],
+                "source_company_id": edge["source_company_id"],
+                "target_company_id": edge["target_company_id"],
+                "dependency_weight": edge["dependency_weight"],
+                "weight_source": edge["weight_source"],
+                "evidence_status": relationship_evidence_availability(props),
+                "source": props.get("source") or props.get("source_type"),
+                "source_url": props.get("source_url"),
+                "confidence": props.get("confidence"),
+            })
+        return result
+
     def get_event_blast_radius(
         self,
         event_id: str,
@@ -50,6 +73,7 @@ class RiskAnalyticsService:
             max_hops=max_hops,
         )
         strongest_by_company: dict[str, dict] = {}
+        direct_companies: dict[str, dict] = {}
         event_type = None
         severity = None
         for row in rows:
@@ -66,6 +90,8 @@ class RiskAnalyticsService:
                 weights,
             )
             target = str(row["target_company_id"])
+            if hop == 0:
+                direct_companies[target] = {"company_id": target, "name": str(row["target_company_name"])}
             candidate = {
                 "company_id": target,
                 "company_name": str(row["target_company_name"]),
@@ -76,6 +102,8 @@ class RiskAnalyticsService:
                 "path_dependency": dependency,
                 "distance_decay": decay,
                 "propagated_risk": risk,
+                "risk_level": self._risk_level(risk),
+                "path_edges": self._path_edges(row),
                 "path": list(row.get("path_nodes") or []),
             }
             if (
@@ -100,6 +128,7 @@ class RiskAnalyticsService:
         }
         return {
             "event_id": event_id,
+            "direct_companies": [direct_companies[key] for key in sorted(direct_companies)],
             "event_type": event_type,
             "severity": severity,
             "max_hops": max_hops,
@@ -134,6 +163,9 @@ class RiskAnalyticsService:
                 "company_name": str(row["target_company_name"]),
                 "hop_distance": int(row["hop_distance"]),
                 "transmission_factor": result.propagated_risk,
+                "path_dependency": result.path_dependency,
+                "distance_decay": result.distance_decay,
+                "path_edges": self._path_edges(row),
                 "path": list(row["path_nodes"] or []),
             }
             if (
