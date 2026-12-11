@@ -3,6 +3,7 @@ import type { GraphProjection } from "./structureProjection";
 
 export type RendererState = {
   topologyKey: string | null;
+  projection: GraphProjection | null;
   focusId: string | null;
   resetVersion: number;
   layoutCount: number;
@@ -10,7 +11,7 @@ export type RendererState = {
 };
 
 export function newRendererState(): RendererState {
-  return { topologyKey: null, focusId: null, resetVersion: -1, layoutCount: 0, layout: null };
+  return { topologyKey: null, projection: null, focusId: null, resetVersion: -1, layoutCount: 0, layout: null };
 }
 
 function visibleElements(cy: Core) { return cy.elements().filter(element => !element.hasClass("graph-hidden")); }
@@ -39,10 +40,14 @@ export function syncStructureRenderer(
   const topologyChanged = state.topologyKey !== projection.topologyKey;
   const focusChanged = state.focusId !== projection.focusId || state.topologyKey === null;
   const resetRequested = state.resetVersion !== resetVersion && !stale;
-  const desired = new Map(projection.elements.map(element => [String(element.data.id), element]));
+  const previousFocus = !focusChanged && state.focusId && cy.getElementById(state.focusId).length
+    ? { ...cy.getElementById(state.focusId).position() } : null;
+  const dataChanged = state.projection !== projection;
 
   cy.batch(() => {
-    cy.elements().forEach(element => {
+    if (dataChanged) {
+      const desired = new Map(projection.elements.map(element => [String(element.data.id), element]));
+      cy.elements().forEach(element => {
       const next = desired.get(element.id());
       if (!next || (element.isEdge() && (element.data("source") !== next.data.source || element.data("target") !== next.data.target))) {
         element.remove();
@@ -53,6 +58,7 @@ export function syncStructureRenderer(
       const current = cy.getElementById(String(definition.data.id));
       if (current.empty()) cy.add(dataCopy(definition));
       else current.data({ ...definition.data });
+      }
     }
     cy.elements().removeClass("graph-focus graph-muted graph-emphasis graph-primary graph-labelled graph-hover");
     if (projection.focusId) cy.getElementById(projection.focusId).addClass("graph-focus");
@@ -71,6 +77,11 @@ export function syncStructureRenderer(
         ...(focus.length ? { roots: focus } : {}),
       });
       state.layout.run();
+      if (previousFocus && !resetRequested && projection.focusId) {
+        const currentFocus = cy.getElementById(projection.focusId).position();
+        const dx = previousFocus.x - currentFocus.x, dy = previousFocus.y - currentFocus.y;
+        cy.nodes().positions(node => ({ x: node.position().x + dx, y: node.position().y + dy }));
+      }
       state.layoutCount++;
     }
     cy.batch(() => cy.elements().forEach(element => { element.toggleClass("graph-hidden", !visibleIds.has(element.id())); }));
@@ -81,6 +92,7 @@ export function syncStructureRenderer(
     if (!stale) state.resetVersion = resetVersion;
   }
 
+  state.projection = projection;
   cy.batch(() => {
     const visible = visibleElements(cy);
     if (visible.edges().length <= 14) visible.edges().addClass("graph-labelled");

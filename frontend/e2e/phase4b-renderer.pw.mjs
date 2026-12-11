@@ -99,7 +99,7 @@ test("synthetic renderer: canvas pointer, keyboard parity, filters and viewport"
   const focusList = page.locator('[data-structure-node="company:a"]');
   await expect(focusList).toHaveAttribute("aria-pressed", "true");
 
-  await page.getByLabel("Node type").selectOption("Company");
+  await page.getByRole("combobox", { name: "Node type", exact: true }).selectOption("Company");
   await ready(page, 2, 3);
   await expect(focusList).toHaveAttribute("aria-pressed", "true");
   await page.getByLabel("Node type").selectOption("Facility");
@@ -118,7 +118,7 @@ test("synthetic renderer: canvas pointer, keyboard parity, filters and viewport"
     await expect(canvas(page)).toHaveAttribute("data-selected-renderer-id", "edge:" + id);
     await expect(page.locator(".entity-inspector .inspector-identity p")).toHaveText(id);
   }
-  await page.getByLabel("Relationship").selectOption("SUPPLIES");
+  await page.getByRole("combobox", { name: "Relationship type", exact: true }).selectOption("SUPPLIES");
   await ready(page, 3, 2);
   await expect(page.locator(".entity-inspector")).toHaveCount(0);
   await page.getByRole("button", { name: "Clear Filters" }).click();
@@ -149,6 +149,16 @@ test("synthetic renderer: canvas pointer, keyboard parity, filters and viewport"
   const panBefore = Number(await canvas(page).getAttribute("data-pan-x"));
   await page.getByRole("button", { name: "Pan right" }).click();
   await expect.poll(async () => Number(await canvas(page).getAttribute("data-pan-x"))).toBeGreaterThan(panBefore);
+  await expect(canvas(page)).toHaveAttribute("data-layout-count", initialLayoutCount);
+  await page.getByRole("button", { name: "Fit to View" }).click();
+  const dragBox = await canvas(page).boundingBox();
+  const dragPan = Number(await canvas(page).getAttribute("data-pan-x"));
+  await page.mouse.move(dragBox.x + 8, dragBox.y + 8);
+  await page.mouse.down();
+  await page.mouse.move(dragBox.x + 65, dragBox.y + 45, { steps: 6 });
+  await page.mouse.up();
+  await expect.poll(async () => Number(await canvas(page).getAttribute("data-pan-x"))).toBeGreaterThan(dragPan + 10);
+  await expect(canvas(page)).toHaveAttribute("data-selected-renderer-id", "edge:operates");
   await expect(canvas(page)).toHaveAttribute("data-layout-count", initialLayoutCount);
   await page.screenshot({ path: testInfo.outputPath("fixture-structure-inspector.png"), fullPage: true, animations: "disabled" });
   const widthBefore = (await canvas(page).boundingBox()).width;
@@ -201,9 +211,9 @@ test("synthetic renderer: bounded depth, late response, reset, search and naviga
   await expect(page).toHaveURL(/focusId=a/);
 
   await page.getByLabel("Focus Network").fill("Beta");
-  await page.getByRole("button", { name: /Beta.*Company/ }).click();
-  await ready(page, 2, 3);
+  await page.locator(".network-focus-results").getByRole("button", { name: /Beta.*Company/ }).click();
   await expect(page).toHaveURL(/focusId=b/);
+  await ready(page, 2, 3);
   await expect(page.getByTestId("structure-counts")).toHaveText("2 / 2 nodes · 3 / 3 relationships");
 });
 

@@ -123,10 +123,10 @@ export function StructureWorkspace({ state, nodeTypeFilter, relationshipFilter, 
     <div className="structure-body">
       {stale && <div className="structure-notice" role="status">Loading depth {state.depth}; showing the previous depth {graph.data.depth} for this same focus. Selection is temporarily paused.</div>}
       <div className="structure-filters" role="group" aria-label="Structure filters">
-        <label className="live-network-select structure-filter">Node type<select value={nodeTypeFilter} disabled={stale} onChange={event => onNodeTypeFilter(event.target.value as FocusFilter)}>
+        <label className="live-network-select structure-filter">Node type<select aria-label="Node type" value={nodeTypeFilter} disabled={stale} onChange={event => onNodeTypeFilter(event.target.value as FocusFilter)}>
           <option value="ALL">All</option>{Object.keys(entityStyles).map(type => <option key={type}>{type}</option>)}
         </select></label>
-        <label className="live-network-select structure-filter">Relationship<select value={relationshipFilter} disabled={stale} onChange={event => onRelationshipFilter(event.target.value)}>
+        <label className="live-network-select structure-filter">Relationship<select aria-label="Relationship type" value={relationshipFilter} disabled={stale} onChange={event => onRelationshipFilter(event.target.value)}>
           <option value="ALL">All</option>{relationshipTypes.map(type => <option key={type}>{type}</option>)}
         </select></label>
         <button type="button" className="structure-filter-clear" disabled={stale || (nodeTypeFilter === "ALL" && relationshipFilter === "ALL")}

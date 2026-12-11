@@ -54,7 +54,7 @@ test("Phase 4B actual live Structure graph and navigation", async ({ page, reque
   await expect(canvas(page)).toHaveAttribute("data-selected-renderer-id", "node:company:tsmc");
   await expect(page.locator(".entity-inspector .inspector-identity p")).toHaveText("tsmc");
   const layoutCount = await canvas(page).getAttribute("data-layout-count");
-  await page.getByLabel("Node type").selectOption("Company");
+  await page.getByRole("combobox", { name: "Node type", exact: true }).selectOption("Company");
   const companyNodes = graph.nodes.filter(n => n.label === "Company");
   const companyIds = new Set(companyNodes.map(n => n.id));
   const companyEdges = graph.relationships.filter(e => companyIds.has(e.source) && companyIds.has(e.target));
