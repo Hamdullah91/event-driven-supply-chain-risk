@@ -33,6 +33,7 @@ Allowed tool values:
 - GRAPH_QUERY
 - COMPANY_NETWORK
 - RISK_ENGINE
+- COMPANY_BLAST_RADIUS
 - EVENT_SEARCH
 - DOCUMENT_SEARCH
 - NONE
@@ -43,7 +44,8 @@ max_hops must be an integer from 0 through 3.
 
 Choose deterministic tools whenever they already match the question:
 - COMPANY_NETWORK only for a bounded neighborhood/topology request centered on one company, such as "Show NVIDIA's supply-chain network".
-- RISK_ENGINE for risk score, exposure, propagation, or blast-radius questions.
+- COMPANY_BLAST_RADIUS for potential downstream exposure from a disruption at one named company without a specified Event. Include exactly that origin Company in entities and set max_hops to 1–3 (default 3).
+- RISK_ENGINE for current risk scores, specific Event exposure, and other risk questions.
 - EVENT_SEARCH for event lookup.
 - DOCUMENT_SEARCH for disclosure/document evidence.
 - GRAPH_QUERY for ad-hoc graph retrieval not covered by the deterministic tools, including a path/connection question between two named entities such as "How is NVIDIA connected to TSMC?".

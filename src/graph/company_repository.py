@@ -96,6 +96,18 @@ class CompanyGraphRepository:
             result = session.run(query, labels=labels, search_query=query_text.strip(), limit=limit)
             return [self._json_safe(record.data()) for record in result]
 
+    def resolve_company_name(self, name: str) -> dict[str, Any] | None:
+        query = """
+        MATCH (c:Company)
+        WHERE any(value IN [c.company_id, c.name, c.legal_name]
+                  WHERE toLower(value) = toLower($name))
+        RETURN c.company_id AS company_id, c.name AS name
+        LIMIT 2
+        """
+        with self.connection.driver.session() as session:
+            matches = session.run(query, name=name.strip()).data()
+        return matches[0] if len(matches) == 1 else None
+
     def get_company(self, company_id: str) -> dict[str, Any] | None:
         query = """
         MATCH (c:Company {company_id: $company_id})

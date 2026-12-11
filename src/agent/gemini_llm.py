@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import json
 from collections.abc import Mapping
 from typing import Any
@@ -58,20 +59,23 @@ class GeminiStructuredLLM:
         url = f"{self.base_url}/models/{self.model}:generateContent"
 
         try:
-            if self.client is not None:
-                response = await self.client.post(
-                    url,
-                    headers=headers,
-                    json=payload,
-                    timeout=self.timeout_seconds,
-                )
-            else:
-                async with httpx.AsyncClient(timeout=self.timeout_seconds) as client:
-                    response = await client.post(
+            async with asyncio.timeout(self.timeout_seconds):
+                if self.client is not None:
+                    response = await self.client.post(
                         url,
                         headers=headers,
                         json=payload,
+                        timeout=self.timeout_seconds,
                     )
+                else:
+                    async with httpx.AsyncClient(timeout=self.timeout_seconds) as client:
+                        response = await client.post(
+                            url,
+                            headers=headers,
+                            json=payload,
+                        )
+        except (TimeoutError, httpx.TimeoutException) as exc:
+            raise LLMProviderError("Gemini generateContent request timed out.") from exc
         except httpx.RequestError as exc:
             raise LLMProviderError(
                 "Gemini generateContent request failed before a response was "
@@ -102,12 +106,11 @@ class GeminiStructuredLLM:
             raise ValueError("Gemini structured response must be a JSON object")
         return parsed
 
-    @staticmethod
-    def _extract_error_detail(response: httpx.Response) -> str:
+    def _extract_error_detail(self, response: httpx.Response) -> str:
         try:
             data = response.json()
         except ValueError:
-            text = response.text.strip()
+            text = response.text.strip().replace(self.api_key, "[redacted]")
             return text[:500] if text else "provider returned no error detail"
 
         if isinstance(data, Mapping):
@@ -120,9 +123,9 @@ class GeminiStructuredLLM:
                 if isinstance(code, int):
                     parts.append(f"code={code}")
                 if isinstance(status, str) and status.strip():
-                    parts.append(f"status={status.strip()}")
+                    parts.append("status=" + status.strip().replace(self.api_key, "[redacted]"))
                 if isinstance(message, str) and message.strip():
-                    parts.append(message.strip()[:400])
+                    parts.append(message.strip().replace(self.api_key, "[redacted]")[:400])
                 if parts:
                     return "; ".join(parts)
 

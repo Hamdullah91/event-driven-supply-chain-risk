@@ -61,7 +61,8 @@ export const api = {
     return apiRequest<RiskHistoryResponseDto>(`/risk/${encodeURIComponent(companyId)}/history${queryString({ max_hops: maxHops, limit })}`, { signal });
   },
   queryAgent(question: string, signal?: AbortSignal) {
-    return apiRequest<AgentQueryResponseDto>("/api/v1/agent/query", { method: "POST", body: { question }, signal, timeoutMs: 30_000 });
+    // The agent can make two sequential provider calls before inspecting the graph.
+    return apiRequest<AgentQueryResponseDto>("/api/v1/agent/query", { method: "POST", body: { question }, signal, timeoutMs: 75_000 });
   },
   getDetailedHealth(signal?: AbortSignal) {
     return apiRequest<DetailedHealthResponseDto>("/api/v1/health/detailed", { signal });

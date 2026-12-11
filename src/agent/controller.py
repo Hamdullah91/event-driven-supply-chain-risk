@@ -43,10 +43,12 @@ class AgentController:
     async def answer(self, question: str) -> GroundedExplanation:
         """Run the graph path through inspection and deterministic explanation."""
         _, proposal = await self.prepare(question)
+        return self.explain_graph(question, proposal)
 
+    def explain_graph(self, question: str, proposal: CypherProposal | None) -> GroundedExplanation:
         if proposal is None:
             raise ValueError(
-                "This question does not produce a graph query; use its deterministic tool route."
+                "Intelligence cannot answer this question. Try a graph connection or a potential downstream exposure question."
             )
         if self.graph_inspector is None:
             raise RuntimeError(

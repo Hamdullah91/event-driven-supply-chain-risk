@@ -102,7 +102,7 @@ def test_controller_answer_runs_inspection_and_grounded_explanation():
 
     assert len(inspector.calls) == 1
     assert explanation.path_ids == ["P1"]
-    assert explanation.event_refs == ["event:1"]
+    assert explanation.event_refs == ["evt-1"]
     assert "NVIDIA depends on TSMC" in explanation.answer
     assert "facility outage" in explanation.answer.lower()
 

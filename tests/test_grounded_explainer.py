@@ -110,7 +110,7 @@ def test_explainer_generates_grounded_one_hop_answer():
     assert explanation.evidence_status is EvidenceStatus.SUFFICIENT
     assert explanation.hop_counts == [1]
     assert explanation.path_ids == ["P1"]
-    assert explanation.event_refs == ["event:1"]
+    assert explanation.event_refs == ["evt-1"]
     assert "NVIDIA depends on TSMC" in explanation.answer
     assert "NVIDIA → TSMC" in explanation.answer
     assert "one dependency hop" in explanation.answer
@@ -196,3 +196,25 @@ def test_explainer_describes_same_event_only_once_across_multiple_paths():
 
     assert explanation.answer.count("event evt-1") == 1
     assert ". A linked" in explanation.answer
+
+
+def test_event_without_canonical_id_does_not_publish_element_id():
+    bundle = _bundle()
+    bundle.events[0].event_id = None
+    explanation = GroundedExplainer().explain(bundle=bundle, assessment=assess_evidence(bundle))
+
+    assert "facility outage" in explanation.answer
+    assert explanation.event_refs == []
+
+
+def test_explainer_distinguishes_traversal_order_from_edge_direction():
+    bundle = _bundle(hop_count=2)
+    edge = bundle.paths[0].relationships[1]
+    edge.relationship_type = "SUPPLIES"
+    edge.start_node_ref = "company:asml"
+    edge.end_node_ref = "company:tsmc"
+    explanation = GroundedExplainer().explain(bundle=bundle, assessment=assess_evidence(bundle))
+
+    assert "NVIDIA → TSMC ← ASML" in explanation.answer
+    assert "ASML supplies TSMC" in explanation.answer
+    assert explanation.hop_counts == [2]
