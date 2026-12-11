@@ -40,7 +40,7 @@ export function ImpactResult({ state, analysis, originName, event, stale, update
   analysis: ImpactAnalysis; originName: string; event?: SupplyChainEvent; stale: boolean; updatedAt: number;
 }) {
   const [filters, setFilters] = useState({ reset: resetVersion, ring: "ALL", metric: "ALL" });
-  const ring = filters.reset === resetVersion ? filters.ring : "ALL";
+  const ring = filters.reset === resetVersion && (filters.ring === "ALL" || Number(filters.ring) <= analysis.maxHops) ? filters.ring : "ALL";
   const metric = filters.reset === resetVersion ? filters.metric : "ALL";
   const [replay, setReplay] = useState<{ scope: string; stage: number; running: boolean } | null>(null);
   const result = useMemo(() => {
@@ -54,7 +54,7 @@ export function ImpactResult({ state, analysis, originName, event, stale, update
     (metric === "ALL" || (eventMode ? (target.riskLevel ?? "UNKNOWN") === metric : metric === "zero" ? target.transmissionFactor === 0 : metric === "low" ? (target.transmissionFactor ?? 0) > 0 && (target.transmissionFactor ?? 0) < .5 : (target.transmissionFactor ?? 0) >= .5))), [analysis, ring, metric, eventMode]);
   const selected = visibleTargets.find(target => target.company.id === state.selectedTargetId && (!state.pathId || target.pathId === state.pathId));
   const path = selected ? analysis.paths.find(item => item.pathId === selected.pathId) : undefined;
-  const scope = JSON.stringify([projection?.topologyKey, resetVersion, ring, metric, state.selectedTargetId, state.pathId]);
+  const scope = JSON.stringify([projection?.topologyKey, state.maxHops, resetVersion, ring, metric, state.selectedTargetId, state.pathId]);
   const activeReplay = replay?.scope === scope ? replay : null;
   useEffect(() => {
     if (!activeReplay?.running || stale) return;

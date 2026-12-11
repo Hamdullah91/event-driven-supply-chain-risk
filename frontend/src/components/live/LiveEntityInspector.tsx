@@ -8,6 +8,7 @@ import { RiskBadge } from "../ui/RiskBadge";
 import type { LiveInspectorAction } from "./LiveAppShell";
 
 import "../layout/EntityInspector.css";
+import { ImpactInspectorTrace } from "./ImpactInspectorTrace";
 
 type Props = {
   reference: InspectorRef;
@@ -23,7 +24,7 @@ export function LiveEntityInspector({ reference, onClose, onAction }: Props) {
   const graphFocusId = reference.kind === "relationship" ? reference.context?.graphFocusId : undefined;
   const graphDepth = reference.context?.graphDepth ?? 1;
   const company = useCompany(companyId);
-  const companyRisk = useCompanyRisk(companyId, 3);
+  const companyRisk = useCompanyRisk(companyId, reference.context?.impactMaxHops ?? 3);
   const event = useEvent(eventId);
   const exposureQuery = useCompanyExposure(exposureCompanyId, 3);
   const relationshipGraph = useCompanyNetwork(graphFocusId, graphDepth);
@@ -74,9 +75,11 @@ export function LiveEntityInspector({ reference, onClose, onAction }: Props) {
 
         {exposure?.evidence && <section className="inspector-section"><span className="inspector-section-label">EVIDENCE</span><div className={`evidence-availability evidence-availability--${exposure.evidence.availability.toLowerCase()}`}>{exposure.evidence.availability}</div><span className="inspector-unavailable">Source: {exposure.evidence.source ?? exposure.source ?? "Not available"}</span></section>}
 
+        {reference.context?.impactOriginId && reference.context.impactOriginType && reference.context.impactPathId && <ImpactInspectorTrace reference={reference} />}
+
         {company.data && <section className="inspector-section"><span className="inspector-section-label">OVERVIEW</span><div className="inspector-field-list"><div className="inspector-field"><span>Legal name</span><strong>{company.data.legalName ?? "Not available"}</strong></div><div className="inspector-field"><span>Industry</span><strong>{company.data.industryId ?? "Not available"}</strong></div><div className="inspector-field"><span>Entity type</span><strong>{company.data.entityType ?? "Company"}</strong></div></div></section>}
 
-        {companyRisk.data && <section className="inspector-section"><span className="inspector-section-label">CURRENT RISK</span><div className="inspector-risk"><strong>{companyRisk.data.currentRisk.toFixed(3)}</strong><RiskBadge level={companyRisk.data.riskLevel} /></div><div className="inspector-field"><span>Contributing events</span><strong>{companyRisk.data.contributingEventCount}</strong></div></section>}
+        {companyRisk.data && <section className="inspector-section"><span className="inspector-section-label">CURRENT AGGREGATE RISK</span><div className="inspector-risk"><strong>{companyRisk.data.currentRisk.toFixed(3)}</strong><RiskBadge level={companyRisk.data.riskLevel} /></div><div className="inspector-field"><span>Contributing events (max {companyRisk.data.maxHops} hops)</span><strong>{companyRisk.data.contributingEventCount}</strong></div></section>}
 
         {event.data && <section className="inspector-section"><span className="inspector-section-label">EVENT</span><div className="inspector-field-list"><div className="inspector-field"><span>Severity</span><strong>{event.data.severity.toUpperCase()}</strong></div><div className="inspector-field"><span>Classifier confidence</span><strong>{event.data.confidence === undefined ? "Not available" : `${(event.data.confidence * 100).toFixed(0)}%`}</strong></div><div className="inspector-field"><span>Timestamp</span><strong>{event.data.timestamp || "Not available"}</strong></div><div className="inspector-field"><span>Source</span><strong>{event.data.source}</strong></div></div></section>}
 

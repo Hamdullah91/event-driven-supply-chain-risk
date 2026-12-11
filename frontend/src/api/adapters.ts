@@ -208,7 +208,7 @@ function impactEdges(edges: ImpactPathEdgeDto[] | null | undefined): ImpactPathE
 export function adaptCompanyBlastRadius(dto: BlastRadiusResponseDto): ImpactAnalysis {
   const paths = dto.companies.map((company) => {
     const nodes = pathEntities(company.path);
-    const id = pathId(`company:${dto.company_id}:${company.company_id}`, nodes);
+    const id = pathId(`company:${dto.company_id}:${company.company_id}`, nodes) + (company.path_edges ? ':edges:' + JSON.stringify(company.path_edges.map(edge => edge.id)) : '');
     return { pathId: id, nodes, edges: impactEdges(company.path_edges), trace: { hop: company.hop_distance, combinedPathDependency: company.path_dependency ?? undefined, distanceDecay: company.distance_decay ?? undefined } };
   });
   return {
@@ -230,7 +230,7 @@ export function adaptEventBlastRadius(dto: EventBlastRadiusResponseDto): ImpactA
   const paths = dto.companies.map((company) => {
     const nodes = pathEntities(company.path);
     return {
-      pathId: pathId(`event:${dto.event_id}:${company.company_id}`, nodes),
+      pathId: pathId(`event:${dto.event_id}:${company.company_id}`, nodes) + (company.path_edges ? ':edges:' + JSON.stringify(company.path_edges.map(edge => edge.id)) : ''),
       nodes,
       edges: impactEdges(company.path_edges),
       trace: {
