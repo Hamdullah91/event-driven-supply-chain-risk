@@ -130,6 +130,9 @@ class RiskHistoryResponse(BaseModel):
     max_hops: int = Field(ge=1, le=3)
     points: list[RiskHistoryPoint] = Field(default_factory=list)
     count: int = Field(ge=0)
+    total_points: int | None = Field(default=None, ge=0)
+    limit: int | None = Field(default=None, ge=1, le=500)
+    truncated: bool | None = None
 
 
 class ImpactPathEdge(BaseModel):
@@ -247,3 +250,35 @@ class ServiceHealth(BaseModel):
 class DetailedHealthResponse(BaseModel):
     status: str
     services: dict[str, ServiceHealth]
+
+class RankingIndustry(BaseModel):
+    id: str
+    name: str
+
+
+class RankingCompany(BaseModel):
+    company_id: str
+    name: str
+    industries: list[RankingIndustry]
+    risk_score: float = Field(ge=0, le=1)
+    risk_level: str
+    contributing_event_count: int = Field(ge=0)
+
+
+class RankingMatrixRow(BaseModel):
+    industry_id: str | None
+    name: str
+    counts: dict[str, int]
+    company_count: int = Field(ge=0)
+
+
+class RiskRankingResponse(BaseModel):
+    max_hops: int = Field(ge=1, le=3)
+    limit: int = Field(ge=1, le=100)
+    offset: int = Field(ge=0)
+    population_count: int = Field(ge=0)
+    total: int = Field(ge=0)
+    zero_event_count: int = Field(ge=0)
+    multi_industry_count: int = Field(ge=0)
+    rows: list[RankingCompany]
+    matrix: list[RankingMatrixRow]
