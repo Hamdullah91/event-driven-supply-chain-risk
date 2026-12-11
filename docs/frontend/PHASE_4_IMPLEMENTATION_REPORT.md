@@ -51,7 +51,7 @@ Date: 2026-12-12 PKT. Scope: 4A baseline and 4B Structure milestone closed; fina
 | 4C-03 | Impact controls | IMPLEMENTED — hosted verified, local acceptance pending |
 | 4C-04 | Trace/multiple Events | IMPLEMENTED — hosted verified, local acceptance pending |
 | 4C-05 | Controlled replay | IMPLEMENTED — hosted verified, local acceptance pending |
-| 4C-06 | Impact acceptance | PARTIAL — isolated real Neo4j/HTTP/browser 2/2; local research graph and screenshot review pending |
+| 4C-06 | Impact acceptance | PARTIAL — hosted and actual local functional acceptance passed; screenshot review pending |
 | 4D-01 | Shared charts | NOT STARTED |
 | 4D-02 | Risk history | NOT STARTED |
 | 4D-03 | Hop exposure | NOT STARTED |
@@ -110,3 +110,7 @@ Owner authorized 4B after 4A. Verified head 79f25c929c1990bdde9512aa65e96c419754
 ## Phase 4C in progress
 
 Owner authorized 4C. 4B closure head e7e9e09 CI 48889006786 success. See PHASE_4C_IMPACT_REPORT.md for additive 4H contract change, exact path projection/renderer/Inspector/replay, and actual hosted evidence. At b19254e all three jobs of run 48891858026 passed: 414 reproducible backend, 64 frontend, 33 integrity, 3 Structure browser, 2 isolated real Neo4j/HTTP/Impact browser. P4-T Impact requirements supported by milestone tests; no final-head acceptance declared. Local read-only test prepared at 88f04e0. Full actual EventPipeline/publisher/browser proof remains 4G. No 4D or other later milestone authorized. Main unchanged.
+
+### Phase 4C compatibility remediation
+
+At d056517, both Blast Radius queries simplified to return exact hydrated Neo4j paths, serialized by repository; no scoring changes. Local Neo4j 5.26.30 test passed at that head (12.6s, 28.4s total), six Event snapshot unchanged, eight browser Blast Radius 200 responses, no page errors, clean tracking tree. Exact-head CI run 48894288511 all three jobs success: 416 backend, 64 frontend, 33 integrity, 5 hosted browser. See 4C report for measurements, planner error, residual WS warnings and test-origin Event caveat. Successful screenshot ZIP still required for visual audit. No 4D started.
