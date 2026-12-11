@@ -40,3 +40,15 @@ describe("Phase 3 ephemeral UI state", () => {
     expect(useUiStore.getState().newRiskNotification?.companyId).toBe("nvidia");
   });
 });
+
+it("retains distinct update scopes until refresh or dismissal", () => {
+  const store = useUiStore.getState();
+  store.setNewRiskNotification({ companyId: "nvidia", eventId: "evt-1", timestamp: "1" });
+  store.setNewRiskNotification({ companyId: "tsmc", eventId: "evt-1", timestamp: "2" });
+  store.setNewRiskNotification({ companyId: "nvidia", eventId: "evt-1", timestamp: "3" });
+  expect(useUiStore.getState().newRiskNotification?.pendingUpdates).toEqual([
+    { companyId: "tsmc", eventId: "evt-1" }, { companyId: "nvidia", eventId: "evt-1" },
+  ]);
+  store.setNewRiskNotification(null);
+  expect(useUiStore.getState().newRiskNotification).toBeNull();
+});

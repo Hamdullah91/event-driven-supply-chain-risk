@@ -66,3 +66,17 @@ describe("risk stream targeted invalidation", () => {
     expect(refetch.mock.calls.map(([filters]) => filters?.queryKey)).toContainEqual(["events"]);
   });
 });
+
+it("refreshes every company in a multi-company Event notification without unrelated queries", async () => {
+  const client = new QueryClient();
+  const refetch = vi.spyOn(client, "refetchQueries").mockResolvedValue(undefined);
+  await refetchForRiskUpdate(client, {
+    companyId: "tsmc", eventId: "evt-1",
+    pendingUpdates: [{ companyId: "nvidia", eventId: "evt-1" }, { companyId: "tsmc", eventId: "evt-1" }],
+  });
+  const keys = refetch.mock.calls.map(([filters]) => filters?.queryKey);
+  expect(keys).toContainEqual(["company-risk", "nvidia"]);
+  expect(keys).toContainEqual(["company-risk", "tsmc"]);
+  expect(keys.filter((key) => key?.[0] === "events")).toHaveLength(1);
+  expect(keys).not.toContainEqual(["company-risk", "asml"]);
+});

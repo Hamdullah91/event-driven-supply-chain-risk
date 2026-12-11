@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { GitBranch, RotateCcw, Search, ShieldAlert } from "lucide-react";
 import { useSearchParams } from "react-router-dom";
 
@@ -7,7 +7,7 @@ import type { EntityType, GraphEdge, GraphNode, ImpactAnalysis, ImpactTarget, Se
 import { useCompany, useCompanyImpact, useCompanyNetwork, useEntitySearch, useEvent, useEventImpact } from "../../query/hooks";
 import { parseNetworkUrlState, serializeNetworkUrlState, type NetworkMode, type NetworkUrlState } from "../../router/networkState";
 import { useUiStore } from "../../state/uiStore";
-import { relationshipLabelPositions, STRUCTURE_RELATIONSHIP_TYPES, type NetworkPosition } from "./networkLayout";
+import { relationshipLabelPositions, RELATIONSHIP_LABEL_SIZE, STRUCTURE_RELATIONSHIP_TYPES, type NetworkPosition } from "./networkLayout";
 
 import "../NetworkPage.css";
 import "../NetworkPhase2.css";
@@ -83,11 +83,13 @@ export function LiveNetworkPage() {
   };
 
   const changeDepth = (value: 1 | 2 | 3) => {
+    // Preserve an Impact selection while the new hop-bounded result loads.
+    // ImpactWorkspace clears it only if the selected target/path is absent
+    // from the authoritative response at the new max-hop limit.
     updateUrl({
       ...state,
-      ...(state.mode === "structure" ? { depth: value } : { maxHops: value, selectedTargetId: undefined, pathId: undefined }),
+      ...(state.mode === "structure" ? { depth: value } : { maxHops: value }),
     });
-    if (state.mode === "impact") clearSelection();
   };
 
   const reset = () => {
@@ -125,7 +127,27 @@ function StructureWorkspace({ state, nodeTypeFilter, relationshipFilter, selecte
   const visibleIds = useMemo(() => new Set(visibleNodes.map((node) => node.id)), [visibleNodes]);
   const visibleEdges = useMemo(() => (graph.data?.edges ?? []).filter((edge) => visibleIds.has(edge.sourceId) && visibleIds.has(edge.targetId) && (relationshipFilter === "ALL" || edge.type === relationshipFilter)), [graph.data?.edges, relationshipFilter, visibleIds]);
   const positions = useMemo(() => graph.data ? structurePositions(graph.data, visibleNodes) : new Map<string, Position>(), [graph.data, visibleNodes]);
-  const labelPositions = useMemo(() => relationshipLabelPositions(visibleEdges, positions), [positions, visibleEdges]);
+  const surfaceRef = useRef<HTMLDivElement>(null);
+  const [layout, setLayout] = useState({ width: 0, height: 0, labels: new Map<string, { center: Position; midpoint: Position }>() });
+
+  useLayoutEffect(() => {
+    const surface = surfaceRef.current;
+    if (!surface) return;
+    const nodes = [...surface.querySelectorAll<HTMLElement>("[data-structure-node]")];
+    const measure = () => {
+      const size = { width: surface.clientWidth, height: surface.clientHeight };
+      const nodeSizes = new Map(nodes.map((node) => [
+        node.dataset.structureNode!,
+        { width: node.offsetWidth, height: node.offsetHeight },
+      ]));
+      setLayout({ ...size, labels: relationshipLabelPositions(visibleEdges, positions, size, nodeSizes) });
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(surface);
+    nodes.forEach((node) => observer.observe(node));
+    return () => observer.disconnect();
+  }, [positions, visibleEdges]);
 
   useEffect(() => {
     if (!selectedId && !inspectorId) return;
@@ -139,10 +161,41 @@ function StructureWorkspace({ state, nodeTypeFilter, relationshipFilter, selecte
   if (graph.isError) return <NetworkState title="Structure graph unavailable" detail={`${errorText(graph.error)} No development topology is substituted.`} error />;
   if (!graph.data) return <NetworkState title="Structure graph unavailable" detail="No graph response was returned." error />;
 
-  return <div className="network-canvas network-canvas--structure"><div className="network-canvas-header"><div><strong>{graph.data.focus.name}</strong><span className="metadata-text">STRUCTURE · DEPTH {graph.data.depth}</span></div><div className="network-canvas-actions"><span>{visibleNodes.length} nodes · {visibleEdges.length} visible relationships</span></div></div><div className="network-graph-surface">
+  const nodeLabels = new Map(visibleNodes.map((node) => [node.id, node.label]));
+  const hasUnplacedEdges = layout.labels.size < visibleEdges.length;
+
+  const relationshipButton = (edge: GraphEdge, center?: Position) => {
+    const direction = `${nodeLabels.get(edge.sourceId)} → ${nodeLabels.get(edge.targetId)}`;
+    const selected = selectedId === edge.id;
+    return (
+      <button
+        type="button"
+        className={`relationship-label live-relationship-label${center ? " live-relationship-label--placed" : ""}${selected ? " is-selected" : ""}`}
+        style={center && { left: center.x, top: center.y, ...RELATIONSHIP_LABEL_SIZE }}
+        key={edge.id}
+        aria-label={`Inspect ${edge.type} ${edge.sourceId} to ${edge.targetId}`}
+        aria-pressed={selected}
+        title={`${edge.type}: ${direction}`}
+        onClick={() => onInspectEdge(edge)}
+      >
+        {edge.type}{!center && ` · ${direction}`}
+      </button>
+    );
+  };
+
+  return <div className="network-canvas network-canvas--structure"><div className="network-canvas-header"><div><strong>{graph.data.focus.name}</strong><span className="metadata-text">STRUCTURE · DEPTH {graph.data.depth}</span></div><div className="network-canvas-actions"><span>{visibleNodes.length} nodes · {visibleEdges.length} visible relationships</span></div></div><div className="live-structure-stage">
+    <div className="network-graph-surface" ref={surfaceRef}>
     <svg className="network-edges" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><defs><marker id="live-structure-arrow" markerWidth="5" markerHeight="5" refX="4" refY="2.5" orient="auto"><path d="M0,0 L5,2.5 L0,5 z" className="network-arrow-head" /></marker></defs>{visibleEdges.map((edge) => { const source = positions.get(edge.sourceId); const target = positions.get(edge.targetId); if (!source || !target) return null; return <line key={edge.id} x1={source.x} y1={source.y} x2={target.x} y2={target.y} className={`network-edge${selectedId === edge.id ? " phase2-structure-edge-highlight" : ""}`} markerEnd="url(#live-structure-arrow)" />; })}</svg>
-    {visibleEdges.map((edge) => { const position = labelPositions.get(edge.id); if (!position) return null; return <button type="button" className={`relationship-label live-relationship-label${selectedId === edge.id ? " is-selected" : ""}`} style={{ left: `${position.x}%`, top: `${position.y}%` }} key={`label:${edge.id}`} aria-label={`Inspect ${edge.type} ${edge.sourceId} to ${edge.targetId}`} onClick={() => onInspectEdge(edge)}>{edge.type}</button>; })}
-    {visibleNodes.map((node) => { const position = positions.get(node.id) ?? { x: 50, y: 50 }; const cssType = node.entityType.toLowerCase(); const selected = selectedId === node.id || inspectorId === node.entityId; return <div className="graph-node-wrapper" style={{ left: `${position.x}%`, top: `${position.y}%` }} key={node.id}><button type="button" className={`graph-node graph-node--${cssType}${node.entityId === graph.data!.focus.id ? " is-focus" : ""}${selected ? " is-selected" : ""}`} onClick={() => onInspect(node)} aria-label={`Inspect ${node.label}`} /><div className="graph-node-copy"><strong>{node.label}</strong><span>{node.entityType}</span></div></div>; })}
+    {layout.labels.size > 0 && <svg className="network-edges" viewBox={`0 0 ${layout.width} ${layout.height}`} aria-hidden="true">
+      {[...layout.labels].map(([id, { midpoint, center }]) => center !== midpoint && (
+        <line key={id} className="live-relationship-leader" x1={midpoint.x} y1={midpoint.y} x2={center.x} y2={center.y} />
+      ))}
+    </svg>}
+    {visibleNodes.map((node) => { const position = positions.get(node.id) ?? { x: 50, y: 50 }; const cssType = node.entityType.toLowerCase(); const selected = selectedId === node.id || inspectorId === node.entityId; return <div className="graph-node-wrapper" data-structure-node={node.id} style={{ left: `${position.x}%`, top: `${position.y}%` }} key={node.id}><button type="button" className={`graph-node graph-node--${cssType}${node.entityId === graph.data!.focus.id ? " is-focus" : ""}${selected ? " is-selected" : ""}`} onClick={() => onInspect(node)} aria-label={`Inspect ${node.label}`} /><div className="graph-node-copy"><strong>{node.label}</strong><span>{node.entityType}</span></div></div>; })}
+    </div>
+    {visibleEdges.length > 0 && <div className={hasUnplacedEdges ? "live-relationship-list has-overflow" : "live-relationship-list"} role="group" aria-label="Structure relationships">
+      {visibleEdges.map((edge) => relationshipButton(edge, layout.labels.get(edge.id)?.center))}
+    </div>}
   </div><div className="network-legend"><span className="network-legend-title">Live semantics</span><span className="network-legend-item">Arrow direction = backend relationship direction</span><span className="network-legend-item">Depth = structural distance, not risk hop</span></div></div>;
 }
 
@@ -156,9 +209,27 @@ function ImpactWorkspace({ state, selectedId, highlightedPathId, onSelect, onRes
   const urlTarget = useMemo(() => analysis?.targets.find((target) => target.company.id === state.selectedTargetId && (!state.pathId || target.pathId === state.pathId)), [analysis, state.pathId, state.selectedTargetId]);
 
   useEffect(() => {
-    if (!urlTarget) return;
-    if (selectedId !== urlTarget.company.id || highlightedPathId !== urlTarget.pathId) onRestore(urlTarget);
-  }, [highlightedPathId, onRestore, selectedId, urlTarget]);
+    // Wait for a successful response before deciding that a URL-restored
+    // selection is invalid. A pending request or API error must not erase it.
+    if (!analysis || !state.selectedTargetId) return;
+
+    if (!urlTarget) {
+      onClear();
+      return;
+    }
+
+    if (selectedId !== urlTarget.company.id || highlightedPathId !== urlTarget.pathId) {
+      onRestore(urlTarget);
+    }
+  }, [
+    analysis,
+    highlightedPathId,
+    onClear,
+    onRestore,
+    selectedId,
+    state.selectedTargetId,
+    urlTarget,
+  ]);
 
   if (state.focusType !== "Company" && state.focusType !== "Event") return <NetworkState title="Impact origin not supported" detail={`Impact requires a Company or Event origin. ${state.focusType ?? "Unknown"}:${state.focusId} remains preserved; no origin is substituted.`} />;
   if (query?.isPending) return <NetworkState title="Loading Impact analysis" detail="Retrieving backend-authoritative propagation results…" />;

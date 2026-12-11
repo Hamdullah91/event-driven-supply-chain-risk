@@ -134,3 +134,34 @@ def test_gemini_structured_llm_requires_credentials() -> None:
         GeminiStructuredLLM(api_key="", model="gemini-2.5-flash-lite")
     with pytest.raises(ValueError, match="model"):
         GeminiStructuredLLM(api_key="test-key", model="")
+
+
+def test_gemini_enforces_total_request_deadline() -> None:
+    async def handler(_: httpx.Request) -> httpx.Response:
+        await asyncio.Event().wait()
+        raise AssertionError("request should time out")
+
+    async def run() -> None:
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+            llm = GeminiStructuredLLM(
+                api_key="test-key", model="gemini-3.5-flash-lite",
+                client=client, timeout_seconds=0.01,
+            )
+            await llm.complete_json(system_prompt="system", user_prompt="question")
+
+    with pytest.raises(LLMProviderError, match="timed out"):
+        asyncio.run(run())
+
+
+def test_gemini_redacts_echoed_key_before_truncating_errors() -> None:
+    async def handler(_: httpx.Request) -> httpx.Response:
+        return httpx.Response(403, json={"error": {"message": "x" * 395 + "test-secret-key"}})
+
+    async def run() -> None:
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+            llm = GeminiStructuredLLM(api_key="test-secret-key", model="gemini-3.5-flash-lite", client=client)
+            await llm.complete_json(system_prompt="system", user_prompt="question")
+
+    with pytest.raises(LLMProviderError, match="HTTP 403") as error:
+        asyncio.run(run())
+    assert "test-" not in str(error.value)

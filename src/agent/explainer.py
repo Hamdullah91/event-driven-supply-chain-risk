@@ -76,7 +76,7 @@ class GroundedExplainer:
             hop_counts.append(finding.hop_count)
             path_ids.append(finding.path_id)
 
-            path_text = " → ".join(finding.entities)
+            path_text = self._directed_path_text(path, finding.entities)
             exposure_word = "direct" if finding.hop_count == 1 else "indirect"
             sentences.append(
                 f"The graph identifies the {exposure_word} dependency path {path_text}, "
@@ -110,13 +110,18 @@ class GroundedExplainer:
         if not sentences:
             return self._insufficient_explanation(assessment)
 
+        event_ids = list(dict.fromkeys(
+            event_by_ref[ref].event_id
+            for ref in assessment.relevant_events
+            if ref in event_by_ref and event_by_ref[ref].event_id
+        ))
         return GroundedExplanation(
             answer=self._join_sentences(sentences),
             evidence_status=assessment.status,
             affected_entities=affected_entities,
             dependency_paths=dependency_paths,
             hop_counts=hop_counts,
-            event_refs=assessment.relevant_events,
+            event_refs=event_ids,
             path_ids=path_ids,
             warnings=[*bundle.warnings, *assessment.missing_evidence],
         )
@@ -137,6 +142,21 @@ class GroundedExplainer:
             evidence_status=EvidenceStatus.INSUFFICIENT,
             warnings=assessment.missing_evidence,
         )
+
+    @staticmethod
+    def _directed_path_text(path: GraphPathEvidence, names: list[str]) -> str:
+        parts = [names[0]]
+        for index, relationship in enumerate(path.relationships):
+            start, end = path.nodes[index:index + 2]
+            endpoints = (relationship.start_node_ref, relationship.end_node_ref)
+            if endpoints == (start.ref, end.ref):
+                connector = " → "
+            elif endpoints == (end.ref, start.ref):
+                connector = " ← "
+            else:
+                connector = " — "
+            parts.extend((connector, names[index + 1]))
+        return "".join(parts)
 
     def _relationship_sentences(self, path: GraphPathEvidence) -> list[str]:
         nodes_by_ref = {node.ref: node for node in path.nodes}

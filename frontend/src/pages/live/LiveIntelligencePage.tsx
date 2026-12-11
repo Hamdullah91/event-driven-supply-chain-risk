@@ -57,8 +57,8 @@ export function LiveIntelligencePage() {
         </Panel>
 
         <Panel eyebrow="Graph support" title="Returned Paths">
-          {answer.paths.length ? <div className="live-intelligence-paths">{answer.paths.map((path, index) => <div key={`${path.pathId ?? "path"}:${index}`} className="intelligence-path-summary"><GitBranch size={15} aria-hidden="true" /><div><span>Path {index + 1}{path.pathId ? ` · ${path.pathId}` : ""}</span><strong>{path.names.join(" → ")}</strong></div></div>)}</div> : <div className="live-intelligence-empty">No dependency path was returned.</div>}
-          <p className="phase2-interaction-note">Show Network is not fabricated from names alone. The public Agent contract does not guarantee canonical typed IDs for every returned entity/path node.</p>
+          {answer.paths.length ? <div className="live-intelligence-paths">{answer.paths.map((path, index) => <div key={`${path.pathId ?? "path"}:${index}`} className="intelligence-path-summary"><GitBranch size={15} aria-hidden="true" /><div><span>Path {index + 1}{path.pathId ? ` · ${path.pathId}` : ""}</span><strong>{path.names.join(" · ")}</strong></div></div>)}</div> : <div className="live-intelligence-empty">No dependency path was returned.</div>}
+          <p className="phase2-interaction-note">Nodes are listed in traversal order. Read the response for relationship directions.</p>
         </Panel>
       </section>
 

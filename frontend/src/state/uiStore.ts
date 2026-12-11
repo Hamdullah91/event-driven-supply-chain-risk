@@ -15,7 +15,7 @@ export type InspectorRef = {
   };
 };
 
-export type RiskNotification = { companyId: string; eventId?: string; timestamp: string };
+export type RiskNotification = { companyId: string; eventId?: string; timestamp: string; pendingUpdates?: Array<{ companyId: string; eventId?: string }> };
 
 type UiState = {
   inspectorRef: InspectorRef | null;
@@ -37,6 +37,13 @@ export const useUiStore = create<UiState>((set) => ({
   setInspectorRef: (inspectorRef) => set({ inspectorRef }),
   setHighlightedPathId: (highlightedPathId) => set({ highlightedPathId }),
   setSelectedGraphObjectId: (selectedGraphObjectId) => set({ selectedGraphObjectId }),
-  setNewRiskNotification: (newRiskNotification) => set({ newRiskNotification }),
+  setNewRiskNotification: (value) => set((state) => {
+    if (!value) return { newRiskNotification: null };
+    const pending = state.newRiskNotification?.pendingUpdates
+      ?? (state.newRiskNotification ? [state.newRiskNotification] : []);
+    const updates = [...pending.filter((item) => item.companyId !== value.companyId || item.eventId !== value.eventId),
+      { companyId: value.companyId, ...(value.eventId ? { eventId: value.eventId } : {}) }];
+    return { newRiskNotification: { ...value, pendingUpdates: updates } };
+  }),
   clearSelection: () => set({ inspectorRef: null, highlightedPathId: null, selectedGraphObjectId: null }),
 }));

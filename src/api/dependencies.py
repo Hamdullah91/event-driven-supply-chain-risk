@@ -86,7 +86,7 @@ def get_agent_service() -> AgentQueryService:
         cypher_generator=CypherGenerator(llm),
         graph_inspector=GraphInspector(connection.driver, database=settings.NEO4J_DATABASE),
     )
-    return AgentQueryService(controller)
+    return AgentQueryService(controller, get_company_repository(), get_risk_service())
 
 
 def close_neo4j_connection() -> None:
