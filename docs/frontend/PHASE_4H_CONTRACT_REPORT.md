@@ -24,3 +24,7 @@ if ($LASTEXITCODE -ne 0) { throw "Git synchronization failed" }
 powershell -NoProfile -ExecutionPolicy Bypass -File ".\scripts\run_phase4h_acceptance.ps1"
 ```
 Uses dedicated FastAPI18000/Vite15173, no new fixture writes, disables its poller, restores environment; no existing services killed or dependency installs. Reads existing research graph, controlled planner + actual FastAPI/Neo4j response; browser checks current real Structure and Event endpoints and screenshots. Archive Desktop phase4h-live-evidence.zip. Actual coverage audit, local browser evidence and independent screenshot review required before 4H closure. Existing security/proxy warnings, final P4-T/C gates, exact provider-dependent answer validation remain open. No 4I started.
+
+### Corrected-head hosted gate — PASS
+
+Exact code/test commit fe7f9809bf64be3e2816ed378f925c61ef2d19f5, run 49016645101 all four jobs success. 452 backend tests (one warning), 82 frontend tests/20 files, 33 integrity checks, lint/build, three Structure cases (4.9s), nine isolated actual API/browser cases (34.8s; new canonical Agent reverse-path/Event association case 2.3s), one inherited controlled real pipeline case (10.9s, 12.1s total; 13 risk updates, no browser errors). Latest actual synthetic audit and exact edge revalidation passed with two parallel paths and zero page errors. No new dependency. Local research-graph read-only audit and screenshot review remain required. Documentation-only commit CI separately tracked; no 4I/main changes. Existing development WebSocket proxy and security warnings remain.
