@@ -125,7 +125,10 @@
   .live-product-shell .event-detail-grid>div {border-bottom:1px solid var(--color-border);}
   .live-product-shell .event-detail-grid>div:last-child {border:0;}
   .live-product-shell .live-service-list>div {grid-template-columns:minmax(0,1fr);}
-  .live-product-shell .intelligence-query-panel,.live-product-shell .intelligence-query-shell {flex-wrap:wrap;min-width:0;}
+  .live-product-shell .intelligence-query-composer {flex-wrap:wrap;min-width:0;}
+  .live-product-shell .intelligence-query-copy {flex-basis:100%;}
+  .live-product-shell .intelligence-result-header {flex-wrap:wrap;}
+  .live-product-shell .intelligence-api-state {max-width:100%;overflow-wrap:anywhere;}
   .live-product-shell .analytics-hop-actions {grid-template-columns:repeat(2,minmax(0,1fr));}
   .live-product-shell .geo-table {min-width:520px;}
   .live-product-shell .page-title {font-size:24px;line-height:30px;}
@@ -153,3 +156,12 @@
 @media(prefers-reduced-motion:reduce) {
   .live-product-shell *, .live-product-shell *::before,.live-product-shell *::after {scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important;}
 }
+
+.live-product-shell .live-intelligence-state.is-error {color:#fca5a5;}
+.live-product-shell .ui-panel-action {max-width:100%;}
+.live-product-shell .company-profile-summary>* {min-width:0;}
+.live-product-shell :is(.network-focus-results,.global-search-results) button {min-width:0;}
+.live-product-shell :is(.overview-title-row,.companies-title-context,.network-title-context,.risk-analysis-title-context,.intelligence-title-context) {flex-wrap:wrap;}
+.live-product-shell .analytics-cell {color:#fff;}
+/* Keep blue intensity cells readable even at the maximum density. */
+.live-product-shell .analytics-cell[aria-pressed="true"] {outline:2px solid var(--live-focus-ink);outline-offset:-2px;}

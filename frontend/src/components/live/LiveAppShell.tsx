@@ -26,9 +26,9 @@ export function LiveAppShell({ children, activeSection, onSectionChange, inspect
   const [collapsed,setCollapsed]=useState(false);
   const returnFocus=useRef<HTMLElement|null>(null);
   const shellRef=useRef<HTMLDivElement>(null);
-  const [compact,setCompact]=useState(()=>window.matchMedia("(max-width: 760px)").matches);
+  const [compact,setCompact]=useState(()=>window.matchMedia?.("(max-width: 760px)").matches??false);
   const modal=compact&&!!inspectorRef;
-  useEffect(()=>{const media=window.matchMedia("(max-width: 760px)");const change=()=>setCompact(media.matches);media.addEventListener("change",change);return()=>media.removeEventListener("change",change);},[]);
+  useEffect(()=>{const media=window.matchMedia?.("(max-width: 760px)");if(!media)return;const change=()=>setCompact(media.matches);media.addEventListener("change",change);return()=>media.removeEventListener("change",change);},[]);
   const searchInput=useRef<HTMLInputElement>(null);
   const closeInspector=useCallback(()=>{onCloseInspector();requestAnimationFrame(()=>{const target=returnFocus.current;if(target?.isConnected&&!target.closest("[inert]"))target.focus({preventScroll:true});else searchInput.current?.focus({preventScroll:true});});},[onCloseInspector]);
   // Narrow-screen drawer is modal. Desktop Inspector remains nonmodal and
@@ -80,7 +80,7 @@ export function LiveAppShell({ children, activeSection, onSectionChange, inspect
       </div></header>
       {(notification||riskStream.deliveryGap!==undefined)&&<div className="live-risk-notification" inert={modal} role="status" data-testid="risk-update-notice"><div><strong>{riskStream.deliveryGap!==undefined?"Possible missed risk updates":notification?.dismissed?"Risk data remains stale":"New risk data available"}</strong><span>{riskStream.deliveryGap!==undefined?"Connection interrupted; no replay guarantee. Refresh active risk and Event queries.":notification?.dismissed?"Notification dismissed, not refreshed.":notification?.requiresReconciliation?"Many updates received; refresh active risk and Event queries.":`Company ${notification?.companyId} · ${notification?.pendingUpdates?.length??1} pending company/Event updates.`}</span>{notification&&<span>Last received: {notification.timestamp}</span>}<span>Active analysis remains unchanged until refreshed.</span>{refreshError&&<span role="alert">Refresh failed. Retry; data may remain stale.</span>}</div><div className="live-risk-notification-actions"><button type="button" disabled={refreshingRisk} onClick={()=>void refreshRiskUpdate()}>{refreshingRisk?"Refreshing…":"Refresh"}</button>{notification&&!notification.dismissed&&<button type="button" aria-label="Dismiss risk update" onClick={()=>useUiStore.setState({newRiskNotification:{...notification,dismissed:true}})}><X size={14}/></button>}</div></div>}
       {riskStream.connectionState==="DISCONNECTED"&&riskStream.reconnect&&<button className="live-reconnect-button" inert={modal} type="button" onClick={riskStream.reconnect}>Reconnect risk stream</button>}
-      <main className={`app-workspace${inspectorRef ? "" : " app-workspace--no-inspector"}`}><div className="workspace-content" id="live-workspace" tabIndex={-1} inert={modal}>{children}</div>{modal&&<div className="live-inspector-backdrop" aria-hidden="true" onClick={closeInspector}/>} {inspectorRef && <LiveEntityInspector reference={inspectorRef} modal={modal} onClose={closeInspector} onAction={onInspectorAction} />}</main>
+      <main className={`app-workspace${inspectorRef ? "" : " app-workspace--no-inspector"}`}><div className="workspace-content" id="live-workspace" tabIndex={-1} inert={modal}>{children}</div>{modal&&<div className="live-inspector-backdrop" aria-hidden="true" onClick={closeInspector}/>} {inspectorRef && <LiveEntityInspector reference={inspectorRef} modal={modal} onClose={closeInspector} onAction={(action,ref)=>{if(modal){onCloseInspector();onInspectorAction(action,ref);requestAnimationFrame(()=>shellRef.current?.querySelector<HTMLElement>("#live-workspace")?.focus());}else onInspectorAction(action,ref);}} />}</main>
     </div>
   </div>;
 }

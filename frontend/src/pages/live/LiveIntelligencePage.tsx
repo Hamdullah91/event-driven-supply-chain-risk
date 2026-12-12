@@ -50,7 +50,7 @@ export function LiveIntelligencePage() {
 
     {!answer && !agent.isPending && !agent.isError && <Panel variant="workspace" eyebrow="Grounded answer" title="Ask a graph question"><div className="live-intelligence-state"><BrainCircuit size={22} /><span>The Agent response will appear here with evidence status, path summaries, Event references, and warnings returned by the backend.</span></div></Panel>}
 
-    {agent.isPending && <Panel variant="workspace" eyebrow="Grounded answer" title="Inspecting graph evidence"><div className="live-intelligence-state"><BrainCircuit size={22} /><span>Waiting for the live Agent API. The current question remains visible and no previous/demo answer is substituted.</span></div></Panel>}
+    {agent.isPending && <Panel variant="workspace" eyebrow="Grounded answer" title="Inspecting graph evidence"><div className="live-intelligence-state" role="status"><BrainCircuit size={22} aria-hidden="true" /><span>Waiting for the live Agent API. The current question remains visible and no previous/demo answer is substituted.</span></div></Panel>}
 
     {answer && <>
       <div className="intelligence-result-header"><div><span className="metadata-text">QUESTION</span><h2>{submittedQuestion}</h2></div><span className="intelligence-grounded-badge">{answer.evidenceStatus || "UNKNOWN EVIDENCE"}</span></div>
