@@ -75,9 +75,9 @@ Date: 2026-12-12 PKT. Scope: 4A baseline and 4B Structure milestone closed; fina
 | 4G-04 | Real-time acceptance | COMPLETE — milestone P0 controlled proof passed |
 | 4H-01 | Contract implementation protocol | COMPLETE — exact-head hosted and actual local acceptance; see 4H report |
 | 4H-02 | Data-quality analysis | COMPLETE — actual research-graph audit and screenshots reviewed; limitations recorded |
-| 4I-01 | Graph/React performance | IN PROGRESS — lifecycle accepted, dense selection follow-up |
-| 4I-02 | Bundle/dependency security | VERIFIED at 7bb0e9e — route splitting, zero hosted/local npm audit |
-| 4I-03 | Benchmarks | IN PROGRESS — owner functional acceptance passed; dense timing goals not all met |
+| 4I-01 | Graph/React performance | VERIFIED functional scopes — exact hosted/local tests and cleanup; see stress timing residuals |
+| 4I-02 | Bundle/dependency security | COMPLETE — exact 4e3141b hosted/local zero audit, split bundles and recovery |
+| 4I-03 | Benchmarks | PARTIAL — all measurement executions complete; synthetic selection timing misses, owner disposition pending |
 | 4J-01 | Frozen design tokens | NOT STARTED |
 | 4J-02 | Visual audit | PARTIAL BASELINE ONLY |
 | 4J-03 | Responsive acceptance | NOT RUN |
@@ -172,3 +172,8 @@ Exact code/test commit fe7f9809bf64be3e2816ed378f925c61ef2d19f5, run 49016645101
 Exact acceptance head `97f8930d0b722984b0ef3698e937d6a700abd4a3`, [workflow 49017138582](https://github.com/Hamdullah91/event-driven-supply-chain-risk/actions/runs/49017138582): all four jobs completed successfully. Job logs independently checked: 452 reproducible backend tests (one warning, 15.81s; existing four environment-dependent files excluded), 82 frontend tests in 20 files, 33 Phase 2 integrity checks, lint/build, three hosted Structure cases (5.7s), nine isolated real API/browser cases (32.5s), one actual controlled EventPipeline/WebSocket case (14.8s). The owner terminal shows fast-forward 3ade3fe -> 97f8930, local Playwright 1 passed (14.8s test; 28.8s overall), clean synchronized feature branch. Archive `.last-run.json` passed, failedTests empty; JSON errors empty. Archive itself does not embed the Git SHA; local head attribution is from terminal.
 
 Independent archive and three screenshot review complete; see PHASE_4H_CONTRACT_REPORT.md for exact canonical path/typed Event contract, actual 101-node/119-edge data-quality audit, provenance and limits. 4H-01/02 complete; eight of eleven milestones closed (72.7% by count). Controlled planner/actual Neo4j and serialization/replayed browser response, not fresh external inference. Actual graph only two SUPPLIES edges, no reachable shortest H3, both stored weights missing; five of six Events unknown, four unlinked. Natural-news and source accuracy not established. White Clear Agent path and affected entity controls, compact graph-association text and graph label/viewport readability carry to 4J; proxy warnings, bundle and security debt carry to 4I. Final 25 scenarios and 40 completion criteria not certified. Closure documentation-only CI separately verified when available. No 4I, main merge or tag.
+
+
+## Phase 4I final engineering evidence and residual disposition
+
+Exact code 4e3141b, all four hosted jobs and paired performance workflow passed, local 7 passed/1 diagnostic skip; full evidence and SHA in PHASE_4I_PERFORMANCE_REPORT.md. Engineering and test execution complete, 4I-02 complete; 4I-01 functional scopes verified, 4I-03 mixed timing results. Actual Overview852.6ms, depth3 cold1067.2ms and selection66.2ms; synthetic A/B selection110/152.9ms above proposed100ms, B warm699.4ms down61.1% from previous local1798.2; A timing increases vs original remain. Recommend retain and accept documented synthetic residual without adjusting goals, owner approval pending. No mandatory final release gate waived. Eight of eleven milestones formally closed until owner accepts residual and 4I closure is recorded. No 4J implementation, no main merge or tag.
