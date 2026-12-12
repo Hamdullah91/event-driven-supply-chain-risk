@@ -105,6 +105,7 @@ test("Phase 4E actual research geography: independent graph audit, offline map, 
   await capture("geography-facility-inspector");
   await inspector.getByRole("link",{name:"Open Company · "+operatorName,exact:true}).click();
   await expect(page).toHaveURL(new RegExp("#/companies/"+encodeURIComponent(operator)));
+  await expect(inspector).toHaveCount(0);
   await page.goBack();await expect(page.getByTestId("geo-map")).toBeVisible();await expect(inspector).toHaveCount(0);
   await page.getByRole("combobox",{name:"Geography company"}).selectOption("id:"+operator);
   const matching=facilities.filter(f=>f.operators.includes(operator));

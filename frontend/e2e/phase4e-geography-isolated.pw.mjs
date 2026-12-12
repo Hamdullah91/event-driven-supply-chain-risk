@@ -76,9 +76,11 @@ test("isolated actual geography: complete bounded data, city markers, canonical 
   await row(page,"p4e-fb").getByRole("button",{name:"Inspect facility"}).click();
   await inspector.getByRole("link",{name:"Open Company · Fixture B"}).click();
   await expect(page).toHaveURL(/#\/companies\/p4c-b/);
+  await expect(inspector).toHaveCount(0);
   await page.goBack();
   await expect(page).toHaveURL(/lens=geography/);
   await expect(page.getByTestId("geo-map")).toBeVisible();
+  await expect(inspector).toHaveCount(0);
   await row(page,"p4e-fa").getByRole("button",{name:"Inspect facility"}).click();
   await page.getByRole("button",{name:"NETWORK",exact:true}).click();
   await expect(inspector).toHaveCount(0);

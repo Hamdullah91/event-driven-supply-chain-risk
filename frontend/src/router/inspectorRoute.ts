@@ -56,6 +56,7 @@ export function isInspectorCompatibleWithRoute(
   inspector: InspectorRef,
   route: InspectorRouteContext,
 ): boolean {
+  if (inspector.context?.geography) return route.section === "risk" && route.riskLens === "geography";
   if (route.section === "events") {
     if (!route.eventId) return false;
     if ((inspector.kind === "event" || inspector.entityType === "Event") && inspector.id === route.eventId) return true;
@@ -75,8 +76,6 @@ export function isInspectorCompatibleWithRoute(
     if (route.networkFocusType === "Event" && (inspector.kind === "event" || inspector.entityType === "Event") && inspector.id === route.networkFocusId) return true;
     return route.networkFocusType === "Event" && inspector.kind === "exposure" && inspector.context?.eventId === route.networkFocusId;
   }
-
-  if (inspector.context?.geography) return route.section === "risk" && route.riskLens === "geography";
 
   if (route.section === "risk") {
     if (!route.riskCompanyId) return false;
