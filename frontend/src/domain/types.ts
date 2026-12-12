@@ -38,7 +38,7 @@ export type EvidenceRef = {
   eventId?: string;
 };
 
-export type ProvenanceRef = EvidenceRef;
+export type ProvenanceRef = EvidenceRef & {description?:string};
 
 export type CompanySummary = {
   companyId: string;

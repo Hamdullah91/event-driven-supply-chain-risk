@@ -121,6 +121,8 @@ def test_agent_response_exposes_typed_partial_provenance():
         assert response.json()["provenance"] == [
             {
                 "source": None,
+                "source_url": None,
+                "description": None,
                 "timestamp": None,
                 "confidence": None,
                 "event_id": "event:evt-1",

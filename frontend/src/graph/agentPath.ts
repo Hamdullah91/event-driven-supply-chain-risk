@@ -10,6 +10,20 @@ export function validEntity(v:unknown):v is EntityRef{
   const e=v as EntityRef;return nonblank(e.id)&&nonblank(e.name)&&kinds.has(e.type);
 }
 export const graphId=(e:EntityRef)=>e.type.toLowerCase()+":"+e.id;
+function validEdge(e:CanonicalAgentEdge):boolean{
+  return !!e&&nonblank(e.id)&&nonblank(e.type)&&nonblank(e.source)&&nonblank(e.target)&&["FORWARD","REVERSE"].includes(e.traversal)&&["AVAILABLE","PARTIAL","UNAVAILABLE"].includes(e.availability)
+    &&[e.source_name,e.source_url,e.source_date,e.source_document,e.excerpt,e.weight_source].every(v=>v==null||typeof v==="string")
+    &&[e.confidence,e.dependency_weight].every(v=>v==null||(typeof v==="number"&&Number.isFinite(v)&&v>=0&&v<=1));
+}
+export function validEventAssociations(value:unknown,eventId:string):NonNullable<import("../domain/types").SupplyChainEvent["graphAssociations"]>{
+  if(!Array.isArray(value)||value.length>200)throw new Error("Malformed Event association response");
+  const ids=new Set<string>();
+  for(const a of value){
+    if(!a||!validEntity(a.entity)||!["AFFECTS","OCCURS_AT"].includes(a.linkage)||!validEdge(a.evidence)||a.evidence.traversal!=="FORWARD"||a.evidence.source!=="event:"+eventId||a.evidence.target!==graphId(a.entity)||a.evidence.type!==a.linkage||a.relationship_id!==a.evidence.id||!a.relationship_id.startsWith(a.evidence.source+"|"+a.linkage+"|"+a.evidence.target+"|")||ids.has(a.relationship_id))throw new Error("Malformed Event association response");
+    ids.add(a.relationship_id);
+  }
+  return value;
+}
 export function validPath(v:unknown):v is CanonicalAgentPath{
   if(!v||typeof v!=="object")return false;
   const p=v as CanonicalAgentPath;
@@ -17,7 +31,7 @@ export function validPath(v:unknown):v is CanonicalAgentPath{
   if(p.metric_value!=null&&(typeof p.metric_value!=="number"||!Number.isFinite(p.metric_value)||p.metric_value<0||p.metric_value>1))return false;
   const nodes=p.nodes.map(graphId);
   if(new Set(nodes).size!==nodes.length)return false;
-  return p.edges.every((e,i)=>e&&nonblank(e.id)&&nonblank(e.type)&&["FORWARD","REVERSE"].includes(e.traversal)&&e.source===nodes[e.traversal==="FORWARD"?i:i+1]&&e.target===nodes[e.traversal==="FORWARD"?i+1:i]&&e.id.startsWith(e.source+"|"+e.type+"|"+e.target+"|"))&&new Set(p.edges.map(e=>e.id)).size===p.edges.length;
+  return p.edges.every((e,i)=>validEdge(e)&&e.source===nodes[e.traversal==="FORWARD"?i:i+1]&&e.target===nodes[e.traversal==="FORWARD"?i+1:i]&&e.id.startsWith(e.source+"|"+e.type+"|"+e.target+"|"))&&new Set(p.edges.map(e=>e.id)).size===p.edges.length;
 }
 export function parsePathRequest(raw:string|null):PathRequest|undefined{
   if(!raw||raw.length>8192)return;

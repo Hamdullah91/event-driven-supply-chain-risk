@@ -1,4 +1,4 @@
-import { validEntity,validPath } from "../graph/agentPath";
+import { validEntity,validPath,validEventAssociations } from "../graph/agentPath";
 import { safeHttpUrl } from "./safeUrl";
 import type {
   AgentQueryResponseDto,
@@ -161,7 +161,7 @@ export function adaptEvent(dto: EventDetailDto): SupplyChainEvent {
     source: dto.source,
     ...(safeHttpUrl(dto.source_url) ? { sourceUrl: safeHttpUrl(dto.source_url) } : {}),
     affectedEntities: affectedEntitiesFromPayload(dto.payload ?? {}),
-    ...(Array.isArray(dto.graph_associations)?{graphAssociations:dto.graph_associations.filter(a=>a&&validEntity(a.entity)&&["AFFECTS","OCCURS_AT"].includes(a.linkage)&&typeof a.relationship_id==="string"&&a.evidence?.id===a.relationship_id&&a.evidence.source==="event:"+dto.event_id&&a.evidence.target===a.entity.type.toLowerCase()+":"+a.entity.id&&a.evidence.type===a.linkage)}:{}),
+    ...(dto.graph_associations!=null?{graphAssociations:validEventAssociations(dto.graph_associations,dto.event_id)}:{}),
     evidence: {
       availability: dto.evidence_status,
       source: dto.source,
@@ -319,6 +319,8 @@ export function adaptAgentAnswer(dto: AgentQueryResponseDto): AgentAnswer {
     provenance: dto.provenance.map((item) => ({
       availability: item.availability,
       ...(item.source ? { source: item.source } : {}),
+      ...(safeHttpUrl(item.source_url)?{sourceUrl:safeHttpUrl(item.source_url)}:{}),
+      ...(item.description?{description:item.description}:{}),
       ...(item.timestamp ? { timestamp: item.timestamp } : {}),
       ...(item.confidence === null || item.confidence === undefined ? {} : { confidence: item.confidence }),
       ...(item.event_id ? { eventId: item.event_id } : {}),

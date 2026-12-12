@@ -102,7 +102,7 @@ class GroundedExplainer:
                 if event_sentence:
                     sentences.append(event_sentence)
                     described_event_refs.add(event_ref)
-                if event.linked_entity_name and event.linked_entity_name not in affected_entities:
+                if event.linkage_type=="AFFECTS" and event.linked_entity_name and event.linked_entity_name not in affected_entities:
                     affected_entities.append(event.linked_entity_name)
 
         if assessment.status is EvidenceStatus.PARTIAL:

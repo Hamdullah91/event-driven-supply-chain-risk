@@ -142,6 +142,8 @@ export type CompanyExposureResponseDto = { company_id: string; event_count: numb
 
 export type EvidenceProvenanceDto = {
   source?: string | null;
+  source_url?: string | null;
+  description?: string | null;
   timestamp?: string | null;
   confidence?: number | null;
   event_id?: string | null;
