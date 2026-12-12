@@ -133,9 +133,12 @@ test("synthetic renderer: canvas pointer, keyboard parity, filters and viewport"
     return Number.isFinite(p.x) && Number.isFinite(p.y) && p.x > 0 && p.y > 0 && p.x < box.width && p.y < box.height;
   }).toBe(true);
   const midpoint = await point(page);
-  await page.getByRole("button", { name: "Clear Highlight" }).click();
-  await expect(page.locator(".entity-inspector")).toHaveCount(0);
-  await expect(canvas(page)).toHaveAttribute("data-selected-renderer-id", "");
+  // Change selection while retaining the reserved Inspector column, so the
+  // captured point is not used across an asynchronous workspace resize.
+  await focusList.click();
+  await expect(canvas(page)).toHaveAttribute("data-selected-renderer-id", "node:company:a");
+  await canvas(page).scrollIntoViewIfNeeded();
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
   const box = await canvas(page).boundingBox();
   await page.mouse.click(box.x + midpoint.x, box.y + midpoint.y);
   await expect(canvas(page)).toHaveAttribute("data-selected-renderer-id", "edge:operates");

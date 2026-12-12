@@ -210,3 +210,7 @@ def test_comment_delimiters_inside_literal_are_not_comments(validator):
     assert validator.validate(
         "MATCH (c:Company) WHERE c.name = 'https://example.test/*name*/' RETURN c LIMIT 10"
     ).valid
+
+
+def test_rejects_combined_hop_budget(validator):
+    assert not validator.validate("MATCH p=(a:Company)-[:SUPPLIES*1..3]->(b:Company)-[:DEPENDS_ON]->(c:Company) RETURN p LIMIT 10").valid

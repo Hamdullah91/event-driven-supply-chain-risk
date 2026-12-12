@@ -130,7 +130,7 @@ class CypherValidator:
     def _validate_bounded_syntax(query: str, errors: list[str]) -> None:
         if re.search(r"\b(?:UNION|FINISH|SHOW|EXPLAIN|PROFILE)\b", query, re.IGNORECASE):
             errors.append("Only a single bounded retrieval query is supported.")
-        if re.search(r":\s*\$|\bIS\s+\$", query, re.IGNORECASE):
+        if re.search(r"(?:\:|\bIS)\s*\$(?:PARAM\s*)?\(", query, re.IGNORECASE):
             errors.append("Dynamic labels or relationship types are forbidden.")
         if re.search(r"(?:<\s*)?-\s*-\s*>?", query):
             errors.append("Relationship patterns must declare an allowed relationship type.")
@@ -192,8 +192,10 @@ class CypherValidator:
                     errors.append(f"Relationship type is not allowed: {relationship}.")
 
     def _validate_hops(self, query: str, errors: list[str]) -> None:
+        total_hops = 0
         for block in re.findall(r"\[([^\]]*)\]", query, flags=re.DOTALL):
             if "*" not in block:
+                total_hops += 1
                 continue
 
             relationship_types = re.findall(
@@ -228,16 +230,21 @@ class CypherValidator:
                 if start < 1 or end < start:
                     errors.append("Variable-length traversal bounds are invalid.")
                     continue
+                total_hops += end
                 if end > self.max_hops:
                     errors.append(
                         f"Traversal exceeds maximum {self.max_hops} hops: {start}..{end}."
                     )
             else:
                 hops = int(start_text or 0)
+                total_hops += hops
                 if hops < 1 or hops > self.max_hops:
                     errors.append(
                         f"Traversal must be between 1 and {self.max_hops} hops; found {hops}."
                     )
+
+        if total_hops > self.max_hops:
+            errors.append(f"Combined traversal budget exceeds maximum {self.max_hops} hops.")
 
     def _validate_limit(self, query: str, errors: list[str]) -> None:
         match = re.search(r"\bLIMIT\s+(\d+)\s*;?\s*$", query, flags=re.IGNORECASE)

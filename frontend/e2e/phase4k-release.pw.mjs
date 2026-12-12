@@ -96,7 +96,10 @@ test("4K T01-T06 T13 actual depth, graph identity, pointer and directory reconci
   await page.getByRole("button",{name:"Fit to View",exact:true}).click();
   await expect.poll(()=>canvas(page).evaluate(el=>Number.isFinite(Number(el.dataset.selectedX))&&Number.isFinite(Number(el.dataset.selectedY)))).toBeTruthy();
   const point=await canvas(page).evaluate(el=>({x:Number(el.dataset.selectedX),y:Number(el.dataset.selectedY)}));
-  await page.getByRole("button",{name:"Clear Highlight",exact:true}).click();
+  await page.locator(attr("data-structure-node","company:"+id)).click();
+  await expect(canvas(page)).toHaveAttribute("data-selected-renderer-id","node:company:"+id);
+  await canvas(page).scrollIntoViewIfNeeded();
+  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
   const hit=await canvas(page).boundingBox();
   await page.mouse.click(hit.x+point.x,hit.y+point.y);
   await expect(canvas(page)).toHaveAttribute("data-selected-renderer-id","edge:"+edge.id);
@@ -163,6 +166,6 @@ test("4K T01 T21 T22 T25 live failure recovery and invalid identities",async({pa
   await page.unroute(eventMatch);
   checks.push("T27 security: literal text, unsafe source excluded");
   expect(log.errors).toEqual([]);expect(log.warnings).toEqual([]);expect(log.external).toEqual([]);
-  expect(log.sockets.every(s=>s.path==="/risk-stream"&&s.host===new URL(process.env.PHASE4_FRONTEND_URL||"http://127.0.0.1:5173").host||s.path!=="/risk-stream"&&s.host===new URL(process.env.PHASE4_FRONTEND_URL||"http://127.0.0.1:5173").host)).toBeTruthy();
+  expect(log.sockets.every(s=>s.host===new URL(process.env.PHASE4_FRONTEND_URL||"http://127.0.0.1:5173").host)).toBeTruthy();
   await record(testInfo,"phase4k-errors",{checks,...log});
 });
