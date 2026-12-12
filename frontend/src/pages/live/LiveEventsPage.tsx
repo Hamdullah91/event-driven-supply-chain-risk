@@ -8,6 +8,7 @@ import { Panel } from "../../components/ui/Panel";
 import type { EventSeverity, SupplyChainEvent } from "../../domain/types";
 import { useEvent, useEvents } from "../../query/hooks";
 import { useUiStore } from "../../state/uiStore";
+import { EventGraphContext } from "./EventGraphContext";
 
 import "../EventsPage.css";
 import "./LiveEventsPage.css";
@@ -24,6 +25,7 @@ export function LiveEventsPage() {
   const [query, setQuery] = useState("");
   const [severity, setSeverity] = useState<(typeof severityOptions)[number]>("ALL");
   const [eventType, setEventType] = useState("ALL");
+  const [timeFilter,setTimeFilter]=useState("ALL");
   const page = useEvents(PAGE_SIZE, offset);
   const selected = useEvent(eventId);
 
@@ -34,9 +36,12 @@ export function LiveEventsPage() {
       const searchMatch = [event.eventType, event.description ?? "", event.source, event.eventId].join(" ").toLowerCase().includes(normalized);
       const severityMatch = severity === "ALL" || event.severity.toUpperCase() === severity;
       const typeMatch = eventType === "ALL" || event.eventType === eventType;
-      return searchMatch && severityMatch && typeMatch;
+      const timestamp=Date.parse(event.timestamp);
+      const now=Date.now();
+      const timeMatch=timeFilter==="ALL"||(timeFilter==="UNKNOWN"?!Number.isFinite(timestamp):Number.isFinite(timestamp)&&timestamp<=now&&timestamp>=now-Number(timeFilter)*86400000);
+      return searchMatch && severityMatch && typeMatch && timeMatch;
     });
-  }, [eventType, page.data?.events, query, severity]);
+  }, [eventType, page.data?.events, query, severity,timeFilter]);
 
   useEffect(() => {
     if (!eventId || !page.data) return;
@@ -98,11 +103,14 @@ export function LiveEventsPage() {
           </select>
         </label>
 
+        <label className="events-filter"><span>Timestamp</span><select value={timeFilter} onChange={e=>setTimeFilter(e.target.value)}><option value="ALL">All dates</option><option value="1">Last 24 hours</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="UNKNOWN">Unknown date</option></select></label>
+        <Button variant="secondary" onClick={()=>{setQuery("");setEventType("ALL");setSeverity("ALL");setTimeFilter("ALL");}}>Clear Filters</Button>
+        <Button variant="ghost" disabled={page.isFetching} onClick={()=>void page.refetch()}>Refresh Events</Button>
         <span className="phase2-interaction-note">Filters are client-side within the current finite backend page; no server filter is fabricated.</span>
       </section>
 
       <section className="events-master-detail">
-        <Panel eyebrow="Event feed" title="Detected Events" description={"Loaded page " + currentPage + " of " + totalPages + "."}>
+        <Panel eyebrow="Event feed" title="Detected Events" description={"Loaded page " + currentPage + " of " + totalPages + " · "+filtered.length+" matching of "+(page.data?.events.length??0)+" loaded records."}>
           {page.isPending ? <EventState text="Loading events…" />
             : page.isError ? <EventState text={"Events unavailable: " + message(page.error) + " No demo feed is substituted."} error />
               : filtered.length === 0 ? <EventState text="No events match the current loaded-page filters." />
@@ -112,6 +120,7 @@ export function LiveEventsPage() {
                       type="button"
                       key={event.eventId}
                       className={"event-row" + (event.eventId === eventId ? " is-selected" : "")}
+                      aria-pressed={event.eventId===eventId}
                       onClick={() => selectEvent(event)}
                     >
                       <div className="event-row-main">
@@ -121,7 +130,7 @@ export function LiveEventsPage() {
                       <div className="event-row-meta">
                         <span className={"event-severity-badge event-severity-badge--" + event.severity.toLowerCase()}>{event.severity.toUpperCase()}</span>
                         <span>{event.confidence === undefined ? "Confidence —" : "Confidence " + (event.confidence * 100).toFixed(0) + "%"}</span>
-                        <span>{formatTimestamp(event.timestamp)}</span>
+                        <span>{formatTimestamp(event.timestamp)}</span><span>{event.source}</span>
                       </div>
                     </button>
                   ))}
@@ -151,7 +160,7 @@ function EventDetail({ event, onOpenImpact, onOpenCompany }: { event: SupplyChai
     <div className="event-detail-content">
       <section className="event-detail-section">
         <span className="metadata-text">WHAT HAPPENED?</span>
-        <h2>{event.eventType}</h2>
+        <h2>{event.eventType}</h2><p className="event-canonical-id">Event ID: {event.eventId}</p>
         <p>{event.description ?? "Description not available from the backend."}</p>
       </section>
 
@@ -175,18 +184,17 @@ function EventDetail({ event, onOpenImpact, onOpenCompany }: { event: SupplyChai
       </section>
 
       <section className="event-detail-section">
-        <span className="metadata-text">AFFECTED ENTITIES</span>
+        <span className="metadata-text">PAYLOAD AFFECTED ENTITIES</span>
         {event.affectedEntities.length ? (
           <div className="event-entity-list">
             {event.affectedEntities.map((entity) => (
               <button
                 type="button"
                 key={entity.type + ":" + entity.id}
-                onClick={() => entity.type === "Company" && onOpenCompany(entity.id)}
-                disabled={entity.type !== "Company"}
+                onClick={() => useUiStore.getState().setInspectorRef({kind:entity.type==="Event"?"event":"entity",id:entity.id,entityType:entity.type,name:entity.name,context:{eventId:event.eventId}})}
               >
                 <strong>{entity.name}</strong>
-                <span>{entity.type}</span>
+                <span>{entity.type} · {entity.id}</span>
               </button>
             ))}
           </div>
@@ -204,6 +212,7 @@ function EventDetail({ event, onOpenImpact, onOpenCompany }: { event: SupplyChai
           : <span className="inspector-unavailable">Source URL not available</span>}
       </section>
 
+      <EventGraphContext eventId={event.eventId}/>
       <div className="event-detail-actions">
         <Button variant="primary" onClick={onOpenImpact}>Open Impact</Button>
         {company && <Button variant="secondary" onClick={() => onOpenCompany(company.id)}>Open Company</Button>}

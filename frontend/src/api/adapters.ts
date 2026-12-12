@@ -1,3 +1,4 @@
+import { safeHttpUrl } from "./safeUrl";
 import type {
   AgentQueryResponseDto,
   BlastRadiusResponseDto,
@@ -156,12 +157,12 @@ export function adaptEvent(dto: EventDetailDto): SupplyChainEvent {
     ...(dto.confidence === null || dto.confidence === undefined ? {} : { confidence: dto.confidence }),
     ...(dto.description ? { description: dto.description } : {}),
     source: dto.source,
-    ...(dto.source_url ? { sourceUrl: dto.source_url } : {}),
+    ...(safeHttpUrl(dto.source_url) ? { sourceUrl: safeHttpUrl(dto.source_url) } : {}),
     affectedEntities: affectedEntitiesFromPayload(dto.payload ?? {}),
     evidence: {
       availability: dto.evidence_status,
       source: dto.source,
-      ...(dto.source_url ? { sourceUrl: dto.source_url } : {}),
+      ...(safeHttpUrl(dto.source_url) ? { sourceUrl: safeHttpUrl(dto.source_url) } : {}),
       ...(dto.confidence === null || dto.confidence === undefined ? {} : { confidence: dto.confidence }),
       eventId: dto.event_id,
     },
