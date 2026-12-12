@@ -130,3 +130,7 @@ Owner local acceptance at exact 52462573cb116ff68a5b3b619f6de8acc74fb527 passed 
 ## Phase 4E in progress
 
 Owner authorized 4E. Phase 4D closure run 48902409936 success. See PHASE_4E_GEOGRAPHY_REPORT.md. Additive bounded read-only /api/v1/geography exposes canonical site associations and source-backed city coordinates, not precise facility or HQ coordinates. Offline Natural Earth map and tables, filters, exact Facility Inspector, explicit OCCURS_AT vs AFFECTS distinction. Conditional geo-risk aggregation remains unavailable pending owner confirmation of proposed non-implementation. At cfecb4d CI 48963011476 all three jobs pass: 437 backend, 73 frontend, 33 integrity, 3 Structure + 6 isolated API/browser cases. Generic independent DB audit added to hosted/local suite at f17b8f3. Actual research-data and screenshot review pending. No new dependencies, no main or research DB modifications, no 4F.
+
+### Phase 4E post-fix hosted gate
+
+At d6b0dfd, workflow 48963730497 all three jobs success: 437 backend, 73 frontend, 33 integrity, 3 Structure + 7 isolated API/browser cases including the exact generic direct Neo4j audit/local acceptance script on synthetic hosted data. Navigation race fixed by clearing exact geographic Facility Inspector on explicit ordinary Company/Network links; destination/Back checks pass. Actual local graph and visual review pending, conditional 4E-03 geographic risk metric unavailable and owner confirmation pending. No 4F/main changes.

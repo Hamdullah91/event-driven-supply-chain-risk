@@ -62,3 +62,5 @@ Exact 5246257 local Edge 158.0.4370.61, actual research graph, one 51-company ra
 ## Phase 4E hosted initial build
 
 cfecb4d CI 48963011476: initial JS574.98/160.72 kB gzip, CSS121.41/17.13; lazy GeographyPanel13.57/3.67 plus CSS2.77/.84, GeoMap74.61/31.53; Cytoscape435.52/138.03, ChartSurfaces445.56/125.79. Offline static basemap, zero external runtime requests in isolated browser case; no per-facility API fan-out. Initial 1–2 dev mount requests observed/allowed, no additional geography requests during tested cached filter/viewport/Inspector/navigation operations. Current small graph; local latency and screenshots pending, no final 4I/4J performance/accessibility claim. Existing 19 advisories/2 high production and WS proxy warnings remain.
+
+Post-fix d6b0dfd: initial JS575.24/160.80kB gzip, lazy GeoMap74.61/31.53, GeographyPanel13.57/3.67, panel CSS2.77/.84; generic isolated read 16.67ms for 7/6/5 Company/Facility/Location fixture, one observation, two browser geography requests and zero external requests. Generic test 4.9s. Not local or final performance acceptance.
