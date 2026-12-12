@@ -166,7 +166,8 @@ def test_event_lookup_uses_property_map_without_optional_property_warnings():
 
     assert inspector._fetch_events({"company:tsmc"}) == []
 
-    cypher, _, kwargs = driver.session_obj.calls[0]
+    query, _, kwargs = driver.session_obj.calls[0]
+    cypher = str(query)
     assert "properties(entity) AS linked_entity_properties" in cypher
     assert "entity.facility_name" not in cypher
     assert "entity.product_name" not in cypher

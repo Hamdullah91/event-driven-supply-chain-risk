@@ -33,10 +33,10 @@ async def query_agent(
     # Event refs are valid evidence identifiers, but the deterministic explainer
     # does not currently carry all Event source fields into the public response.
     # Mark them PARTIAL instead of fabricating source/timestamp/confidence data.
+    actual = {item["event_id"]:item for item in explanation.event_provenance}
     payload["provenance"] = [
-        EvidenceProvenance(
-            event_id=event_ref,
-            availability=EvidenceAvailability.PARTIAL,
+        EvidenceProvenance(**actual[event_ref]) if event_ref in actual else EvidenceProvenance(
+            event_id=event_ref, availability=EvidenceAvailability.PARTIAL,
         )
         for event_ref in explanation.event_refs
     ]

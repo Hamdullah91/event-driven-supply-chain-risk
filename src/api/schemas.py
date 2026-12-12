@@ -4,6 +4,7 @@ from typing import Any
 from pydantic import BaseModel, Field
 
 from src.provenance import EvidenceAvailability
+from src.graph.evidence_contract import CanonicalEntity, CanonicalPath, EventAssociation
 
 
 class EventType(str, Enum):
@@ -42,6 +43,7 @@ class EventDetail(BaseModel):
     description: str | None = None
     source_url: str | None = None
     evidence_status: EvidenceAvailability = EvidenceAvailability.UNAVAILABLE
+    graph_associations: list[EventAssociation] | None = None
 
 
 class EventListResponse(BaseModel):
@@ -221,6 +223,8 @@ class CompanyExposureResponse(BaseModel):
 
 class EvidenceProvenance(BaseModel):
     source: str | None = None
+    source_url: str | None = None
+    description: str | None = None
     timestamp: str | None = None
     confidence: float | None = None
     event_id: str | None = None
@@ -241,6 +245,8 @@ class AgentQueryResponse(BaseModel):
     path_ids: list[str] = Field(default_factory=list)
     warnings: list[str] = Field(default_factory=list)
     provenance: list[EvidenceProvenance] = Field(default_factory=list)
+    entity_refs: list[CanonicalEntity] = Field(default_factory=list)
+    canonical_paths: list[CanonicalPath] = Field(default_factory=list)
 
 
 class ServiceHealth(BaseModel):
