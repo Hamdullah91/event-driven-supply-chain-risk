@@ -52,13 +52,13 @@ Date: 2026-12-12 PKT. Scope: 4A baseline and 4B Structure milestone closed; fina
 | 4C-04 | Trace/multiple Events | COMPLETE — hosted and actual local milestone acceptance |
 | 4C-05 | Controlled replay | COMPLETE — hosted and actual local milestone acceptance |
 | 4C-06 | Impact acceptance | COMPLETE — hosted isolated H0–H3 and local live test passed; all eight screenshots reviewed |
-| 4D-01 | Shared charts | IMPLEMENTED — hosted verified, local acceptance pending |
-| 4D-02 | Risk history | IMPLEMENTED — hosted verified, local acceptance pending |
-| 4D-03 | Hop exposure | IMPLEMENTED — hosted verified, local acceptance pending |
-| 4D-04 | Event contributions | IMPLEMENTED — hosted verified, local acceptance pending |
-| 4D-05 | Global ranking | IMPLEMENTED — hosted verified, local acceptance pending |
-| 4D-06 | Industry matrix | IMPLEMENTED — hosted verified, local acceptance pending |
-| 4D-07 | Chart acceptance | PARTIAL — hosted actual Neo4j API/browser passed; local research graph and visual review pending |
+| 4D-01 | Shared charts | COMPLETE — hosted and actual local milestone acceptance |
+| 4D-02 | Risk history | COMPLETE — hosted and actual local milestone acceptance |
+| 4D-03 | Hop exposure | COMPLETE — hosted and actual local milestone acceptance |
+| 4D-04 | Event contributions | COMPLETE — hosted and actual local milestone acceptance |
+| 4D-05 | Global ranking | COMPLETE — hosted and actual local milestone acceptance |
+| 4D-06 | Industry matrix | COMPLETE — hosted and actual local milestone acceptance |
+| 4D-07 | Chart acceptance | COMPLETE — hosted actual API/browser and local acceptance; seven screenshots reviewed |
 | 4E-01 | Geographic data gate | PARTIAL BASELINE ONLY |
 | 4E-02 | Map/table | NOT STARTED |
 | 4E-03 | Geographic aggregate | CONTRACT GAP |
@@ -119,6 +119,10 @@ At d056517, both Blast Radius queries simplified to return exact hydrated Neo4j 
 
 At d056517 actual local Edge/Neo4j 5.26.30 acceptance passed. Independently reviewed successful archive, all eight PNGs and both JSON records. At documentation head 79fdadd run 48895023266 completed successfully, all three jobs. Six 4C requirements addressed; 416 reproducible backend tests, 64 frontend, 33 integrity, five hosted browser tests (three Structure synthetic and two actual isolated Neo4j/Impact), plus local actual graph test. Final cross-milestone pipeline/publisher scenario in 4G remains required by section 8.6/12, and final P4-T/C checks remain open. Small labels, preserved viewport clipping of outer rings, sticky shell capture overlap, WS warnings, security and research data caveats recorded. No claim of natural-news validation. No 4D started; owner authorization required. No merge/freeze.
 
-## Phase 4D in progress
+## Phase 4D implementation and closure
 
-Owner authorized 4D. Phase 4C closure run 48896170855 all jobs successful. See PHASE_4D_ANALYTICS_REPORT.md. Implemented Recharts, bounded reconstructed history correction, unique hop chart/drilldown, non-additive individual contributions, authoritative bounded population ranking/matrix (targeted 4H). At 9f7af30 run 48897892550 all jobs successful; 421 reproducible backend, 69 frontend, 33 integrity, 3 Structure browser + 2 isolated Impact browser + 1 actual analytics API + 1 actual analytics browser case. Local read-only test prepared at e73899d. Live research dataset and screenshots pending. Final 4I/J/security and 4G pipeline gates remain open. No 4E or main changes.
+Owner authorized 4D. Phase 4C closure run 48896170855 all jobs successful. See PHASE_4D_ANALYTICS_REPORT.md. Implemented Recharts, bounded reconstructed history correction, unique hop chart/drilldown, non-additive individual contributions, authoritative bounded population ranking/matrix (targeted 4H). At 9f7af30 run 48897892550 all jobs successful; 421 reproducible backend, 69 frontend, 33 integrity, 3 Structure browser + 2 isolated Impact browser + 1 actual analytics API + 1 actual analytics browser case. Local read-only test prepared at e73899d. Live research dataset and screenshot review subsequently passed. Final 4I/J/security and 4G pipeline gates remain open. No 4E or main changes.
+
+### Phase 4D gate — COMPLETE (milestone level)
+
+Owner local acceptance at exact 52462573cb116ff68a5b3b619f6de8acc74fb527 passed after namespacing sibling React keys; hosted repeated hop scope regression also passed. Exact-head workflow 48900327479 all three jobs successful: 421 backend, 69 frontend, 33 integrity, 3 hosted Structure + 2 isolated Impact + 2 analytics API/browser cases. Local 1 passed (15.1s; 34.4s total), seven PNGs and both JSON records independently reviewed, no page errors, clean tracking tree, six Event metadata tuples unchanged. Complete 51-company ranking and matrix at H1–3, four company sample parity per scope, 49 zero-Event companies; test-origin scores .750 NVIDIA/TSMC. See PHASE_4D_ANALYTICS_REPORT.md for precise scope, timing, screenshot findings, remaining data/WS/security/performance limitations. 7/7 milestone requirements addressed. Final P4-T/C gates remain open. No 4E started, main merge or tag. Closure documentation-only CI to verify before 4E.
