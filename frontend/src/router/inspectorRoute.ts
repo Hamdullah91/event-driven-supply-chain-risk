@@ -5,6 +5,7 @@ export type InspectorRouteContext = {
   companyId?: string;
   eventId?: string;
   riskCompanyId?: string;
+  riskLens?: string;
   networkMode?: "structure" | "impact";
   networkFocusId?: string;
   networkFocusType?: string;
@@ -43,6 +44,7 @@ export function inspectorRouteContextFromLocation(
   if (parts[0] === "risk-analysis") {
     return {
       section: "risk",
+      riskLens: params.get("lens") ?? "network",
       ...(params.get("companyId") ? { riskCompanyId: params.get("companyId")! } : {}),
     };
   }
@@ -74,6 +76,8 @@ export function isInspectorCompatibleWithRoute(
     return route.networkFocusType === "Event" && inspector.kind === "exposure" && inspector.context?.eventId === route.networkFocusId;
   }
 
+  if (inspector.context?.geography) return route.section === "risk" && route.riskLens === "geography";
+
   if (route.section === "risk") {
     if (!route.riskCompanyId) return false;
     if (inspector.entityType === "Company" && inspector.id === route.riskCompanyId) return true;
@@ -89,6 +93,7 @@ export function isInspectorCompatibleWithTransition(
   previous: InspectorRouteContext,
   next: InspectorRouteContext,
 ): boolean {
+  if (inspector.context?.geography) return next.section === "risk" && next.riskLens === "geography";
   if (previous.section === next.section) {
     if (next.section === "network") {
       const sameFocus = previous.networkFocusId === next.networkFocusId

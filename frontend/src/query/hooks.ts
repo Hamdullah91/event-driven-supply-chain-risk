@@ -16,6 +16,7 @@ import {
   adaptSystemHealth,
 } from "../api/adapters";
 import { queryKeys } from "./queryKeys";
+import { adaptGeography } from "../geography/geoModel";
 
 export function useCompanies(filters: CompanyFilters = {}) {
   return useQuery({
@@ -88,4 +89,8 @@ export function useAgentQuery() {
 
 export function useRiskRanking(filters: RankingFilters, enabled = true) {
   return useQuery({queryKey:queryKeys.riskRanking(filters),queryFn:({signal})=>api.getRiskRanking(filters,signal).then(adaptRiskRanking),enabled,staleTime:60_000,retry:false});
+}
+
+export function useGeography(enabled=true) {
+  return useQuery({queryKey:queryKeys.geography(),queryFn:({signal})=>api.getGeography(signal).then(adaptGeography),enabled,staleTime:60_000,retry:false});
 }

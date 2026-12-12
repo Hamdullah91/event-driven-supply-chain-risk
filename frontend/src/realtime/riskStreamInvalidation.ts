@@ -20,6 +20,7 @@ function riskUpdateQueryPrefixes(update: RiskUpdateIdentity): readonly (readonly
       ["event", update.eventId],
       ["event-blast-radius", update.eventId],
       ["events"],
+      ["geography"],
     );
   }
 

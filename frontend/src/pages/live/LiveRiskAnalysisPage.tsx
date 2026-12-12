@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { Activity, BarChart3, Clock3, Map, Search, ShieldAlert } from "lucide-react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 
@@ -14,6 +14,7 @@ import "../RiskAnalysisPage.css";
 import "./LiveRiskAnalysisPage.css";
 
 type Lens = "NETWORK" | "GEOGRAPHY" | "HEATMAP";
+const GeographyPanel=lazy(()=>import("../../geography/GeographyPanel"));
 
 export function LiveRiskAnalysisPage() {
   const navigate = useNavigate();
@@ -22,7 +23,8 @@ export function LiveRiskAnalysisPage() {
   const maxHops = hop(params.get("maxHops"));
   const [query, setQuery] = useState("");
   const [debouncedQuery, setDebouncedQuery] = useState("");
-  const [lens, setLens] = useState<Lens>("NETWORK");
+  const lens:Lens = params.get("lens")==="geography"?"GEOGRAPHY":params.get("lens")==="heatmap"?"HEATMAP":"NETWORK";
+  const setLens=(value:Lens)=>{const next=new URLSearchParams(params);if(value==="NETWORK")next.delete("lens");else next.set("lens",value.toLowerCase());setParams(next);};
   const search = useEntitySearch(debouncedQuery, 20);
   const company = useCompany(companyId);
   const risk = useCompanyRisk(companyId, maxHops);
@@ -59,6 +61,9 @@ export function LiveRiskAnalysisPage() {
       <div className="risk-scope-item"><span>Research-graph ranking</span><strong>Backend aggregate</strong></div>
     </section>
 
+    <section className="live-risk-lens-bar" aria-label="Analytical lens"><span className="metadata-text">ANALYTICAL LENS</span>{(["NETWORK", "GEOGRAPHY", "HEATMAP"] as Lens[]).map((item) => <button type="button" key={item} aria-pressed={lens===item} className={lens === item ? "is-active" : ""} onClick={() => setLens(item)}>{item === "NETWORK" ? <BarChart3 size={14} /> : item === "GEOGRAPHY" ? <Map size={14} /> : <Activity size={14} />}{item}</button>)}</section>
+    {lens==="GEOGRAPHY" && <Suspense fallback={<RiskState text="Loading geographic lens…"/>}><GeographyPanel companyId={companyId}/></Suspense>}
+
     {!companyId ? <RiskState text="Choose a Company to inspect current risk, contributing Events, hop exposure, and reconstructed history. The research-graph ranking remains available below." /> : company.isError ? <RiskState text={`Requested Company unavailable: ${errorText(company.error)} No unrelated Company is substituted.`} error /> : <>
       <section className="risk-summary-grid">
         <Panel eyebrow="Current company risk" title={company.data?.name ?? companyId}>{risk.isPending ? <RiskState text="Loading current risk…" compact /> : risk.isError ? <RiskState text={`Risk unavailable: ${errorText(risk.error)}`} error compact /> : risk.data ? <div className="live-risk-primary"><strong>{risk.data.currentRisk.toFixed(3)}</strong><RiskBadge level={risk.data.riskLevel} /><span>{risk.data.contributingEventCount} contributing events · max {risk.data.maxHops} hops</span><div className="phase2-inline-actions"><Button variant="secondary" onClick={() => navigate(`/companies/${encodeURIComponent(companyId)}`)}>Open Profile</Button><Button variant="primary" onClick={() => navigate(`/network?mode=impact&focusType=Company&focusId=${encodeURIComponent(companyId)}&maxHops=${maxHops}`)}>Open Impact</Button></div></div> : null}</Panel>
@@ -69,10 +74,10 @@ export function LiveRiskAnalysisPage() {
       <HistoryPanel query={history} companyId={companyId} maxHops={maxHops}/>
       <HopExposurePanel key={"hop-exposure:"+companyId+":"+maxHops} companyId={companyId} maxHops={maxHops} exposures={exposure.data??[]}/>
       <ContributionsPanel key={"contributions:"+companyId+":"+maxHops} query={exposure} companyId={companyId} maxHops={maxHops}/>
-      <section className="live-risk-lens-bar" aria-label="Analytical lens"><span className="metadata-text">ANALYTICAL LENS</span>{(["NETWORK", "GEOGRAPHY", "HEATMAP"] as Lens[]).map((item) => <button type="button" key={item} className={lens === item ? "is-active" : ""} onClick={() => setLens(item)}>{item === "NETWORK" ? <BarChart3 size={14} /> : item === "GEOGRAPHY" ? <Map size={14} /> : <Activity size={14} />}{item}</button>)}</section>
-      {lens === "NETWORK" ? <Panel variant="workspace" eyebrow="Company scope" title="Network Lens"><div className="phase2-network-empty"><div><strong>Open Impact for propagation analysis</strong><span>The dedicated Network workspace owns the live Structure/Impact visualization so Risk Analysis does not create a second graph system.</span></div><Button variant="primary" onClick={() => navigate(`/network?mode=impact&focusType=Company&focusId=${encodeURIComponent(companyId)}&maxHops=${maxHops}`)}>Open Impact</Button></div></Panel> : <Panel variant="workspace" eyebrow={lens} title={`${lens[0]}${lens.slice(1).toLowerCase()} lens unavailable`}><RiskState text={lens === "GEOGRAPHY" ? "Verified coordinate coverage is not guaranteed by the current public contracts. No map coordinates are invented." : "The industry count matrix below provides the supported complete research-graph grouping; geographic heatmaps remain unavailable."} /></Panel>}
+{lens === "NETWORK" && <Panel variant="workspace" eyebrow="Company scope" title="Network Lens"><div className="phase2-network-empty"><div><strong>Open Impact for propagation analysis</strong><span>The dedicated Network workspace owns the live Structure/Impact visualization so Risk Analysis does not create a second graph system.</span></div><Button variant="primary" onClick={() => navigate(`/network?mode=impact&focusType=Company&focusId=${encodeURIComponent(companyId)}&maxHops=${maxHops}`)}>Open Impact</Button></div></Panel>}
 
     </>}
+    {lens==="HEATMAP"&&<p className="analytics-caption">Industry counts below are supported; geographic risk heatmap is unavailable without an approved metric.</p>}
     <RankingPanel key={maxHops} maxHops={maxHops}/>
   </div>;
 }

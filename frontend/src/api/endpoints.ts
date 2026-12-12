@@ -1,4 +1,5 @@
 import { apiRequest } from "./httpClient";
+import type { GeoSnapshot } from "../geography/geoModel";
 import type {
   AgentQueryResponseDto,
   BlastRadiusResponseDto,
@@ -30,6 +31,7 @@ export type CompanyFilters = { limit?: number; offset?: number; search?: string;
 export type RankingFilters = { maxHops: 1 | 2 | 3; limit: number; offset: number; industryId?: string; unassigned?: boolean; riskLevel?: string };
 
 export const api = {
+  getGeography(signal?: AbortSignal) { return apiRequest<GeoSnapshot>('/api/v1/geography', {signal, timeoutMs:20000}); },
   getRiskRanking(filters: RankingFilters, signal?: AbortSignal) {
     return apiRequest<RiskRankingDto>(`/api/v1/risk/ranking${queryString({max_hops:filters.maxHops,limit:filters.limit,offset:filters.offset,industry_id:filters.industryId,unassigned:filters.unassigned ? 'true' : undefined,risk_level:filters.riskLevel})}`, {signal,timeoutMs:25000});
   },

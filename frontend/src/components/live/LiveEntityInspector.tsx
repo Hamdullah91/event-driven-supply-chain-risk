@@ -9,6 +9,7 @@ import type { LiveInspectorAction } from "./LiveAppShell";
 
 import "../layout/EntityInspector.css";
 import { ImpactInspectorTrace } from "./ImpactInspectorTrace";
+import { FacilityGeographyDetails } from "../../geography/FacilityGeographyDetails";
 
 type Props = {
   reference: InspectorRef;
@@ -85,7 +86,9 @@ export function LiveEntityInspector({ reference, onClose, onAction }: Props) {
 
         {event.data && <section className="inspector-section"><div className="inspector-section-heading"><span className="inspector-section-label">EVIDENCE</span><FileText size={14} aria-hidden="true" /></div><div className={`evidence-availability evidence-availability--${event.data.evidence.availability.toLowerCase()}`}>{event.data.evidence.availability}</div>{evidence?.availability !== "UNAVAILABLE" ? <><Button variant="ghost" className="inspector-evidence-toggle" onClick={() => setShowEvidence((value) => !value)} aria-expanded={showEvidence}>View Evidence</Button>{showEvidence && <div className="inspector-evidence"><div className="inspector-evidence-field"><span>Source</span><strong>{evidence?.source ?? "Not available"}</strong></div><div className="inspector-evidence-field"><span>Confidence</span><strong>{evidence?.confidence === undefined ? "Not available" : `${(evidence.confidence * 100).toFixed(0)}%`}</strong></div></div>}</> : <span className="inspector-unavailable">Evidence unavailable</span>}</section>}
 
-        {!relationship && !exposure && !company.data && !event.data && !loading && !error && <section className="inspector-section"><ShieldCheck size={16} aria-hidden="true" /><span className="inspector-unavailable">No dedicated detail endpoint exists for this entity type. Search identity is preserved without inventing metadata or actions.</span></section>}
+        {reference.entityType === "Facility" && reference.context?.geography && <FacilityGeographyDetails facilityId={reference.id}/>}
+
+        {!reference.context?.geography && !relationship && !exposure && !company.data && !event.data && !loading && !error && <section className="inspector-section"><ShieldCheck size={16} aria-hidden="true" /><span className="inspector-unavailable">No dedicated detail endpoint exists for this entity type. Search identity is preserved without inventing metadata or actions.</span></section>}
       </div>
     </aside>
   );
