@@ -187,7 +187,7 @@ async function memorySnapshot(cdp) {
   return {heapUsedBytes:heap.usedSize,documents:dom.documents,nodes:dom.nodes,listeners:dom.jsEventListeners};
 }
 
-async function runLifecycle(page,focus,depth,graph,observations,nativeSocket) {
+async function runLifecycle(page,focus,depth,graph,observations,nativeSocket,diagnostic=false,directNavigation=false) {
   const cycles=12, samples=[], graphInstances=[];
   const cdp=await page.context().newCDPSession(page);
   const html=page.locator("html");
@@ -206,7 +206,16 @@ async function runLifecycle(page,focus,depth,graph,observations,nativeSocket) {
         expect(observations.connections()).toMatchObject({opened:1,closed:0,active:1,peak:1});
       }
       // Same warmed route and same graph data every cycle; no new query keys.
-      await page.getByRole("navigation",{name:"Primary navigation"}).getByRole("button",{name:"Intelligence",exact:true}).click();
+      if(diagnostic)await page.evaluate(cycle=>{
+        window.__phase4iWeakTargets??=[];
+        for(const selector of ['.production-structure','[data-testid="structure-canvas"]','[data-structure-node]','[data-structure-edge]']){
+          const element=document.querySelector(selector);
+          if(element)window.__phase4iWeakTargets.push({cycle,selector,ref:new WeakRef(element)});
+        }
+      },cycle);
+      if(directNavigation){
+        await page.evaluate(()=>document.querySelector('nav[aria-label="Primary navigation"] button[aria-label="Intelligence"]').click());
+      }else await page.getByRole("navigation",{name:"Primary navigation"}).getByRole("button",{name:"Intelligence",exact:true}).click();
       await expect(page.getByLabel("Ask Intelligence")).toBeVisible();
       await expect(canvas(page)).toHaveCount(0);
       await expect(html).toHaveAttribute("data-renderer-active","0");
@@ -215,7 +224,15 @@ async function runLifecycle(page,focus,depth,graph,observations,nativeSocket) {
       expect(counts).toEqual({created:cycle,destroyed:cycle,active:0,resizeBindings:0});
       if([3,6,9,12].includes(cycle)){
         await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
-        samples.push({cycle,...counts,...await memorySnapshot(cdp)});
+        const first=await memorySnapshot(cdp);
+        const row={cycle,...counts,...first};
+        if(diagnostic){
+          await page.waitForTimeout(100);
+          row.settled=await memorySnapshot(cdp);
+          row.attachedElements=await page.evaluate(()=>document.querySelectorAll("*").length);
+          row.weakTargets=await page.evaluate(()=>window.__phase4iWeakTargets.filter(x=>x.ref.deref()).map(({cycle,selector})=>({cycle,selector})));
+        }
+        samples.push(row);
       }
       if(cycle<cycles)await page.evaluate(hash=>{location.hash=hash;},navUrl(focus,depth).slice(1));
     }
@@ -237,7 +254,15 @@ async function runLifecycle(page,focus,depth,graph,observations,nativeSocket) {
     const growth={heapGrowthBytes:last.heapUsedBytes-warm.heapUsedBytes,nodeGrowth:last.nodes-warm.nodes,
       listenerGrowth:last.listeners-warm.listeners,documentGrowth:last.documents-warm.documents};
     const report={cycles,graphInstances,samples,growth,guards,networkRequests,websocketEvents:observations.connections(),errors:observations.errors};
-    for(const key of Object.keys(guards))expect(growth[key],key+" after warmed route cycles").toBeLessThanOrEqual(guards[key]);
+    if(diagnostic){
+      try {
+        const {detachedNodes}=await cdp.send("DOM.getDetachedDomNodes");
+        report.detachedSummary={rootCount:detachedNodes.length,roots:detachedNodes.slice(0,12).map(({treeNode,retainedNodeIds})=>({
+          nodeName:treeNode?.nodeName,attributes:treeNode?.attributes,childNodeCount:treeNode?.childNodeCount,retainedCount:retainedNodeIds?.length
+        }))};
+      }catch(error){report.detachedSummary={error:String(error)};}
+      report.heapRetainers=await heapRetainers(cdp);
+    }
     return report;
   } finally { await cdp.detach(); }
 }
@@ -251,6 +276,7 @@ test("Phase 4I synthetic dense graph renderer lifecycle and post-GC memory",asyn
       environment:await environment(browser),...await runLifecycle(page,"bench-0",1,graph,observations,false)};
     await writeFile(testInfo.outputPath("phase4i-synthetic-lifecycle.json"),JSON.stringify(report,null,2));
     console.log("PHASE4I_SYNTHETIC_LIFECYCLE="+JSON.stringify({samples:report.samples,growth:report.growth,guards:report.guards,networkRequests:report.networkRequests.length}));
+    assertLifecycleGuards(report);
   }finally{await context.close();}
 });
 
@@ -266,6 +292,7 @@ test("Phase 4I actual native socket and renderer lifecycle on read-only graph",a
       environment:await environment(browser),...await runLifecycle(page,focus,3,graph,observations,true)};
     await writeFile(testInfo.outputPath("phase4i-actual-lifecycle.json"),JSON.stringify(report,null,2));
     console.log("PHASE4I_ACTUAL_LIFECYCLE="+JSON.stringify({samples:report.samples,growth:report.growth,guards:report.guards,networkRequests:report.networkRequests.length,websocketEvents:report.websocketEvents}));
+    assertLifecycleGuards(report);
   }finally{await context.close();}
 });
 
@@ -295,4 +322,84 @@ test("Phase 4I actual Overview readiness and deferred asset isolation",async({br
     summary:stats(samples.map(s=>s.readyMs)),samples};
   await writeFile(testInfo.outputPath("phase4i-actual-overview.json"),JSON.stringify(report,null,2));
   console.log("PHASE4I_OVERVIEW="+JSON.stringify(report.summary));
+});
+
+
+function assertLifecycleGuards(report) {
+  for(const key of Object.keys(report.guards))expect(report.growth[key],key+" after warmed route cycles").toBeLessThanOrEqual(report.guards[key]);
+}
+
+// Diagnostic only, synthetic fixture only. Do not store a raw heap snapshot:
+// output bounded object-type counts and retaining paths, not application data.
+async function heapRetainers(cdp) {
+  const chunks=[];
+  const receive=({chunk})=>chunks.push(chunk);
+  cdp.on("HeapProfiler.addHeapSnapshotChunk",receive);
+  try {
+    await cdp.send("HeapProfiler.takeHeapSnapshot",{reportProgress:false});
+    const heap=JSON.parse(chunks.join(""));
+    const {node_fields:nf,edge_fields:ef,node_types:nt,edge_types:et}=heap.snapshot.meta;
+    const ns=nf.length,es=ef.length,N=heap.nodes.length/ns,ni=Object.fromEntries(nf.map((v,i)=>[v,i])),ei=Object.fromEntries(ef.map((v,i)=>[v,i]));
+    const name=i=>heap.strings[heap.nodes[i*ns+ni.name]];
+    const nodeType=i=>nt[ni.type][heap.nodes[i*ns+ni.type]];
+    const detached=i=>(ni.detachedness!==undefined&&heap.nodes[i*ns+ni.detachedness]===2)||name(i).startsWith("Detached ");
+    const names={},candidates=[];
+    for(let i=0;i<N;i++){
+      if(!detached(i)||!/(HTML|SVG|Document|Text|Element|Node)/.test(name(i)))continue;
+      const k=name(i).slice(0,100);names[k]=(names[k]??0)+1;
+      if(candidates.length<16&&!candidates.some(x=>name(x)===name(i)))candidates.push(i);
+    }
+    if(!candidates.length)return {detachedCounts:names,paths:[]};
+    const incoming=Array.from({length:N},()=>[]);
+    let offset=0;
+    for(let from=0;from<N;from++){
+      const count=heap.nodes[from*ns+ni.edge_count];
+      for(let e=0;e<count;e++,offset+=es){
+        const type=et[ei.type][heap.edges[offset+ei.type]];
+        if(type==="weak"||type==="shortcut")continue;
+        const to=heap.edges[offset+ei.to_node]/ns;
+        const raw=heap.edges[offset+ei.name_or_index];
+        const key=type==="element"||type==="hidden"?String(raw):(heap.strings[raw]??String(raw));
+        incoming[to]?.push({from,type,key:key.slice(0,80)});
+      }
+    }
+    const describe=i=>({name:name(i).slice(0,100),type:nodeType(i),detached:detached(i)});
+    function route(target){
+      const queue=[target],seen=new Set(queue),parent=new Map();
+      for(let k=0;k<queue.length&&k<75000;k++){
+        const i=queue[k];
+        if(i===0||/^\((GC roots|Global handles|Strong roots|Stack roots|Handle scope)\)$/.test(name(i))){
+          const path=[];let current=i;
+          for(let hop=0;hop<30;hop++){
+            const edge=parent.get(current);
+            path.push({...describe(current),...(edge?{edge:edge.type+":"+edge.key}: {})});
+            if(!edge)break;current=edge.to;
+          }
+          return path;
+        }
+        for(const edge of incoming[i])if(!seen.has(edge.from)){seen.add(edge.from);queue.push(edge.from);parent.set(edge.from,{to:i,type:edge.type,key:edge.key});}
+      }
+      return [];
+    }
+    return {detachedCounts:names,paths:candidates.map(i=>({target:describe(i),immediate:incoming[i].slice(0,10).map(x=>({...describe(x.from),edge:x.type+":"+x.key})),rootPath:route(i)}))};
+  }catch(error){return {error:String(error)};}
+  finally{cdp.off("HeapProfiler.addHeapSnapshotChunk",receive);}
+}
+
+test("Phase 4I synthetic memory diagnosis: locator vs direct navigation",async({browser,baseURL},testInfo)=>{
+  test.skip(process.env.PHASE4I_MEMORY_DIAGNOSTIC!=="1","Explicit synthetic diagnostic only");
+  const graph=fixtureGraph(300),reports=[];
+  for(const direct of [false,true]){
+    const context=await browser.newContext({baseURL,viewport:{width:1440,height:900},reducedMotion:"reduce"});
+    try{
+      const page=await context.newPage(),observations=observe(page);
+      await intercept(page,graph);
+      const report={directNavigation:direct,...await runLifecycle(page,"bench-0",1,graph,observations,false,true,direct)};
+      reports.push(report);
+      console.log("PHASE4I_MEMORY_DIAG="+JSON.stringify({directNavigation:direct,samples:report.samples,growth:report.growth,guards:report.guards,detachedSummary:report.detachedSummary,heapRetainers:report.heapRetainers}));
+    }finally{await context.close();}
+  }
+  await writeFile(testInfo.outputPath("phase4i-memory-diagnosis.json"),JSON.stringify(reports,null,2));
+  // This is diagnostic evidence, not an acceptance gate. The independent
+  // normal lifecycle cases retain their original strict regression guards.
 });
