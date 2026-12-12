@@ -13,10 +13,11 @@ $remote = (git -C $root rev-parse origin/feat/frontend-phase4).Trim()
 if ($head -ne $remote) { throw "Local head must match fetched feature branch." }
 $short = $head.Substring(0,7)
 $output = Join-Path $env:TEMP ("phase4k-$short-" + [Guid]::NewGuid().ToString("N"))
-$archive = Join-Path ([Environment]::GetFolderPath("Desktop")) "phase4k-$short-evidence.zip"
+$desktop = [Environment]::GetFolderPath("Desktop")
 $busy = Get-NetTCPConnection -LocalPort 18000,15173 -State Listen -ErrorAction SilentlyContinue
 if ($busy) { $busy | Select-Object LocalPort,OwningProcess; throw "Dedicated ports are busy. Do not stop unrelated services." }
 New-Item -ItemType Directory -Path $output | Out-Null
+Write-Host "Evidence directory (retained even if archiving fails): $output"
 $settings = @{
     PHASE4_LIVE_TEST_SERVER="1"; PHASE4C_MANAGE_BACKEND="1"; PHASE4_FIXTURE_CI="0"
     PHASE4_PRODUCTION_PREVIEW="1"; PHASE4I_REAL="1"; PHASE4I_FOCUS="nvidia"
@@ -90,8 +91,8 @@ try {
     @{sha=$head;endSha=$end;branch=$branch;clean=[bool]$clean;steps=$steps} | ConvertTo-Json -Depth 8 | Set-Content (Join-Path $output "phase4k-manifest.json") -Encoding UTF8
     Pop-Location
     foreach ($key in $settings.Keys) {[Environment]::SetEnvironmentVariable($key,$saved[$key],"Process")}
-    Compress-Archive -Path (Join-Path $output "*") -DestinationPath $archive -Force
-    Write-Host "Evidence: $archive"
+    & $python (Join-Path $root "scripts\recover_phase4k_evidence.py") --folder $output --destination $desktop
+    if ($LASTEXITCODE -ne 0) { Write-Warning "Archive failed; evidence remains at $output" }
     $steps | ConvertTo-Json -Depth 5
 }
 git -C $root status

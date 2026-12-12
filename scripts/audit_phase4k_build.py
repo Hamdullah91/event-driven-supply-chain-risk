@@ -1,5 +1,6 @@
 """Audit final production assets without printing any secret values."""
 from pathlib import Path
+import hashlib
 import json
 import os
 import re
@@ -26,8 +27,18 @@ def main():
     for key,value in values.items():
         if key.startswith("VITE_") and value:
             findings.append({"kind":"sensitive_public_env_name","key":key})
-        if len(value)>=8 and any(value.encode() in content for _,content in chunks):
-            findings.append({"kind":"configured_value_in_asset","key":key})
+        if len(value)>=8:
+            needle=value.encode()
+            for path,content in chunks:
+                hits=content.count(needle)
+                if hits:
+                    # Report metadata only, never matching bytes or surrounding
+                    # source. A literal match may be coincidental, but cannot
+                    # be silently treated as safe.
+                    findings.append({"kind":"configured_value_in_asset","key":key,
+                                     "file":path.relative_to(dist).as_posix().replace(value,"[redacted]"),
+                                     "asset_sha256":hashlib.sha256(content).hexdigest(),
+                                     "matches":hits})
     for p,content in chunks:
         if re.search(rb"(?:bolt|neo4j)(?:\+s|\+ssc)?://|api\.openai\.com/v1|generativelanguage\.googleapis\.com",content,re.I):
             findings.append({"kind":"direct_backend_or_provider_address","file":p.name})
