@@ -31,6 +31,7 @@ export function RiskStreamProvider({children}:{children:ReactNode}){
       current.onopen=()=>{
         if(!active())return;
         clearStable();
+        if(attempts>0)gap(); // reconcile the full disconnected interval, not only its start
         setConnectionState("CONNECTED");
         stableTimer=window.setTimeout(()=>{if(active())attempts=0;},STABLE_CONNECTION_RESET_MS);
       };

@@ -42,7 +42,7 @@ export function LiveAppShell({ children, activeSection, onSectionChange, inspect
       if(gap!==undefined||update?.requiresReconciliation)await reconcileDeliveryGap(queryClient);
       else if(update)await refetchForRiskUpdate(queryClient,update);
       if(useUiStore.getState().newRiskNotification===update)setNotification(null);
-      if(gap!==undefined)riskStream.acknowledgeGap?.(gap);
+      if(gap!==undefined&&riskStream.connectionState==="CONNECTED")riskStream.acknowledgeGap?.(gap);
     }catch{setRefreshError(true);}
     finally{setRefreshingRisk(false);}
   };

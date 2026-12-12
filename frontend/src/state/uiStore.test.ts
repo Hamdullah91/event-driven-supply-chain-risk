@@ -52,3 +52,12 @@ it("retains distinct update scopes until refresh or dismissal", () => {
   store.setNewRiskNotification(null);
   expect(useUiStore.getState().newRiskNotification).toBeNull();
 });
+
+it("bounds pending update identities and preserves the need for reconciliation",()=>{
+  for(let i=0;i<105;i++)useUiStore.getState().setNewRiskNotification({companyId:"c"+i,eventId:"e",timestamp:String(i)});
+  expect(useUiStore.getState().newRiskNotification?.pendingUpdates).toHaveLength(100);
+  expect(useUiStore.getState().newRiskNotification?.requiresReconciliation).toBe(true);
+  useUiStore.getState().setNewRiskNotification({companyId:"c104",eventId:"e",timestamp:"106"});
+  expect(useUiStore.getState().newRiskNotification?.pendingUpdates).toHaveLength(100);
+  expect(useUiStore.getState().newRiskNotification?.requiresReconciliation).toBe(true);
+});
