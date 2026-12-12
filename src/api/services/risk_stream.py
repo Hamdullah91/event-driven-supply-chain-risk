@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import logging
 from datetime import UTC, datetime
 
@@ -60,7 +61,8 @@ class RiskStreamService:
     ) -> list[dict]:
         """Publish one targeted update per Company affected within max_hops."""
         messages: list[dict] = []
-        for company_id in self.impacted_company_ids_for_event(
+        for company_id in await asyncio.to_thread(
+            self.impacted_company_ids_for_event,
             event_id=event_id,
             max_hops=max_hops,
         ):
@@ -92,7 +94,8 @@ class RiskStreamService:
         event_type: str | None = None,
         max_hops: int = 3,
     ) -> dict:
-        risk = self.risk_service.get_company_risk(
+        risk = await asyncio.to_thread(
+            self.risk_service.get_company_risk,
             company_id,
             max_hops=max_hops,
         )
@@ -109,5 +112,6 @@ class RiskStreamService:
             "timestamp": datetime.now(UTC).isoformat(),
         }
 
+        # A returned message is a publication attempt, not a client acknowledgement.
         await self.manager.broadcast(message)
         return message

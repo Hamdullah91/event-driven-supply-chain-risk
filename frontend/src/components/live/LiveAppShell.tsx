@@ -5,7 +5,7 @@ import { Search, X, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { useEntitySearch, useDetailedHealth } from "../../query/hooks";
 import type { SearchResult } from "../../domain/types";
 import { useRiskStream } from "../../realtime/riskStreamContext";
-import { refetchForRiskUpdate } from "../../realtime/riskStreamInvalidation";
+import { reconcileDeliveryGap,refetchForRiskUpdate } from "../../realtime/riskStreamInvalidation";
 import { useUiStore, type InspectorRef } from "../../state/uiStore";
 import { PrimaryNavigation, type NavigationSection } from "../layout/PrimaryNavigation";
 import { LiveEntityInspector } from "./LiveEntityInspector";
@@ -32,12 +32,19 @@ export function LiveAppShell({ children, activeSection, onSectionChange, inspect
 
   useEffect(() => { const timer = window.setTimeout(() => setDebouncedQuery(searchQuery.trim()), 250); return () => window.clearTimeout(timer); }, [searchQuery]);
   const selectSearchResult = (result: SearchResult) => { returnFocus.current=searchInput.current;onInspect(toInspectorRef(result)); setSearchOpen(false); };
-  const refreshRiskUpdate = () => {
-    if (!notification) return;
-    const update = notification;
-    void refetchForRiskUpdate(queryClient, update).finally(() => {
-      if (useUiStore.getState().newRiskNotification === update) setNotification(null);
-    });
+  const [refreshingRisk,setRefreshingRisk]=useState(false);
+  const [refreshError,setRefreshError]=useState(false);
+  const refreshRiskUpdate=async()=>{
+    if(refreshingRisk)return;
+    const update=notification,gap=riskStream.deliveryGap;
+    setRefreshingRisk(true);setRefreshError(false);
+    try{
+      if(gap!==undefined||update?.requiresReconciliation)await reconcileDeliveryGap(queryClient);
+      else if(update)await refetchForRiskUpdate(queryClient,update);
+      if(useUiStore.getState().newRiskNotification===update)setNotification(null);
+      if(gap!==undefined)riskStream.acknowledgeGap?.(gap);
+    }catch{setRefreshError(true);}
+    finally{setRefreshingRisk(false);}
   };
 
   return <div className={"app-shell live-product-shell"+(collapsed?" live-sidebar-collapsed":"")} onFocusCapture={event=>{const target=event.target;if(target instanceof HTMLElement&&!target.closest(".entity-inspector"))returnFocus.current=target;}}>
@@ -47,7 +54,8 @@ export function LiveAppShell({ children, activeSection, onSectionChange, inspect
         <div className="global-search"><Search size={15} aria-hidden="true" /><input ref={searchInput} maxLength={200} value={searchQuery} onChange={(event) => { setSearchQuery(event.target.value); setSearchOpen(true); }} onFocus={() => setSearchOpen(true)} onKeyDown={(event) => { if (event.key === "Escape") setSearchOpen(false); }} placeholder="Search companies, facilities, materials, events..." aria-label="Global entity search" aria-expanded={searchOpen&&searchQuery.trim().length>=2} />{searchQuery && <button type="button" className="global-search-clear" aria-label="Clear global search" onClick={() => { setSearchQuery(""); setDebouncedQuery(""); }}><X size={14} /></button>}{searchOpen && searchQuery.trim().length >= 2 && <div className="global-search-results" aria-label="Global search results"><div className="global-search-fixture-label">LIVE GRAPH SEARCH</div>{search.isPending || searchQuery.trim()!==debouncedQuery ? <div className="global-search-empty" role="status">Searching…</div> : search.isError ? <div className="global-search-empty">Search unavailable. No demo results substituted.</div> : (search.data?.length ?? 0) > 0 ? [...search.data!].sort((a,b)=>a.entity.type.localeCompare(b.entity.type)).map((result) => <button type="button" key={`${result.entity.type}:${result.entity.id}`} className="global-search-result" onClick={() => selectSearchResult(result)}><span><strong>{result.entity.name}</strong><small>{result.entity.id}</small></span><em>{result.entity.type}</em></button>) : <div className="global-search-empty">No matching live entities.</div>}</div>}</div>
         <div className="topbar-status" aria-label={"WebSocket "+riskStream.connectionState} title={riskStream.lastUpdated ? `Last risk update: ${riskStream.lastUpdated}` : "Native risk-stream connection state"}><span className="status-label">WS</span><span className="status-value">{riskStream.connectionState}</span></div>
       </div></header>
-      {notification && <div className="live-risk-notification" role="status"><div><strong>New risk data available</strong><span>Company {notification.companyId}{notification.eventId ? ` · Event ${notification.eventId}` : ""}. Active analysis remains unchanged until refreshed.</span></div><div className="live-risk-notification-actions"><button type="button" onClick={refreshRiskUpdate}>Refresh</button><button type="button" onClick={() => setNotification(null)} aria-label="Dismiss risk update"><X size={14} /></button></div></div>}
+      {(notification||riskStream.deliveryGap!==undefined)&&<div className="live-risk-notification" role="status" data-testid="risk-update-notice"><div><strong>{riskStream.deliveryGap!==undefined?"Possible missed risk updates":notification?.dismissed?"Risk data remains stale":"New risk data available"}</strong><span>{riskStream.deliveryGap!==undefined?"Connection interrupted; no replay guarantee. Refresh active risk and Event queries.":notification?.dismissed?"Notification dismissed, not refreshed.":notification?.requiresReconciliation?"Many updates received; refresh active risk and Event queries.":`Company ${notification?.companyId} · ${notification?.pendingUpdates?.length??1} pending company/Event updates.`}</span>{notification&&<span>Last received: {notification.timestamp}</span>}<span>Active analysis remains unchanged until refreshed.</span>{refreshError&&<span role="alert">Refresh failed. Retry; data may remain stale.</span>}</div><div className="live-risk-notification-actions"><button type="button" disabled={refreshingRisk} onClick={()=>void refreshRiskUpdate()}>{refreshingRisk?"Refreshing…":"Refresh"}</button>{notification&&!notification.dismissed&&<button type="button" aria-label="Dismiss risk update" onClick={()=>useUiStore.setState({newRiskNotification:{...notification,dismissed:true}})}><X size={14}/></button>}</div></div>}
+      {riskStream.connectionState==="DISCONNECTED"&&riskStream.reconnect&&<button className="live-reconnect-button" type="button" onClick={riskStream.reconnect}>Reconnect risk stream</button>}
       <main className={`app-workspace${inspectorRef ? "" : " app-workspace--no-inspector"}`}><div className="workspace-content">{children}</div>{inspectorRef && <LiveEntityInspector reference={inspectorRef} onClose={closeInspector} onAction={onInspectorAction} />}</main>
     </div>
   </div>;

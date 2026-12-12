@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import logging
 from typing import Any
 
@@ -43,7 +44,7 @@ class ConnectionManager:
 
         for connection in list(self.active_connections):
             try:
-                await connection.send_json(message)
+                await asyncio.wait_for(connection.send_json(message), timeout=5.0)
             except Exception:
                 logger.exception("Failed to send WebSocket risk update.")
                 disconnected.append(connection)

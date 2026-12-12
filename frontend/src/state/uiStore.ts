@@ -21,7 +21,7 @@ export type InspectorRef = {
   };
 };
 
-export type RiskNotification = { companyId: string; eventId?: string; timestamp: string; pendingUpdates?: Array<{ companyId: string; eventId?: string }> };
+export type RiskNotification = { companyId: string; eventId?: string; timestamp: string; requiresReconciliation?: boolean; dismissed?: boolean; pendingUpdates?: Array<{ companyId: string; eventId?: string }> };
 
 type UiState = {
   inspectorRef: InspectorRef | null;
@@ -49,7 +49,7 @@ export const useUiStore = create<UiState>((set) => ({
       ?? (state.newRiskNotification ? [state.newRiskNotification] : []);
     const updates = [...pending.filter((item) => item.companyId !== value.companyId || item.eventId !== value.eventId),
       { companyId: value.companyId, ...(value.eventId ? { eventId: value.eventId } : {}) }];
-    return { newRiskNotification: { ...value, pendingUpdates: updates } };
+    return { newRiskNotification: { ...value, dismissed:false, requiresReconciliation: state.newRiskNotification?.requiresReconciliation || updates.length > 100, pendingUpdates: updates.slice(-100) } };
   }),
   clearSelection: () => set({ inspectorRef: null, highlightedPathId: null, selectedGraphObjectId: null }),
 }));

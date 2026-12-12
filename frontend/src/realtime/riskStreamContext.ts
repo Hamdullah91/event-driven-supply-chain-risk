@@ -5,6 +5,9 @@ export type RiskStreamConnectionState = "CONNECTING" | "CONNECTED" | "RECONNECTI
 export type RiskStreamContextValue = {
   connectionState: RiskStreamConnectionState;
   lastUpdated?: string;
+  deliveryGap?: number;
+  acknowledgeGap?: (revision:number)=>void;
+  reconnect?: ()=>void;
 };
 
 export const RiskStreamContext = createContext<RiskStreamContextValue>({ connectionState: "DISCONNECTED" });

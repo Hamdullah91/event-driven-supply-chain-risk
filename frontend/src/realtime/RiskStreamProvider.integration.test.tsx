@@ -1,7 +1,7 @@
 import { act, render, screen } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { RiskStreamProvider } from "./RiskStreamProvider";
+import { RiskStreamProvider,MAX_RECONNECT_ATTEMPTS } from "./RiskStreamProvider";
 import { useRiskStream } from "./riskStreamContext";
 import { STABLE_CONNECTION_RESET_MS } from "./riskStreamBackoff";
 
@@ -79,4 +79,22 @@ describe("RiskStreamProvider reconnection", () => {
     act(() => vi.advanceTimersByTime(1));
     expect(FakeWebSocket.instances).toHaveLength(4);
   });
+});
+
+it("ignores callbacks from disposed sockets and stops after a bounded retry budget",()=>{
+  const client=new QueryClient();
+  const view=render(<QueryClientProvider client={client}><RiskStreamProvider><ConnectionState/></RiskStreamProvider></QueryClientProvider>);
+  for(let i=0;i<MAX_RECONNECT_ATTEMPTS;i++){
+    act(()=>FakeWebSocket.instances.at(-1)!.closeFromServer());
+    act(()=>vi.advanceTimersByTime(30000));
+  }
+  act(()=>FakeWebSocket.instances.at(-1)!.closeFromServer());
+  expect(screen.getByText("DISCONNECTED")).toBeInTheDocument();
+  act(()=>vi.advanceTimersByTime(120000));
+  expect(FakeWebSocket.instances).toHaveLength(MAX_RECONNECT_ATTEMPTS+1);
+  const stale=FakeWebSocket.instances.at(-1)!.onclose;
+  view.unmount();
+  act(()=>stale?.(new CloseEvent("close")));
+  act(()=>vi.advanceTimersByTime(120000));
+  expect(FakeWebSocket.instances).toHaveLength(MAX_RECONNECT_ATTEMPTS+1);
 });

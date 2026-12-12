@@ -25,12 +25,14 @@ export function parseRiskStreamPayload(raw: string): ConnectionEstablishedDto | 
 
   if (
     record.type === "risk.updated"
-    && typeof record.company_id === "string"
-    && isNumber(record.risk_score)
-    && typeof record.risk_level === "string"
-    && isNumber(record.contributing_event_count)
+    && typeof record.company_id === "string" && record.company_id.trim().length > 0
+    && isNumber(record.risk_score) && record.risk_score >= 0 && record.risk_score <= 1
+    && typeof record.risk_level === "string" && ["NONE","LOW","MEDIUM","HIGH","CRITICAL"].includes(record.risk_level)
+    && isNumber(record.contributing_event_count) && Number.isInteger(record.contributing_event_count) && record.contributing_event_count >= 0
     && isHop(record.max_hops)
-    && typeof record.timestamp === "string"
+    && typeof record.timestamp === "string" && Number.isFinite(Date.parse(record.timestamp))
+    && (record.event_id == null || (typeof record.event_id === "string" && record.event_id.trim().length > 0))
+    && (record.trigger_event_type == null || typeof record.trigger_event_type === "string")
   ) {
     return {
       type: "risk.updated",
