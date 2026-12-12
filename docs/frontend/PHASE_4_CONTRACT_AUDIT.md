@@ -59,3 +59,8 @@ At ae144bc directory/profile membership projection now returns one Company recor
 
 
 Phase 4F actual local acceptance: real 51-Company/6-Event product read verified; actual non-intercepted Agent HTTP200/PARTIAL named one-hop NVIDIA/Samsung adjacency checked against live bounded Structure, without exact edge direction/raw IDs or linked Event/provenance proof. Do not claim full grounded source or canonical highlight support. Typed path references remain recommended contract work; current UI correctly exposes names only. Current supported 4F milestone closed, final evaluation still open.
+
+
+## Phase 4G runtime contract and deterministic proof
+
+Existing canonical risk.updated format retained; validated score range, risk band, count, timestamp, IDs and max hops. Actual backend-authoritative direct/downstream H0–H3 scope, strongest-per-Event paths and per-company aggregate, tested exact publisher/API/independent scenario agreement. Same-process single worker required; no durable replay or acknowledgement guarantee. Targeted stale invalidation with no immediate refetch; explicit active reconciliation on disconnect/overflow, failed refresh notice retained, bounded reconnect and cleanup. External test-only isolated runtime, no public injection route. Hosted 49007838263 and actual local 3ade3fe pass. Controlled article/classifier/NLP is not natural-provider inference proof. Targeted 4H deterministic scenario extension delivered; remaining Agent typed path and evidence contracts require separate authorized audit. No formula changes.

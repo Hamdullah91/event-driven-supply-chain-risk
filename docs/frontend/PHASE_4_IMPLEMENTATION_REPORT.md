@@ -69,10 +69,10 @@ Date: 2026-12-12 PKT. Scope: 4A baseline and 4B Structure milestone closed; fina
 | 4F-05 | Risk Analysis | COMPLETE — hosted and actual local functional acceptance passed |
 | 4F-06 | Intelligence | COMPLETE — hosted and actual local functional acceptance passed |
 | 4F-07 | Search/Inspector/evidence/shell | COMPLETE — hosted and actual local functional acceptance passed |
-| 4G-01 | Publication/invalidation | NOT STARTED |
-| 4G-02 | Deterministic real-pipeline scenario | NOT STARTED |
-| 4G-03 | Runtime safety | NOT STARTED |
-| 4G-04 | Real-time acceptance | NOT RUN |
+| 4G-01 | Publication/invalidation | COMPLETE — hosted/local real publication and targeted refresh |
+| 4G-02 | Deterministic real-pipeline scenario | COMPLETE — hosted/local actual poller, graph, publisher and browser |
+| 4G-03 | Runtime safety | COMPLETE — isolated fixture guards and cleanup evidence |
+| 4G-04 | Real-time acceptance | COMPLETE — milestone P0 controlled proof passed |
 | 4H-01 | Contract implementation protocol | NOT STARTED |
 | 4H-02 | Data-quality analysis | PARTIAL BASELINE ONLY |
 | 4I-01 | Graph/React performance | NOT STARTED |
@@ -88,7 +88,7 @@ Date: 2026-12-12 PKT. Scope: 4A baseline and 4B Structure milestone closed; fina
 | 4K-04 | Full-stack evaluation/research claims | NOT RUN |
 | 4K-05 | Verification/status rules | NOT RUN |
 
-P4-T01, T02, T03, T04, T05, T06, T07, T08, T09, T10, T11, T12, T13, T14, T15, T16, T17, T18, T19, T20, T21, T22, T23, T24, T25: final acceptance NOT RUN. Initial Phase 4A browser smoke/benchmark is not a substitute. C01/C02 verified; C03/C04 partially evidenced; C05–C40 remain open for final-head audit (including retesting inherited invariants). No scope deferrals approved. Sequence 4A -> 4B -> 4C -> 4D -> 4E (conditional) -> 4F -> 4G -> 4I -> 4J -> 4K, with 4H extensions only when required by dependent milestones and early tests throughout. Owner authorized 4B after 4A, 4C after 4B, 4D after 4C, 4E after 4D; 4F subsequently authorized after 4E closure; 4G not authorized.
+P4-T01, T02, T03, T04, T05, T06, T07, T08, T09, T10, T11, T12, T13, T14, T15, T16, T17, T18, T19, T20, T21, T22, T23, T24, T25: final acceptance NOT RUN. Initial Phase 4A browser smoke/benchmark is not a substitute. C01/C02 verified; C03/C04 partially evidenced; C05–C40 remain open for final-head audit (including retesting inherited invariants). No scope deferrals approved. Sequence 4A -> 4B -> 4C -> 4D -> 4E (conditional) -> 4F -> 4G -> 4I -> 4J -> 4K, with 4H extensions only when required by dependent milestones and early tests throughout. Owner authorized 4B after 4A, 4C after 4B, 4D after 4C, 4E after 4D; 4F subsequently authorized after 4E closure; 4G subsequently authorized after 4F closure; remaining 4H work not authorized.
 
 ## Exit gate evidence (completed)
 
@@ -152,3 +152,8 @@ See PHASE_4F_PRODUCT_REPORT.md. Owner authorized 4F after 4E closure f1542c2 (ru
 ### Phase 4F gate — COMPLETE (supported milestone)
 
 Exact 3c31f5e run 48973334346 and implementation ae144bc run 48972620695 both completed successfully: 439 backend / one warning, 75 frontend / 19 files, 33 integrity checks, lint/build, 3 Structure browser and 8 isolated API/browser cases. Actual owner ZIP 16 entries reviewed; .last-run passed, 13 PNGs, product and Agent JSON. Edge 159.0.4402.55, 51 Companies, 6 Events, NVIDIA primary and Airbus sparse, zero product browser errors/duplicate-key warnings. Real non-intercepted Agent HTTP200, EVIDENCE_RETURNED, PARTIAL, NVIDIA/Samsung one-hop dependency adjacency independently checked against live graph; no linked Event/provenance or risk score, raw edge direction not independently included. No local timing/clean-tree/commit SHA in ZIP. Impact screenshot caught initialization and several lower panels require scrolling; full visual and final integration audit remain 4J/4K. No final security/performance/real pipeline waiver. 4F-01–07 supported milestone complete; 6/11 (54.5%) closed by count. No 4G started. Main unchanged.
+
+
+## Phase 4G closure — COMPLETE (milestone level)
+
+Exact 3ade3fe CI 49007838263 all four jobs green: 448 backend/one warning, 80 frontend/19 files, 33 integrity, lint/build, 3 Structure +8 inherited isolated +1 controlled pipeline browser case. Actual local test 1 passed (25.2s;36.3s total), clean synchronized tree, isolated runtime cleanup reported. Owner ZIP independently reviewed five screenshots, eight JSON records and two logs. Real poll_once and EventPipeline after explicitly controlled article/classifier/NLP boundary, actual Neo4j and native WS: 3 Events, 3 news records, unchanged 7 Company/6 edge topology, 13 risk frames/2 handshakes, H0–H3 score and exact target parity, H4/unrelated/duplicate excluded, unknown zero, no auto risk/Event refetch, preserved active path/viewport, refresh failure retry/dismiss and reconnect reconciliation passed. D .147 after first Event and .230594 aggregate after second, unchanged by unknown Event. Zero page errors; proxy warnings and sparse fixture Neo4j metadata warnings remain. See PHASE_4G_REALTIME_REPORT.md for exact limits and visual findings. Mandatory controlled proof passed, natural-news classifier accuracy not established by controlled input. Final-head gates remain open. 7/11 milestones closed; no further 4H work started or main merge.
