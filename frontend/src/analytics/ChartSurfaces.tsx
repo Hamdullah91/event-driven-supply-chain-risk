@@ -7,8 +7,8 @@ const timeLabel=(value: unknown)=>{const date=new Date(Number(value));return Num
 
 export function HistoryChart({data}:{data:{time:number;score:number|null;eventId:string}[]}) {
   const first=data[0]?.time,last=data.at(-1)?.time;
-  const intraday=Number.isFinite(first)&&Number.isFinite(last)&&last-first<86400000;
-  const axisLabel=(value:unknown)=>intraday?new Date(Number(value)).toISOString().slice(11,16)+" UTC":timeLabel(value);
+  const intraday=typeof first==="number"&&typeof last==="number"&&Number.isFinite(first)&&Number.isFinite(last)&&last-first<86400000;
+  const axisLabel=(value:unknown)=>intraday&&Number.isFinite(Number(value))?new Date(Number(value)).toISOString().slice(11,16)+" UTC":timeLabel(value);
   return <div className="analytics-chart" data-testid="history-chart" aria-label="Event-derived reconstructed risk step chart">
     <ResponsiveContainer width="100%" height={260} minWidth={0}>
       <LineChart data={data} accessibilityLayer margin={{top:12,right:20,left:0,bottom:8}}>

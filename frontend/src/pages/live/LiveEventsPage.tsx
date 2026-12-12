@@ -119,6 +119,7 @@ export function LiveEventsPage() {
                     <button
                       type="button"
                       key={event.eventId}
+                      data-event-id={event.eventId}
                       className={"event-row" + (event.eventId === eventId ? " is-selected" : "")}
                       aria-pressed={event.eventId===eventId}
                       onClick={() => selectEvent(event)}
