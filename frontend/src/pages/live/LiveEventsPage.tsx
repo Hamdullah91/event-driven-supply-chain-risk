@@ -3,6 +3,7 @@ import { ExternalLink, RadioTower, Search, ShieldAlert } from "lucide-react";
 import { useNavigate, useParams } from "react-router-dom";
 
 import { ApiError } from "../../api/error";
+import { safeHttpUrl } from "../../api/safeUrl";
 import { Button } from "../../components/ui/Button";
 import { Panel } from "../../components/ui/Panel";
 import type { EventSeverity, SupplyChainEvent } from "../../domain/types";
@@ -204,8 +205,8 @@ function EventDetail({ event, onOpenImpact, onOpenCompany }: { event: SupplyChai
         <span className="metadata-text">EVIDENCE</span>
         <div className={"evidence-availability evidence-availability--" + event.evidence.availability.toLowerCase()}>{event.evidence.availability}</div>
         <p>Source: {event.evidence.source ?? "Not available"}</p>
-        {event.sourceUrl
-          ? <a href={event.sourceUrl} target="_blank" rel="noreferrer" className="phase2-external-link">Open Source <ExternalLink size={13} aria-hidden="true" /></a>
+        {safeHttpUrl(event.sourceUrl)
+          ? <a href={safeHttpUrl(event.sourceUrl)} target="_blank" rel="noreferrer" className="phase2-external-link">Open Source <ExternalLink size={13} aria-hidden="true" /></a>
           : <span className="inspector-unavailable">Source URL not available</span>}
       </section>
 
