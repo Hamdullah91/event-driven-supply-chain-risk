@@ -148,6 +148,30 @@ jobs:
               c.close()
           PY
           python -m pytest -q tests/test_neo4j.py tests/test_risk_api_neo4j_integration.py tests/test_risk_neo4j_integration.py
+      - name: Verify parameterized password rotation on disposable local account only
+        run: |
+          python - <<'PY'
+          import os, secrets
+          from neo4j.exceptions import AuthError
+          from scripts.finalize_phase4k_security import change_password, verify
+          assert os.environ["PHASE4C_ISOLATED"] == "1"
+          uri, user, old = (os.environ[k] for k in ("NEO4J_URI","NEO4J_USERNAME","NEO4J_PASSWORD"))
+          assert uri == "bolt://127.0.0.1:7687"
+          new = secrets.token_urlsafe(32)
+          change_password(uri, user, old, new)
+          try:
+              verify(uri, user, new)
+              try:
+                  verify(uri, user, old)
+              except AuthError:
+                  pass
+              else:
+                  raise AssertionError("Old disposable credential still authenticates")
+              print("PHASE4K_ISOLATED_ROTATION=PASS")
+          finally:
+              change_password(uri, user, new, old)
+              verify(uri, user, old)
+          PY
       - name: Seed isolated synthetic scenario
         run: python -m scripts.seed_phase4c_isolated
       - name: Start actual FastAPI (no poller)

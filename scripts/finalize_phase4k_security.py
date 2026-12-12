@@ -6,7 +6,8 @@ Only the local Neo4j user's authentication changes; no graph data writes.
 from __future__ import annotations
 
 import argparse
-from getpass import getpass
+from getpass import getpass, GetPassWarning
+import warnings
 import hashlib
 import json
 import os
@@ -161,8 +162,11 @@ def main():
         print("Canary matches:", report["canary_matches"])
         print("Original and independent build identical:", report["original_and_probe_asset_digests_equal"])
         print("The old credential will be invalidated. Save your NEW password privately.")
-        new = getpass("New random Neo4j password (24+ URL-safe characters, hidden): ")
-        if new != getpass("Confirm new password (hidden): ") or new == old:
+        with warnings.catch_warnings():
+            warnings.simplefilter("error", GetPassWarning)
+            new = getpass("New random Neo4j password (24+ URL-safe characters, hidden): ")
+            confirmation = getpass("Confirm new password (hidden): ")
+        if new != confirmation or new == old:
             raise ValueError("Passwords did not match or new credential equals old credential.")
         updated = changed_dotenv(raw, new)
         if match_counts(probe, new):
