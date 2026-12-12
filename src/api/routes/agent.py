@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException, status
+from neo4j.exceptions import Neo4jError, ServiceUnavailable, SessionExpired
 
 from src.agent.llm import LLMProviderError
 from src.api.dependencies import get_agent_service
@@ -23,6 +24,8 @@ async def query_agent(
             status_code=status.HTTP_502_BAD_GATEWAY,
             detail=str(exc),
         ) from exc
+    except (Neo4jError,ServiceUnavailable,SessionExpired) as exc:
+        raise HTTPException(503,"Graph evidence unavailable") from exc
     except ValueError as exc:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
@@ -30,9 +33,7 @@ async def query_agent(
         ) from exc
 
     payload = explanation.model_dump()
-    # Event refs are valid evidence identifiers, but the deterministic explainer
-    # does not currently carry all Event source fields into the public response.
-    # Mark them PARTIAL instead of fabricating source/timestamp/confidence data.
+    # Preserve actual inspected provenance; legacy name-only response keeps PARTIAL fallback.
     actual = {item["event_id"]:item for item in explanation.event_provenance}
     payload["provenance"] = [
         EvidenceProvenance(**actual[event_ref]) if event_ref in actual else EvidenceProvenance(

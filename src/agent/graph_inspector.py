@@ -80,6 +80,8 @@ class GraphInspector:
                     hop_count = len(path.relationships)
                     if hop_count > 3:
                         continue
+                    if len(serialized)>=100:
+                        raise ValueError("Explicit graph paths exceed bounded scope")
                     serialized.append(self._serialize_path(path, len(serialized) + 1))
         return serialized
 
@@ -125,7 +127,7 @@ class GraphInspector:
         WHERE elementId(entity) IN $node_refs
         MATCH (event:Event)-[link:AFFECTS|OCCURS_AT]->(entity)
         RETURN DISTINCT event,
-               type(link) AS linkage_type,
+               type(link) AS linkage_type, elementId(link) AS link_ref,
                elementId(entity) AS linked_entity_ref,
                properties(entity) AS linked_entity_properties
         ORDER BY event.event_id, linked_entity_ref, linkage_type
@@ -146,7 +148,7 @@ class GraphInspector:
                 entity_props = dict(record["linked_entity_properties"] or {})
                 events.append(
                     EventEvidence(
-                        ref=event.element_id,
+                        ref=event.element_id+"|"+record["link_ref"],
                         event_id=self._optional_str(props.get("event_id")),
                         event_type=self._optional_str(props.get("event_type")),
                         timestamp=self._optional_str(props.get("timestamp")),

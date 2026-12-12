@@ -154,7 +154,7 @@ export function LiveEventsPage() {
 }
 
 function EventDetail({ event, onOpenImpact, onOpenCompany }: { event: SupplyChainEvent; onOpenImpact: () => void; onOpenCompany: (companyId: string) => void }) {
-  const company = event.affectedEntities.find((entity) => entity.type === "Company");
+  const company = event.graphAssociations?.find(a=>a.linkage==="AFFECTS"&&a.entity.type==="Company")?.entity;
   const severityClass = "event-severity-badge event-severity-badge--" + event.severity.toLowerCase();
 
   return (
@@ -185,22 +185,18 @@ function EventDetail({ event, onOpenImpact, onOpenCompany }: { event: SupplyChai
       </section>
 
       <section className="event-detail-section">
-        <span className="metadata-text">PAYLOAD AFFECTED ENTITIES</span>
+        <span className="metadata-text">PAYLOAD ENTITY MENTIONS (not verified graph links)</span>
         {event.affectedEntities.length ? (
           <div className="event-entity-list">
             {event.affectedEntities.map((entity) => (
-              <button
-                type="button"
-                key={entity.type + ":" + entity.id}
-                onClick={() => useUiStore.getState().setInspectorRef({kind:entity.type==="Event"?"event":"entity",id:entity.id,entityType:entity.type,name:entity.name,context:{eventId:event.eventId}})}
-              >
+              <div key={entity.type + ":" + entity.id}>
                 <strong>{entity.name}</strong>
                 <span>{entity.type} · {entity.id}</span>
-              </button>
+              </div>
             ))}
           </div>
         ) : (
-          <p>The current Event contract did not return a typed affected-entity collection. No entity type is inferred from a bare ID.</p>
+          <p>No typed payload mentions returned. Graph associations are listed separately.</p>
         )}
       </section>
 

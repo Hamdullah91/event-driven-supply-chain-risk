@@ -1,6 +1,7 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
+from neo4j.exceptions import Neo4jError, ServiceUnavailable, SessionExpired
 
 from src.api.dependencies import get_event_service, get_risk_service
 from src.api.schemas import (
@@ -51,7 +52,7 @@ def get_event(
     """Return one persisted event by its stable event ID."""
     try:
         event = service.get_event(event_id)
-    except ValueError as exc:
+    except (ValueError,Neo4jError,ServiceUnavailable,SessionExpired) as exc:
         raise HTTPException(503, "Event association scope or identity unavailable") from exc
     if event is None:
         raise HTTPException(
