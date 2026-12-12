@@ -1,10 +1,10 @@
 import {matchPath,parsePathRequest} from "../../graph/agentPath";
-import { useEffect, useMemo } from "react";
+import { memo, useEffect, useMemo, type MouseEvent } from "react";
 import { GitBranch, ShieldAlert } from "lucide-react";
 import { GraphCanvas } from "../../graph/GraphCanvas";
 import { filterStructure, projectStructure, selectionFromInspector, type GraphSelection } from "../../graph/structureProjection";
 import { entityStyles } from "../../graph/rendererStyles";
-import type { EntityType } from "../../domain/types";
+import type { EntityType, GraphNode, GraphEdge } from "../../domain/types";
 import type { NetworkUrlState } from "../../router/networkState";
 import { useCompanyNetwork } from "../../query/hooks";
 import { useUiStore, type InspectorRef } from "../../state/uiStore";
@@ -34,6 +34,31 @@ function State({ title, detail, error = false }: { title: string; detail: string
   </div>;
 }
 
+
+const StructureNodeRow = memo(function StructureNodeRow({ node, selected, stale, focus }: {
+  node: GraphNode; selected: boolean; stale: boolean; focus: boolean;
+}) {
+  return <button type="button" className="structure-item" data-structure-node={node.id}
+    data-entity-type={node.entityType} disabled={stale} aria-pressed={selected}
+    aria-label={"Inspect " + node.label + " (" + node.entityType + ", " + node.entityId + ")"}>
+    <span><strong>{node.label}</strong><small>{node.entityType} · {node.entityId}</small></span>
+    {focus && <small>FOCUS</small>}
+  </button>;
+});
+
+const StructureEdgeRow = memo(function StructureEdgeRow({ edge, selected, stale, sourceLabel, targetLabel, parallel }: {
+  edge: GraphEdge; selected: boolean; stale: boolean; sourceLabel?: string; targetLabel?: string; parallel: boolean;
+}) {
+  return <button type="button" className="structure-item" data-structure-edge={edge.id}
+    disabled={stale} aria-pressed={selected}
+    aria-label={"Inspect " + edge.type + " " + edge.sourceId + " to " + edge.targetId + (parallel ? " · " + edge.id : "")}>
+    <span><strong>{edge.type}</strong><small>{sourceLabel} → {targetLabel}</small>{parallel && <small>{edge.id}</small>}</span>
+    <small>{edge.evidence?.availability ?? "UNAVAILABLE"}</small>
+  </button>;
+});
+
+const parallelKey = (edge: GraphEdge) => JSON.stringify([edge.type, edge.sourceId, edge.targetId]);
+
 export function StructureWorkspace({ state, nodeTypeFilter, relationshipFilter, onNodeTypeFilter, onRelationshipFilter, inspectorRef, resetVersion,onClearAgentPath }: Props) {
   const focusId = state.focusType === "Company" ? state.focusId : undefined;
   const graph = useCompanyNetwork(focusId, state.depth, true);
@@ -46,6 +71,15 @@ export function StructureWorkspace({ state, nodeTypeFilter, relationshipFilter, 
     && (stale || graph.data.depth === state.depth);
   const emphasis=useMemo(()=>correctScope&&!stale&&visible?matchPath(parsePathRequest(state.agentPath??null),visible.nodes,visible.edges,focusId):undefined,[correctScope,stale,visible,state.agentPath,focusId]);
   const selection = correctScope && visible ? selectionFromInspector(visible, inspectorRef) : null;
+  const labels = useMemo(() => new Map(projection?.nodes.map(node => [node.id, node.label]) ?? []), [projection]);
+  const parallelCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const edge of visible?.edges ?? []) {
+      const key = parallelKey(edge);
+      counts.set(key, (counts.get(key) ?? 0) + 1);
+    }
+    return counts;
+  }, [visible]);
 
   // Inspector is the canonical primary identity. A valid selection persists
   // while the next depth is pending; only reconcile a successful response.
@@ -99,6 +133,15 @@ export function StructureWorkspace({ state, nodeTypeFilter, relationshipFilter, 
     }
   };
 
+  // Native button activation (pointer or keyboard) bubbles to the list.
+  // Rows receive stable record props instead of new handlers on every selection.
+  const selectListItem = (event: MouseEvent<HTMLDivElement>, kind: GraphSelection["kind"]) => {
+    const button = event.target instanceof Element ? event.target.closest<HTMLButtonElement>("button[data-structure-" + kind + "]") : null;
+    if (!button || button.disabled || !event.currentTarget.contains(button)) return;
+    const id = button.getAttribute("data-structure-" + kind);
+    if (id) select({ kind, id });
+  };
+
   if (state.focusType !== "Company") return <State title="Structure focus not supported by the current endpoint"
     detail={`The live structural endpoint requires a Company focus. ${state.focusType}:${state.focusId} is preserved in the URL; it is not replaced with another company.`} />;
   if (graph.isError) return <State title="Structure graph unavailable"
@@ -109,13 +152,6 @@ export function StructureWorkspace({ state, nodeTypeFilter, relationshipFilter, 
     detail={`${result && !result.ok ? result.reason : "No valid graph projection."} No missing graph objects are invented.`} error />;
   if (projection.nodes.length === 0) return <State title="Empty Structure graph" detail="The backend returned no nodes for this focus. No other graph is substituted." />;
 
-  const labels = new Map(projection.nodes.map(node => [node.id, node.label]));
-  const parallelCounts = new Map<string, number>();
-  for (const edge of visible.edges) {
-    const key = JSON.stringify([edge.type, edge.sourceId, edge.targetId]);
-    parallelCounts.set(key, (parallelCounts.get(key) ?? 0) + 1);
-  }
-  const parallel = (edge: { type: string; sourceId: string; targetId: string }) => (parallelCounts.get(JSON.stringify([edge.type, edge.sourceId, edge.targetId])) ?? 0) > 1;
   const relationshipTypes = [...new Set([...STRUCTURE_RELATIONSHIP_TYPES, ...projection.edges.map(edge => edge.type)])].sort();
   if (relationshipFilter !== "ALL" && !relationshipTypes.includes(relationshipFilter)) relationshipTypes.push(relationshipFilter);
 
@@ -148,28 +184,21 @@ export function StructureWorkspace({ state, nodeTypeFilter, relationshipFilter, 
       <div className="structure-lists" aria-label="Accessible graph alternatives">
         <details className="structure-list" open>
           <summary>Nodes ({visible.nodes.length})</summary>
-          <div role="group" aria-label="Structure nodes" className="structure-list-content">
+          <div role="group" aria-label="Structure nodes" className="structure-list-content" onClick={event => selectListItem(event, "node")}>
             {visible.nodes.length === 0 && <p>No nodes match the current filter.</p>}
-            {visible.nodes.map(node => <button type="button" key={node.id} className="structure-item" data-structure-node={node.id}
-              data-entity-type={node.entityType} disabled={stale} aria-pressed={selection?.kind === "node" && selection.id === node.id}
-              aria-label={`Inspect ${node.label} (${node.entityType}, ${node.entityId})`}
-              onClick={() => select({ kind: "node", id: node.id })}>
-              <span><strong>{node.label}</strong><small>{node.entityType} · {node.entityId}</small></span>
-              {node.entityId === focusId && node.entityType === "Company" && <small>FOCUS</small>}
-            </button>)}
+            {visible.nodes.map(node => <StructureNodeRow key={node.id} node={node} stale={stale}
+              selected={selection?.kind === "node" && selection.id === node.id}
+              focus={node.entityId === focusId && node.entityType === "Company"} />)}
           </div>
         </details>
         <details className="structure-list" open>
           <summary>Directed relationships ({visible.edges.length})</summary>
-          <div role="group" aria-label="Structure relationships" className="structure-list-content">
+          <div role="group" aria-label="Structure relationships" className="structure-list-content" onClick={event => selectListItem(event, "edge")}>
             {visible.edges.length === 0 && <p>No relationships match the current filter.</p>}
-            {visible.edges.map(edge => <button type="button" key={edge.id} className="structure-item" data-structure-edge={edge.id}
-              disabled={stale} aria-pressed={selection?.kind === "edge" && selection.id === edge.id}
-              aria-label={`Inspect ${edge.type} ${edge.sourceId} to ${edge.targetId}${parallel(edge) ? " · " + edge.id : ""}`}
-              onClick={() => select({ kind: "edge", id: edge.id })}>
-              <span><strong>{edge.type}</strong><small>{labels.get(edge.sourceId)} → {labels.get(edge.targetId)}</small>{parallel(edge) && <small>{edge.id}</small>}</span>
-              <small>{edge.evidence?.availability ?? "UNAVAILABLE"}</small>
-            </button>)}
+            {visible.edges.map(edge => <StructureEdgeRow key={edge.id} edge={edge} stale={stale}
+              selected={selection?.kind === "edge" && selection.id === edge.id}
+              sourceLabel={labels.get(edge.sourceId)} targetLabel={labels.get(edge.targetId)}
+              parallel={(parallelCounts.get(parallelKey(edge)) ?? 0) > 1} />)}
           </div>
         </details>
       </div>

@@ -4,6 +4,16 @@ import { structureStyles } from "./rendererStyles";
 import { newRendererState, syncStructureRenderer } from "./rendererSync";
 import type { GraphProjection, GraphSelection } from "./structureProjection";
 
+// Numeric lifecycle diagnostics only; no retained Core, DOM or callback references.
+let createdRenderers = 0, destroyedRenderers = 0, resizeBindings = 0;
+function publishLifecycle() {
+  const data = document.documentElement.dataset;
+  data.rendererCreated = String(createdRenderers);
+  data.rendererDestroyed = String(destroyedRenderers);
+  data.rendererActive = String(createdRenderers - destroyedRenderers);
+  data.rendererResizeBindings = String(resizeBindings);
+}
+
 type Inputs = {
   projection: GraphProjection;
   visibleIds: ReadonlySet<string>;
@@ -33,16 +43,21 @@ export function useCytoscape({ projection, visibleIds, selectedRendererId, reset
     let instance: Core | undefined;
     let observer: ResizeObserver | undefined;
     let frame: number | undefined;
+    let registered = false, resizeBound = false, lastZoom = 100;
 
     const selectedPosition = () => {
       const id = host.dataset.selectedRendererId;
       const selected = id && instance ? instance.getElementById(id) : null;
-      delete host.dataset.selectedX; delete host.dataset.selectedY;
-      if (!selected?.length || selected.hasClass("graph-hidden")) return;
+      if (!selected?.length || selected.hasClass("graph-hidden")) {
+        if (host.dataset.selectedX !== undefined) delete host.dataset.selectedX;
+        if (host.dataset.selectedY !== undefined) delete host.dataset.selectedY;
+        return;
+      }
       try {
         const point = selected.nodes().length ? selected.nodes()[0].renderedPosition() : selected.edges()[0].renderedMidpoint();
         if (point && Number.isFinite(point.x) && Number.isFinite(point.y)) {
-          host.dataset.selectedX = String(point.x); host.dataset.selectedY = String(point.y);
+          if (host.dataset.selectedX !== String(point.x)) host.dataset.selectedX = String(point.x);
+          if (host.dataset.selectedY !== String(point.y)) host.dataset.selectedY = String(point.y);
         }
       } catch { /* A diagnostic must never disrupt graph interaction. */ }
     };
@@ -71,9 +86,34 @@ export function useCytoscape({ projection, visibleIds, selectedRendererId, reset
         host.dataset.zoom = String(instance.zoom());
         host.dataset.panX = String(pan.x);
         host.dataset.panY = String(pan.y);
-        setZoom(Math.round(instance.zoom() * 100));
+        const nextZoom = Math.round(instance.zoom() * 100);
+        if (nextZoom !== lastZoom) { lastZoom = nextZoom; setZoom(nextZoom); }
         selectedPosition();
       });
+    };
+
+
+    const dispose = () => {
+      if (disposed) return;
+      disposed = true;
+      observer?.disconnect();
+      window.removeEventListener("resize", resize);
+      if (resizeBound) { resizeBindings--; resizeBound = false; }
+      if (frame !== undefined) cancelAnimationFrame(frame);
+      if (instance && !instance.destroyed()) {
+        lifecycle.current.layout?.stop();
+        instance.off("tap", "node, edge", tap);
+        instance.off("mouseover", "node, edge", enter);
+        instance.off("mouseout", "node, edge", leave);
+        instance.off("viewport", viewport);
+        instance.off("render", selectedPosition);
+        instance.stop(true, false);
+        instance.destroy();
+      }
+      if (registered && instance?.destroyed()) { destroyedRenderers++; registered = false; }
+      instance = undefined;
+      delete host.dataset.graphReady;
+      publishLifecycle();
     };
 
     // Lazy engine loading keeps the graph library out of non-graph route execution.
@@ -86,6 +126,9 @@ export function useCytoscape({ projection, visibleIds, selectedRendererId, reset
         boxSelectionEnabled: false, autounselectify: true,
         selectionType: "single", autoungrabify: presetMode.current,
       });
+      registered = true;
+      host.dataset.rendererInstance = String(++createdRenderers);
+      publishLifecycle();
       instance.on("tap", "node, edge", tap);
       instance.on("mouseover", "node, edge", enter);
       instance.on("mouseout", "node, edge", leave);
@@ -95,29 +138,17 @@ export function useCytoscape({ projection, visibleIds, selectedRendererId, reset
         observer = new ResizeObserver(resize);
         observer.observe(host);
       } else window.addEventListener("resize", resize);
+      resizeBound = true; resizeBindings++; publishLifecycle();
       viewport();
       setCore(instance);
     }).catch(() => {
-      if (!disposed) setFailure("The graph renderer could not initialize. The returned graph remains available in the text lists.");
+      if (!disposed) {
+        dispose();
+        setFailure("The graph renderer could not initialize. The returned graph remains available in the text lists.");
+      }
     });
 
-    return () => {
-      disposed = true;
-      observer?.disconnect();
-      window.removeEventListener("resize", resize);
-      if (frame !== undefined) cancelAnimationFrame(frame);
-      lifecycle.current.layout?.stop();
-      if (instance && !instance.destroyed()) {
-        instance.off("tap", "node, edge", tap);
-        instance.off("mouseover", "node, edge", enter);
-        instance.off("mouseout", "node, edge", leave);
-        instance.off("viewport", viewport);
-        instance.off("render", selectedPosition);
-        instance.stop(true, false);
-        instance.destroy();
-      }
-      delete host.dataset.graphReady;
-    };
+    return dispose;
   }, []);
 
   useEffect(() => {

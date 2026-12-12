@@ -1,3 +1,4 @@
+import { StrictMode } from "react";
 import { act, render, screen } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -9,6 +10,7 @@ class FakeWebSocket {
   static instances: FakeWebSocket[] = [];
 
   readonly url: string;
+  closeCount = 0;
   onopen: ((event: Event) => void) | null = null;
   onmessage: ((event: MessageEvent) => void) | null = null;
   onerror: ((event: Event) => void) | null = null;
@@ -28,6 +30,7 @@ class FakeWebSocket {
   }
 
   close() {
+    this.closeCount++;
     // Provider cleanup intentionally closes the transport without simulating another server close.
   }
 }
@@ -53,6 +56,7 @@ describe("RiskStreamProvider reconnection", () => {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     render(<QueryClientProvider client={client}><RiskStreamProvider><ConnectionState /></RiskStreamProvider></QueryClientProvider>);
 
+    act(() => vi.advanceTimersByTime(0));
     expect(FakeWebSocket.instances).toHaveLength(1);
     act(() => FakeWebSocket.instances[0].openFromServer());
     expect(screen.getByText("CONNECTED")).toBeInTheDocument();
@@ -84,6 +88,7 @@ describe("RiskStreamProvider reconnection", () => {
 it("ignores callbacks from disposed sockets and stops after a bounded retry budget",()=>{
   const client=new QueryClient();
   const view=render(<QueryClientProvider client={client}><RiskStreamProvider><ConnectionState/></RiskStreamProvider></QueryClientProvider>);
+  act(()=>vi.advanceTimersByTime(0));
   for(let i=0;i<MAX_RECONNECT_ATTEMPTS;i++){
     act(()=>FakeWebSocket.instances.at(-1)!.closeFromServer());
     act(()=>vi.advanceTimersByTime(30000));
@@ -97,4 +102,32 @@ it("ignores callbacks from disposed sockets and stops after a bounded retry budg
   act(()=>stale?.(new CloseEvent("close")));
   act(()=>vi.advanceTimersByTime(120000));
   expect(FakeWebSocket.instances).toHaveLength(MAX_RECONNECT_ATTEMPTS+1);
+});
+
+it("cancels discarded StrictMode startup and cleans up the one actual transport",()=>{
+  const client=new QueryClient();
+  const view=render(<StrictMode><QueryClientProvider client={client}><RiskStreamProvider><ConnectionState/></RiskStreamProvider></QueryClientProvider></StrictMode>);
+  expect(FakeWebSocket.instances).toHaveLength(0);
+  act(()=>vi.advanceTimersByTime(0));
+  expect(FakeWebSocket.instances).toHaveLength(1);
+  const socket=FakeWebSocket.instances[0];
+  act(()=>socket.openFromServer());
+  expect(screen.getByText("CONNECTED")).toBeInTheDocument();
+  const stale=socket.onclose;
+  view.unmount();
+  expect(socket.closeCount).toBe(1);
+  expect(socket.onopen).toBeNull();
+  expect(socket.onmessage).toBeNull();
+  expect(socket.onclose).toBeNull();
+  act(()=>stale?.(new CloseEvent("close")));
+  act(()=>vi.advanceTimersByTime(120000));
+  expect(FakeWebSocket.instances).toHaveLength(1);
+});
+
+it("handles a synchronous WebSocket construction failure without throwing or retry storm",()=>{
+  vi.stubGlobal("WebSocket",class { constructor(){throw Error("invalid configuration");} });
+  const client=new QueryClient();
+  render(<QueryClientProvider client={client}><RiskStreamProvider><ConnectionState/></RiskStreamProvider></QueryClientProvider>);
+  act(()=>vi.advanceTimersByTime(0));
+  expect(screen.getByText("DISCONNECTED")).toBeInTheDocument();
 });

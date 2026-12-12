@@ -72,16 +72,16 @@ export function GraphCanvas({ projection, visible, selection, resetVersion, stal
 function HopRings({ core, rings }: { core: Core | null; rings: { hop: number; radius: number }[] }) {
   const group = useRef<SVGGElement>(null);
   useEffect(() => {
-    if (!core) return;
+    if (!core || core.destroyed()) return;
     const update = () => {
       if (core.destroyed()) return;
       const pan = core.pan();
       group.current?.setAttribute("transform", `translate(${pan.x} ${pan.y}) scale(${core.zoom()})`);
       group.current?.querySelectorAll("text").forEach(text => text.setAttribute("font-size", String(12 / core.zoom())));
     };
-    core.on("viewport resize render", update);
+    core.on("viewport resize", update);
     update();
-    return () => { if (!core.destroyed()) core.off("viewport resize render", update); };
+    return () => { if (!core.destroyed()) core.off("viewport resize", update); };
   }, [core, rings]);
   return <svg className="impact-hop-overlay" aria-hidden="true"><g ref={group}>
     {rings.map(ring => <g key={ring.hop}><circle r={ring.radius} fill="none" stroke="#52657a" strokeDasharray="5 5" vectorEffect="non-scaling-stroke" /><text x={ring.radius} y={-8} fill="#b4c3d4" fontSize={15}>H{ring.hop}</text></g>)}

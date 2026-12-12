@@ -21,11 +21,14 @@ export function RiskStreamProvider({children}:{children:ReactNode}){
     const clearStable=()=>{if(stableTimer!==undefined)window.clearTimeout(stableTimer);stableTimer=undefined;};
     const gap=()=>{setDeliveryGap(++revision.current);void invalidateAfterDeliveryGap(client);};
     const connect=()=>{
+      retryTimer=undefined;
       if(disposed)return;
       const base=environment.wsBaseUrl.replace(/\/+$/,"");
       if(!base){setConnectionState("DISCONNECTED");return;}
       setConnectionState(attempts?"RECONNECTING":"CONNECTING");
-      const current=new WebSocket(base+"/risk-stream");
+      let current:WebSocket;
+      try { current=new WebSocket(base+"/risk-stream"); }
+      catch { setConnectionState("DISCONNECTED"); return; }
       socket=current;
       const active=()=>!disposed&&socket===current;
       current.onopen=()=>{
@@ -54,7 +57,9 @@ export function RiskStreamProvider({children}:{children:ReactNode}){
         retryTimer=window.setTimeout(connect,reconnectDelayForAttempt(attempts));
       };
     };
-    connect();
+    // Defer the initial handshake until after the current effect setup/cleanup.
+    // StrictMode development replay cancels the discarded setup before it opens a socket.
+    retryTimer=window.setTimeout(connect,0);
     return ()=>{
       disposed=true;clearStable();
       if(retryTimer!==undefined)window.clearTimeout(retryTimer);
