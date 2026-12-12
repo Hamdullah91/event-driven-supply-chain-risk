@@ -16,6 +16,8 @@ test("six-page product: backend parity, explicit navigation, independent failure
   const companies=await get(request,"/companies?limit=100&offset=0");
   const ranking=await get(request,"/api/v1/risk/ranking?max_hops=3&limit=100");
   expect(companies.count).toBe(ranking.population_count);
+  expect(new Set(companies.companies.map(c=>c.company_id)).size).toBe(companies.companies.length);
+  for(const c of companies.companies){const ranked=ranking.rows.find(r=>r.company_id===c.company_id);if(ranked)expect(c.industry_ids).toEqual(ranked.industries.map(i=>i.id).sort());}
   const errors=[],keyWarnings=[],screenshots=[],checks=[];
   page.on("pageerror",error=>errors.push(error.message));
   page.on("console",msg=>{if(/same key|duplicate key|unique.*key.*prop/i.test(msg.text()))keyWarnings.push(msg.text());});
@@ -33,6 +35,7 @@ test("six-page product: backend parity, explicit navigation, independent failure
   await expect(metrics.locator(".metric-card").filter({hasText:"Known Companies"}).locator(".metric-card-value")).toHaveText(String(companies.count));
   await expect(metrics.locator(".metric-card").filter({hasText:"Detected Event Records"}).locator(".metric-card-value")).toHaveText(String(events.count));
   await expect(metrics.locator(".metric-card").filter({hasText:"Companies with contributing Events"}).locator(".metric-card-value")).toHaveText(String(ranking.population_count-ranking.zero_event_count));
+  await expect(metrics.locator(".metric-card").filter({hasText:"Critical model risk"}).locator(".metric-card-value")).toHaveText(String(ranking.rows.filter(r=>r.risk_level==="CRITICAL").length));
   const ranks=page.getByTestId("overview-ranking");
   await expect(ranks.locator("[data-company-id]")).toHaveCount(Math.min(5,ranking.rows.length));
   for(const item of ranking.rows.slice(0,5))await expect(ranks.locator(attr("data-company-id",item.company_id))).toContainText(item.risk_score.toFixed(3));
@@ -83,11 +86,26 @@ test("six-page product: backend parity, explicit navigation, independent failure
   if(companies.count>25){await page.getByRole("button",{name:"Next",exact:true}).click();await expect(page.getByText(/Page 2 of/)).toBeVisible();await page.getByRole("button",{name:"Previous",exact:true}).click();await expect(page.getByText(/Page 1 of/)).toBeVisible();}
   const known=companies.companies.find(c=>c.company_id===primary.company_id);
   expect(known).toBeTruthy();
+  if(known.industry_ids.length){
+    const iid=known.industry_ids[0];
+    const filtered=await get(request,"/companies?limit=25&offset=0&industry_id="+esc(iid));
+    await page.getByLabel("Industry ID",{exact:true}).fill(iid);
+    await page.getByRole("button",{name:"Apply filters",exact:true}).click();
+    await expect(directory).toHaveCount(filtered.companies.length);
+    for(const c of filtered.companies)await expect(page.locator(attr("data-directory-company",c.company_id))).toBeVisible();
+    await page.getByRole("button",{name:"Clear company filters"}).click();
+    await expect(directory).toHaveCount(Math.min(25,companies.count));
+  }
+  const searched=await get(request,"/companies?limit=25&offset=0&search="+esc(known.name));
   await page.getByLabel("Search live companies").fill(known.name);
+  await expect(directory).toHaveCount(searched.companies.length);
   await expect(page.locator(attr("data-directory-company",primary.company_id))).toBeVisible();
   await page.locator(attr("data-directory-company",primary.company_id)).getByRole("button",{name:"Open Profile"}).click();
   await expect(page).toHaveURL(new RegExp("#/companies/"+esc(primary.company_id)));
   await expect(page.locator(".company-risk-summary")).toContainText(primary.risk_score.toFixed(3));
+  const detail=await get(request,"/companies/"+esc(primary.company_id));
+  expect(detail.industry_ids).toEqual(known.industry_ids);
+  for(const iid of detail.industry_ids)await expect(page.locator(".company-profile-meta")).toContainText(iid);
   await expect(page.getByRole("heading",{name:"Event-derived risk history"})).toBeVisible();
   const exposure=await get(request,"/risk/"+esc(primary.company_id)+"/exposure?max_hops=3");
   await expect(page.locator("[data-profile-event]")).toHaveCount(exposure.exposures.length);

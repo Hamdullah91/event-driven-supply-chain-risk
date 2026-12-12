@@ -93,6 +93,7 @@ export function isInspectorCompatibleWithTransition(
   next: InspectorRouteContext,
 ): boolean {
   if (inspector.context?.geography) return next.section === "risk" && next.riskLens === "geography";
+  if(previous.section==="risk"&&next.section==="risk"&&previous.riskLens!==next.riskLens){return inspector.entityType==="Company"&&inspector.id===next.riskCompanyId&&!inspector.context?.impactPathId;}
   if (previous.section === next.section) {
     if (next.section === "network") {
       const sameFocus = previous.networkFocusId === next.networkFocusId

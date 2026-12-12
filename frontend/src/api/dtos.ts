@@ -6,6 +6,7 @@ export type CompanySummaryDto = {
   legal_name?: string | null;
   entity_type?: string | null;
   industry_id?: string | null;
+  industry_ids?: string[] | null;
 };
 
 export type CompanyListResponseDto = {

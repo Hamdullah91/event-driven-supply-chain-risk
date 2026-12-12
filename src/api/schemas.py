@@ -57,6 +57,7 @@ class CompanySummary(BaseModel):
     legal_name: str | None = None
     entity_type: str | None = None
     industry_id: str | None = None
+    industry_ids: list[str] | None = None
 
 
 class CompanyListResponse(BaseModel):

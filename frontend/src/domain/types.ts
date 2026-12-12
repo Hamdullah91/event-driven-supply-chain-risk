@@ -46,6 +46,7 @@ export type CompanySummary = {
   legalName?: string;
   entityType?: string;
   industryId?: string;
+  industryIds?: string[];
 };
 
 export type Company = CompanySummary & {

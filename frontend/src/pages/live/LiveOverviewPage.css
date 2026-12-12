@@ -29,3 +29,6 @@
 .live-service-list>div{grid-template-columns:minmax(70px,.8fr) minmax(64px,.5fr) minmax(0,1.4fr);overflow-wrap:anywhere;font-size:12px}
 .overview-page button:focus-visible,.overview-page a:focus-visible{outline:2px solid var(--color-primary);outline-offset:2px}
 @media(max-width:1180px){.overview-page .overview-primary-grid,.overview-page .overview-secondary-grid{grid-template-columns:1fr}}
+
+.overview-severity--low{color:#86efac}.overview-severity--medium{color:#fde68a}.overview-severity--high{color:#fdba74}.overview-severity--critical{color:#fca5a5}
+@media(max-width:1180px){.overview-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}

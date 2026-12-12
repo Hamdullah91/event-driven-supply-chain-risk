@@ -9,6 +9,7 @@ export type InspectorRef = {
   context?: {
     relatedCompanyId?: string;
     geography?: true;
+    directory?: true;
     eventId?: string;
     graphFocusId?: string;
     graphDepth?: HopDepth;

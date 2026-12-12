@@ -25,22 +25,24 @@ export function LiveOverviewPage(){
   const chosen=selected?events.data?.events.find(e=>e.eventId===selected):latest;
   const spotlight=useEventImpact(chosen?.eventId,3);
   const ranks=ranking.isError?undefined:ranking.data;
-  const critical=ranks&&ranks.multiIndustryCount===0?ranks.matrix.reduce((n,row)=>n+row.counts.CRITICAL,0):undefined;
+  const overlapping=Boolean(ranks&&ranks.multiIndustryCount>0);
+  const criticalRanking=useRiskRanking({maxHops:3,limit:1,offset:0,riskLevel:"CRITICAL"},overlapping);
+  const critical=ranks?(overlapping?(criticalRanking.isError?undefined:criticalRanking.data?.total):ranks.matrix.reduce((n,row)=>n+row.counts.CRITICAL,0)):undefined;
   const impact=spotlight.data?.origin.id===chosen?.eventId?spotlight.data:undefined;
   const impactUrl=(id:string,target?:string,path?:string)=>"/network?mode=impact&focusType=Event&focusId="+encodeURIComponent(id)+"&eventId="+encodeURIComponent(id)+"&maxHops=3"+(target?"&targetId="+encodeURIComponent(target):"")+(path?"&pathId="+encodeURIComponent(path):"");
-  const refetch=()=>{void Promise.allSettled([events.refetch(),companies.refetch(),ranking.refetch(),health.refetch(),...(chosen?[spotlight.refetch()]:[])]);};
+  const refetch=()=>{void Promise.allSettled([events.refetch(),companies.refetch(),ranking.refetch(),health.refetch(),...(chosen?[spotlight.refetch()]:[]),...(overlapping?[criticalRanking.refetch()]:[])]);};
   return <div className="overview-page">
     <header className="overview-header"><div><div className="overview-title-row"><span className="metadata-text">SUPPLY CHAIN RISK OVERVIEW</span><span className="demo-badge">LIVE DATA</span></div><h1 className="page-title">Current disruption and exposure intelligence</h1><p className="body-text overview-subtitle">Monitor detected disruptions, current model exposure and graph-backed propagation. Research-graph scope, not financial loss forecasts.</p></div><Button variant="secondary" disabled={events.isFetching||ranking.isFetching||companies.isFetching||health.isFetching} onClick={refetch}>Refresh overview</Button></header>
     <section className="overview-metrics" aria-label="Overview metrics">
       <MetricCard label="Known Companies" value={companies.isError?"N/A":companies.data?.count??"—"} detail="Total Company records." status={<Database size={14}/>}/>
       <MetricCard label="Detected Event Records" value={events.isError?"N/A":events.data?.count??"—"} detail="Persisted Events, all time. Active count unavailable." status={<RadioTower size={14}/>}/>
       <MetricCard label="Companies with contributing Events" value={ranks?ranks.populationCount-ranks.zeroEventCount:"—"} detail="Complete bounded graph, H0–H3; includes zero-score Events." status={<Activity size={14}/>}/>
-      <MetricCard label="Critical model risk" value={critical??"N/A"} detail={ranks?.multiIndustryCount?"Overlapping memberships: unique critical count not supplied.":"Current aggregate band, max 3 hops; not Event severity."} status={<ShieldAlert size={14}/>}/>
+      <MetricCard label="Critical model risk" value={critical??"N/A"} detail="Unique Company count in current aggregate band, max 3 hops; not Event severity." status={<ShieldAlert size={14}/>}/>
     </section>
     <section className="overview-primary-grid">
       <Panel eyebrow="01 / Disruption" title="Recent Events" description="Five newest returned persisted records; timestamps are UTC. Select to inspect without leaving Overview.">
         {events.isPending?<State text="Loading recent Events…"/>:events.isError?<State error text={"Recent Events unavailable: "+errorText(events.error)}/>:events.data?.events.length?<div className="event-list">{events.data.events.map(event=><div className="overview-event-record" data-overview-event={event.eventId} key={event.eventId}>
-          <button type="button" aria-pressed={chosen?.eventId===event.eventId} className="live-overview-event" onClick={()=>{setSelected(event.eventId);setInspectorRef({kind:"event",id:event.eventId,entityType:"Event",name:String(event.eventType)});}}><span className="event-marker" aria-hidden="true"/><span className="event-main"><span className="event-title-row"><strong className="event-type">{event.eventType}</strong><span className="overview-severity">{event.severity.toUpperCase()}</span></span><span className="event-entity">{event.description??"Description not available"}</span><span className="event-metadata"><span>{utc(event.timestamp)}</span><span>{event.source}</span></span></span></button>
+          <button type="button" aria-pressed={chosen?.eventId===event.eventId} className="live-overview-event" onClick={()=>{setSelected(event.eventId);setInspectorRef({kind:"event",id:event.eventId,entityType:"Event",name:String(event.eventType)});}}><span className="event-marker" aria-hidden="true"/><span className="event-main"><span className="event-title-row"><strong className="event-type">{event.eventType}</strong><span className={"overview-severity overview-severity--"+event.severity}>{event.severity.toUpperCase()}</span></span><span className="event-entity">{event.description??"Description not available"}</span><span className="event-metadata"><span>{utc(event.timestamp)}</span><span>{event.source}</span></span></span></button>
           <div className="overview-actions"><Link to={"/events/"+encodeURIComponent(event.eventId)}>Open Event</Link><Link to={impactUrl(event.eventId)}>Open Impact</Link></div></div>)}</div>:<State text="No Event records returned."/>}
         <Button variant="ghost" icon={<ArrowRight size={14}/>} onClick={()=>navigate("/events")}>Open Events</Button>
       </Panel>

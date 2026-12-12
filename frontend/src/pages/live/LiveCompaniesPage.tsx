@@ -47,6 +47,7 @@ function LiveCompanyDirectory() {
   const count = companies.data?.count ?? 0;
   const page = Math.floor(offset / PAGE_SIZE) + 1;
   const totalPages = Math.max(1, Math.ceil(count / PAGE_SIZE));
+  useEffect(()=>{if(!companies.data||companies.isFetching||companies.isError)return;const current=useUiStore.getState();if(current.inspectorRef?.context?.directory&&!companies.data.companies.some(c=>c.companyId===current.inspectorRef?.id))current.clearSelection();},[companies.data,companies.isFetching,companies.isError]);
 
   return (
     <div className="companies-page">
@@ -65,10 +66,10 @@ function LiveCompanyDirectory() {
         {companies.isPending ? <LiveState text="Loading companies…" />
           : companies.isError ? <LiveState text={`Companies unavailable: ${errorMessage(companies.error)} No demo rows are substituted.`} error />
           : visible.length === 0 ? <LiveState text="No live companies match the current search." />
-          : <div className="companies-table-wrapper"><table className="companies-table"><thead><tr><th>Company</th><th>Legal Name</th><th>Entity Type</th><th>Industry ID</th><th>Action</th></tr></thead><tbody>{visible.map((company) => (
-            <tr key={company.companyId} data-directory-company={company.companyId} className={`phase2-selectable${inspectorId === company.companyId ? " is-selected" : ""}`} tabIndex={0} onClick={() => setInspectorRef({ kind: "entity", id: company.companyId, entityType: "Company", name: company.name })} onKeyDown={(event) => { if (event.target !== event.currentTarget) return; if (event.key === "Enter" || event.key === " ") { event.preventDefault(); setInspectorRef({ kind: "entity", id: company.companyId, entityType: "Company", name: company.name }); } }}>
+          : <div className="companies-table-wrapper"><table className="companies-table"><thead><tr><th>Company</th><th>Legal Name</th><th>Entity Type</th><th>Industry IDs</th><th>Action</th></tr></thead><tbody>{visible.map((company) => (
+            <tr key={company.companyId} data-directory-company={company.companyId} className={`phase2-selectable${inspectorId === company.companyId ? " is-selected" : ""}`} tabIndex={0} onClick={() => setInspectorRef({ kind: "entity", id: company.companyId, entityType: "Company", name: company.name })} onKeyDown={(event) => { if (event.target !== event.currentTarget) return; if (event.key === "Enter" || event.key === " ") { event.preventDefault(); setInspectorRef({ kind: "entity", id: company.companyId, entityType: "Company", name: company.name, context:{directory:true} }); } }}>
               <td><div className="company-table-identity"><span className="company-table-icon"><Building2 size={15} aria-hidden="true" /></span><div><strong>{company.name}</strong><span>{company.companyId}</span></div></div></td>
-              <td>{company.legalName ?? "Not available"}</td><td>{company.entityType ?? "Company"}</td><td>{company.industryId ?? "Not available"}</td>
+              <td>{company.legalName ?? "Not available"}</td><td>{company.entityType ?? "Company"}</td><td>{company.industryIds?.join(", ")||company.industryId||"Not available"}</td>
               <td><Button variant="ghost" icon={<ArrowRight size={14} />} onClick={(event) => { event.stopPropagation(); navigate(`/companies/${encodeURIComponent(company.companyId)}`); }}>Open Profile</Button></td>
             </tr>
           ))}</tbody></table></div>}
@@ -116,7 +117,7 @@ function LiveCompanyProfile({ companyId }: { companyId: string }) {
     <div className="company-profile">
       <button type="button" className="company-profile-back" onClick={() => navigate(-1)}><ArrowLeft size={14} aria-hidden="true" /><span>Back</span></button>
       <header className="company-profile-header">
-        <div className="company-profile-heading"><div className="companies-title-context"><span className="metadata-text">COMPANY INTELLIGENCE PROFILE</span><span className="demo-badge">LIVE DATA</span></div><h1 className="page-title">{value.legalName ?? value.name}</h1><div className="company-profile-meta"><span>{value.entityType ?? "Company"}</span><span aria-hidden="true">•</span><span>{value.industryId ?? "Industry not available"}</span><span aria-hidden="true">•</span><span>{value.companyId}</span></div></div>
+        <div className="company-profile-heading"><div className="companies-title-context"><span className="metadata-text">COMPANY INTELLIGENCE PROFILE</span><span className="demo-badge">LIVE DATA</span></div><h1 className="page-title">{value.legalName ?? value.name}</h1><div className="company-profile-meta"><span>{value.entityType ?? "Company"}</span><span aria-hidden="true">•</span><span>{value.industryIds?.join(", ")||value.industryId||"Industry not available"}</span><span aria-hidden="true">•</span><span>{value.companyId}</span></div></div>
         <div className="company-profile-actions">{risk.data && <RiskBadge level={risk.data.riskLevel} />}<Button variant="secondary" icon={<Network size={15} />} onClick={() => navigate(`/network?mode=structure&focusType=Company&focusId=${encodeURIComponent(companyId)}&depth=1`)}>Explore Network</Button><Button variant="primary" icon={<ShieldAlert size={15} />} onClick={() => navigate(`/network?mode=impact&focusType=Company&focusId=${encodeURIComponent(companyId)}&maxHops=3`)}>Open Impact</Button><Link to={"/risk-analysis?companyId="+encodeURIComponent(companyId)+"&maxHops=3"}>Analyze risk</Link></div>
       </header>
 

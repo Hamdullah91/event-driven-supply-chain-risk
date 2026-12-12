@@ -130,6 +130,7 @@ export function adaptCompanySummary(dto: CompanySummaryDto): CompanySummary {
     ...(dto.legal_name ? { legalName: dto.legal_name } : {}),
     ...(dto.entity_type ? { entityType: dto.entity_type } : {}),
     ...(dto.industry_id ? { industryId: dto.industry_id } : {}),
+    ...(Array.isArray(dto.industry_ids) ? {industryIds:dto.industry_ids} : dto.industry_id ? {industryIds:[dto.industry_id]} : {}),
   };
 }
 
