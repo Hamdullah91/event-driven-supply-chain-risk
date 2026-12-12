@@ -106,7 +106,7 @@ Natural-language graph questions pass through structured query generation, Cyphe
 
 ## Technology Stack
 
-Python, asyncio, httpx, Pydantic, spaCy, Transformers/DistilBERT, PyTorch, scikit-learn, Neo4j/Cypher, FastAPI, WebSockets, Git/GitHub, Docker Compose, pytest. React with vis.js/D3.js is planned for the frontend implementation phase.
+Python, asyncio, httpx, Pydantic, spaCy, Transformers/DistilBERT, PyTorch, scikit-learn, Neo4j/Cypher, FastAPI, WebSockets, Git/GitHub, Docker Compose, pytest. React/TypeScript, Cytoscape.js, Recharts, TanStack Query, Zustand and Playwright power the frontend.
 
 ## Current Implementation Status
 
@@ -126,10 +126,11 @@ Python, asyncio, httpx, Pydantic, spaCy, Transformers/DistilBERT, PyTorch, sciki
 - Phase 0 frontend/repository/API readiness audit, including Priorities A, B and C
 - Live provenance, clean working-tree, and full live integration verification
 
-### Not yet started
+### Frontend and final acceptance
 
-- React frontend implementation
-- Final frontend/backend integration and final system evaluation/documentation
+- Six live React workspaces, explicit demo mode, canonical Inspector, Structure/Impact graphs, scoped analytics, geographic city-context lens, Agent and native WebSocket integration are implemented on the Phase 4 feature branch.
+- Final Phase 4K acceptance and independent release approval remain required; see `docs/frontend/PHASE_4_FINAL_AUDIT.md`.
+- No geographic risk aggregate without an approved metric, no financial-loss prediction, no unsupported automatic fallback.
 
 ## Data Quality Principles
 
@@ -144,7 +145,7 @@ Python, asyncio, httpx, Pydantic, spaCy, Transformers/DistilBERT, PyTorch, sciki
 
 ## Testing
 
-The latest Phase 0 regression gate passed **372 tests**. Run the automated suite with:
+The historical Phase 0 regression gate passed **372 tests**. Current exact-head results and environment-specific exclusions are recorded in the final acceptance report. Run the automated suite with:
 
 ```powershell
 pytest -q

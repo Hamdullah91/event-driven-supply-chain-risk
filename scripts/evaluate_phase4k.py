@@ -48,6 +48,13 @@ def live(output):
     conn=Neo4jConnection()
     try:
         report,nodes,links=audit(conn)
+        from src.nlp.validation.relationship_rules import VALID_RELATIONSHIPS
+        from src.graph.geography_repository import ALLOWED as GEOGRAPHY_RULES
+        rules=set(VALID_RELATIONSHIPS)|GEOGRAPHY_RULES
+        invalid=Counter((nodes[a][0].type,k,nodes[b][0].type) for a,k,b,_,_ in links if (nodes[a][0].type,k,nodes[b][0].type) not in rules)
+        report["relationship_types_outside_documented_rules"]=[{"source":a,"type":k,"target":b,"count":count} for (a,k,b),count in sorted(invalid.items())]
+        report["canonical_duplicate_count"]=0  # audit rejects missing or duplicate canonical identity
+        report["parallel_relationship_groups"]=sum(v>1 for v in Counter((a,k,b) for a,k,b,_,_ in links).values())
         incident={r[0] for r in links}|{r[2] for r in links}
         report["orphans_by_type"]=dict(Counter(ref.type for key,(ref,_) in nodes.items() if key not in incident))
         # Fingerprint only canonical identity and graph properties, never raw data.
@@ -70,25 +77,29 @@ def model(output):
     from datasets import load_from_disk
     from sklearn.metrics import classification_report,confusion_matrix
     from src.ml.event_classifier import EventClassifier
-    path=Path("models/event_classifier/distilbert_supply_chain")
+    from src.config.settings import Settings
+    path=Path(Settings.EVENT_CLASSIFIER_MODEL_PATH)
     weights=path/"model.safetensors"
     if not weights.is_file():
         raise FileNotFoundError("Expected trained local model.safetensors missing; no download or retraining")
-    classifier=EventClassifier(path,confidence_threshold=.25)
+    classifier=EventClassifier(path,max_length=Settings.EVENT_CLASSIFIER_MAX_LENGTH,confidence_threshold=Settings.EVENT_CLASSIFIER_CONFIDENCE_THRESHOLD)
     dataset=load_from_disk("data/event_classifier/processed")
     test=dataset["test"]
     # Stored token IDs are the held-out evaluation input; do not reconstruct
     # text from decoded tokens or change the original split.
-    truth=[];pred=[];confidence=[]
+    truth=[];pred=[];confidence=[];runtime_pred=[];runtime_confidence=[];token_parity=0
     with torch.inference_mode():
         for row in test:
             inputs={k:torch.tensor([row[k]],device=classifier.device) for k in ("input_ids","attention_mask")}
             probs=classifier.model(**inputs).logits.softmax(dim=-1)[0]
             v,i=probs.max(dim=0)
             truth.append(int(row["label"]));pred.append(int(i));confidence.append(float(v))
+            token_parity+=int(classifier.tokenizer(row["text"],truncation=True,max_length=classifier.max_length)["input_ids"]==row["input_ids"])
+            runtime=classifier.classify(row["text"])
+            runtime_pred.append(runtime.event_type);runtime_confidence.append(runtime.confidence)
     ids=sorted(classifier.model.config.id2label)
     labels=[classifier.model.config.id2label[i] for i in ids]
-    report={"model_sha256":sha(weights),"tokenizer_sha256":sha(path/"tokenizer.json"),"split_sizes":{k:len(v) for k,v in dataset.items()},"test_file_sha256":sha(Path("data/event_classifier/processed/test/data-00000-of-00001.arrow")),"device":str(classifier.device),"torch":torch.__version__,"labels":labels,"metrics":classification_report(truth,pred,labels=ids,target_names=labels,output_dict=True,zero_division=0),"confusion_matrix":confusion_matrix(truth,pred,labels=ids).tolist(),"confidence":{"min":min(confidence),"median":statistics.median(confidence),"max":max(confidence),"accepted_at_025":sum(v>=.25 for v in confidence),"accepted_at_070":sum(v>=.70 for v in confidence)}}
+    report={"model_sha256":sha(weights),"tokenizer_sha256":sha(path/"tokenizer.json"),"split_sizes":{k:len(v) for k,v in dataset.items()},"test_file_sha256":sha(Path("data/event_classifier/processed/test/data-00000-of-00001.arrow")),"device":str(classifier.device),"torch":torch.__version__,"runtime_threshold":classifier.confidence_threshold,"max_length":classifier.max_length,"test_source_distribution":dict(Counter(test["source"])),"runtime_token_parity":token_parity,"runtime_prediction_parity":sum(classifier.model.config.id2label[p]==r for p,r in zip(pred,runtime_pred)),"runtime_max_confidence_delta":max(abs(a-b) for a,b in zip(confidence,runtime_confidence)),"labels":labels,"metrics":classification_report(truth,pred,labels=ids,target_names=labels,output_dict=True,zero_division=0),"confusion_matrix":confusion_matrix(truth,pred,labels=ids).tolist(),"confidence":{"min":min(confidence),"median":statistics.median(confidence),"max":max(confidence),"accepted_at_025":sum(v>=.25 for v in confidence),"accepted_at_070":sum(v>=.70 for v in confidence)}}
     dump(output/"classifier-evaluation.json",report)
     print("PHASE4K_CLASSIFIER="+json.dumps(report))
 

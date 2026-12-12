@@ -1,66 +1,29 @@
 # Supply Chain Risk Intelligence Frontend
 
-React + TypeScript + Vite frontend for the Final Year Project:
+React + TypeScript + Vite live analytical workstation for the FYP. Six sections: Overview, Events, Network, Companies, Risk Analysis, Intelligence. Cytoscape renders directed Structure and backend-hop Impact; Recharts displays event-derived history, scoped exposures and industry counts. The Inspector stores canonical references, TanStack Query owns server data, and the backend owns all risk calculations.
 
-**Event-Driven Supply Chain Risk Intelligence Using Dynamic Knowledge Graphs**
+## Run
 
-## Phase 1 Status
+From repository root with existing Python environment, configured Neo4j and optional trained classifier/provider artifacts:
 
-This branch contains the frozen Phase 1 visual architecture candidate:
+```powershell
+python -m uvicorn src.api.app:app --host 127.0.0.1 --port 8000
+```
 
-- exactly six top-level sections: Overview, Events, Network, Companies, Risk Analysis, Intelligence
-- professional dark analytical workstation visual system
-- permanent right-side Entity Inspector
-- Structure and Impact graph modes
-- controlled concentric/radial Blast Radius inside Network → Impact
-- canonical risk labels: NONE, LOW, MEDIUM, HIGH, CRITICAL
-- development fixtures clearly separated from live backend data
+In a separate terminal:
 
-Phase 1 does **not** freeze the final graph-rendering library and does not implement the full live API adapter layer.
-
-## Backend Capabilities Already Available
-
-The current backend exposes event list/detail/blast-radius APIs, company/network APIs, global search, risk/history/exposure/blast-radius APIs, detailed health, geographic coordinates, the public Agent query API, and `/risk-stream` WebSocket connectivity.
-
-Several Phase 1 screens remain intentionally fixture-backed. Their UI copy must say that frontend adapter/integration work is pending rather than claiming that the backend endpoint does not exist.
-
-Production Agent responses require valid runtime LLM provider configuration. WebSocket connection and same-process event-to-risk publishing are distinct concerns; the current in-memory connection manager requires the poller and FastAPI application to share a runtime for live publication.
-
-## Development
-
-From `frontend/`:
-
-```bash
-npm install
+```powershell
+cd frontend
+npm ci
 npm run dev
 ```
 
-Final Phase 1 verification:
+Default LIVE; Vite proxies same-origin API and WebSocket paths. For read-only validation set NEWS_POLLER_ENABLED=false in the backend environment. Explicit demo: set VITE_DATA_MODE=demo before starting/building; never substitute demo for live errors. No Neo4j credentials or provider keys belong in frontend variables. Use environment examples with safe placeholders. The production browser needs a same-origin proxy or explicit public API/WS base addresses.
 
-```bash
-npm run build
-npm run lint
-```
+## Acceptance
 
-## Fixture Policy
+From frontend: npm run lint, npm test, npm run build, npm audit. Hosted workflows use disposable Neo4j and actual FastAPI, controlled EventPipeline/publisher, real Playwright and separate demo build. For final local-only model, research DB, actual Agent and reference-device evidence run scripts/run_phase4k_acceptance.ps1 from repository root with the exact feature branch head; it writes one evidence ZIP without seeding research Neo4j. See docs/frontend/PHASE_4_E2E_ACCEPTANCE.md and PHASE_4_FINAL_AUDIT.md for status and limitations. Do not run legacy DB-writing integration tests against research data.
 
-Development/demo fixtures are isolated under `src/data/` or are explicitly marked in the relevant Phase 1 page component. Synthetic events, risk values, paths, and Inspector context must never be presented as current production data.
+## Demo / defense
 
-## Graph Boundary
-
-The final graph engine is intentionally not selected in Phase 1. A later implementation decision must satisfy these capabilities:
-
-- directed edges
-- multigraph-style relationships
-- pan and zoom
-- drag where useful
-- node and edge selection
-- custom node and edge styles
-- Structure Mode styling
-- Impact Mode styling
-- path highlighting
-- bounded expansion
-- controlled concentric/radial Blast Radius by hop
-- Neo4j-backed data through the backend API
-
-See `frontend_phase1_handoff.md` for the complete frozen design and Phase 2 boundary.
+Use the six live workflows and clearly labeled controlled H0–H3 scenario. The isolated harness uses synthetic records and actual services, not invented real supplier relationships. Geographic coordinates denote city context; no geographic risk metric. Event-derived history is not persisted market data. Confidence is not severity. Individual path risk is not aggregate risk or financial loss. Read-only Agent provider requires a valid backend configuration. Real-time publisher and FastAPI share a process. See the final audit and demonstration instructions.

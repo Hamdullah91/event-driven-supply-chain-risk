@@ -225,7 +225,17 @@ if(!isolated)test("actual configured Agent provider query — evidence or explic
           const verified=path.length>=2&&path.every((name,i)=>i===0||pairs.some(([a,b])=>(a===path[i-1]&&b===name)||(b===path[i-1]&&a===name)));
           report.graphChecks.push({path,adjacencyVerified:verified});
         }
-        const direct=report.graphChecks.some(c=>c.adjacencyVerified&&c.path.includes("NVIDIA")&&c.path.includes("Samsung Electronics"));
+        const directedEdges=new Map(network.relationships.map(e=>[e.id,e]));
+        report.canonicalChecks=(answer.canonical_paths??[]).map(path=>{
+          const nodes=path.nodes.map(n=>n.type.toLowerCase()+":"+n.id);
+          const verified=path.edges.length===path.hop_count&&nodes.length===path.hop_count+1&&path.edges.every((edge,i)=>{
+            const actual=directedEdges.get(edge.id);
+            const ordered=edge.traversal==="FORWARD"?[edge.source,edge.target]:edge.traversal==="REVERSE"?[edge.target,edge.source]:[];
+            return actual?.source===edge.source&&actual?.target===edge.target&&actual?.relationship_type===edge.type&&ordered[0]===nodes[i]&&ordered[1]===nodes[i+1];
+          });
+          return {pathId:path.path_id,verified,nodes};
+        });
+        const direct=report.graphChecks.some(c=>c.adjacencyVerified&&c.path.includes("NVIDIA")&&c.path.includes("Samsung Electronics"))&&report.canonicalChecks.every(c=>c.verified);
         report.status=direct&&String(answer.answer??"").trim()?"EVIDENCE_RETURNED":"BLOCKED";
         report.reason=direct?"Returned dependency path adjacency independently verified; textual claims/evidence still require review.":"No independently verifiable requested dependency path returned.";
       }
