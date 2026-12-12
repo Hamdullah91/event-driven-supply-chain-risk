@@ -50,9 +50,14 @@ test("controlled actual poll_once → Neo4j → risk publisher → browser, H0-H
   await expect(canvas(page)).toHaveAttribute("data-selected-renderer-id","node:company:p4g-d");
   await expect(risk(page)).toHaveText("0.000");
   await page.getByRole("button",{name:"Fit to View"}).click();
+  // Renderer diagnostics are published on requestAnimationFrame. Wait for the
+  // explicit analyst zoom to land before recording the no-hijack baseline.
+  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+  const fittedZoom=Number(await canvas(page).getAttribute("data-zoom"));
   await page.getByRole("button",{name:"Zoom in",exact:true}).click();
-  const before=await context(page);
+  await expect.poll(async()=>Number(await canvas(page).getAttribute("data-zoom"))).toBeCloseTo(Math.min(3,fittedZoom*1.25),10);
   await shot("before-high");
+  const before=await context(page);
   const currentUpdates=()=>frames.filter(f=>f.type==="risk.updated");
   let accumulated={};
   async function stage(command,expected,severity,origins){
@@ -70,7 +75,8 @@ test("controlled actual poll_once → Neo4j → risk publisher → browser, H0-H
       const row=body.companies.find(c=>c.company_id===id);
       const hop=id==="p4g-a"||id==="p4g-o"?0:["p4g-b","p4g-c","p4g-d"].indexOf(id)+1;
       expect(row.hop_distance).toBe(hop);expect(row.propagated_risk).toBeCloseTo(score,10);
-      if(id==="p4g-b")expect(row.path_edges[0].dependency_weight).toBe(.8);
+      if(id==="p4g-b"&&score>0)expect(row.path_edges[0].dependency_weight).toBe(.8);
+      if(id==="p4g-b"&&score===0)expect([.4,.8]).toContain(row.path_edges[0].dependency_weight); // equal zero scores may use either exact edge
       accumulated[id]=union(accumulated[id]??0,score);
     }
     await expect.poll(()=>currentUpdates().length-frameStart).toBe(Object.keys(expected).length);
@@ -83,6 +89,7 @@ test("controlled actual poll_once → Neo4j → risk publisher → browser, H0-H
       const frame=observed.find(f=>f.company_id===id);
       if(frame){expect(frame.risk_level).toBe(data.risk_level);expect(frame.contributing_event_count).toBe(data.contributing_event_count);}
     }
+    console.log("PHASE4G_STAGE="+JSON.stringify({command,event:event.id,severity:event.severity,observed:observed.map(f=>({id:f.company_id,score:f.risk_score})),context:await context(page)}));
     await expect(notice(page)).toContainText("New risk data available");
     expect(await context(page)).toEqual(before);
     const automatic=calls.slice(callStart).filter(p=>p.startsWith("/risk/")||p.startsWith("/api/v1/events")||p.startsWith("/api/v1/risk"));
