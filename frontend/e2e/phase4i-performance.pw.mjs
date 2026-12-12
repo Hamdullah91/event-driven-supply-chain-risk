@@ -77,9 +77,13 @@ async function sample(page,focus,depth,graph,observations){
   await ready(page,n,e);
   const cold=await page.evaluate(()=>({
     readyMs:performance.now(),
-    resources:performance.getEntriesByType("resource").filter(r=>/\.(js|css)(\?|$)/.test(r.name)).map(r=>({path:new URL(r.name).pathname,transferBytes:r.transferSize,encodedBytes:r.encodedBodySize,durationMs:r.duration}))
+    resources:performance.getEntriesByType("resource").filter(r=>/\.(js|css)(\?|$)/.test(r.name)).map(r=>({path:new URL(r.name).pathname,transferBytes:r.transferSize,encodedBytes:r.encodedBodySize,durationMs:r.duration,fetchStartMs:r.fetchStart,responseStartMs:r.responseStart,responseEndMs:r.responseEnd}))
   }));
   const layoutMs=Number(await canvas(page).getAttribute("data-layout-ms"));
+  await expect(canvas(page)).toHaveAttribute("data-layout-run-ms",/^\d+(\.\d+)?$/);
+  await expect(canvas(page)).toHaveAttribute("data-layout-frame-ms",/^\d+(\.\d+)?$/);
+  const layoutRunMs=Number(await canvas(page).getAttribute("data-layout-run-ms"));
+  const layoutFrameMs=Number(await canvas(page).getAttribute("data-layout-frame-ms"));
   const initialLayout=await canvas(page).getAttribute("data-layout-count");
   const initialInstance=await canvas(page).getAttribute("data-renderer-instance");
   expect(initialInstance).toMatch(/^\d+$/);
@@ -123,7 +127,7 @@ async function sample(page,focus,depth,graph,observations){
     await ready(page,n,e);
     warm.push(await page.evaluate(t=>performance.now()-t,start));
   }
-  const result={nodes:n,edges:e,coldReadyMs:cold.readyMs,layoutSyncMs:layoutMs,selectionToInspectorMs:selectionMs,selectionSyncMs,
+  const result={nodes:n,edges:e,coldReadyMs:cold.readyMs,layoutSyncMs:layoutMs,layoutRunMs,layoutFrameMs,selectionToInspectorMs:selectionMs,selectionSyncMs,
     warmReadyMs:warm,panAnimationFrameIntervalsMs:stats(frames),coldResources:cold.resources,
     requestPaths:observations.requests,websocketEvents:observations.connections()};
   expect(observations.errors).toEqual([]);
@@ -131,7 +135,7 @@ async function sample(page,focus,depth,graph,observations){
   return result;
 }
 function summarize(samples) {
-  return {coldReadyMs:stats(samples.map(s=>s.coldReadyMs)),layoutSyncMs:stats(samples.map(s=>s.layoutSyncMs)),
+  return {coldReadyMs:stats(samples.map(s=>s.coldReadyMs)),layoutSyncMs:stats(samples.map(s=>s.layoutSyncMs)),layoutRunMs:stats(samples.map(s=>s.layoutRunMs)),layoutFrameMs:stats(samples.map(s=>s.layoutFrameMs)),
     selectionToInspectorMs:stats(samples.map(s=>s.selectionToInspectorMs)),selectionSyncMs:stats(samples.map(s=>s.selectionSyncMs)),warmReadyMs:stats(samples.flatMap(s=>s.warmReadyMs))};
 }
 
@@ -224,11 +228,15 @@ async function runLifecycle(page,focus,depth,graph,observations,nativeSocket,dia
       expect(counts).toEqual({created:cycle,destroyed:cycle,active:0,resizeBindings:0});
       if([3,6,9,12].includes(cycle)){
         await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
-        const first=await memorySnapshot(cdp);
-        const row={cycle,...counts,...first};
+        // V8/Blink can defer releasing a recently detached dense workspace.
+        // Diagnostic A/B verified the same detached tree clears after one
+        // fixed 100ms settling interval and a second full collection.
+        // Keep both raw observations; the unchanged guards use settled values.
+        const immediate=await memorySnapshot(cdp);
+        await page.waitForTimeout(100);
+        const settled=await memorySnapshot(cdp);
+        const row={cycle,...counts,...settled,immediate};
         if(diagnostic){
-          await page.waitForTimeout(100);
-          row.settled=await memorySnapshot(cdp);
           row.attachedElements=await page.evaluate(()=>document.querySelectorAll("*").length);
           row.weakTargets=await page.evaluate(()=>window.__phase4iWeakTargets.filter(x=>x.ref.deref()).map(({cycle,selector})=>({cycle,selector})));
         }
@@ -253,7 +261,7 @@ async function runLifecycle(page,focus,depth,graph,observations,nativeSocket,dia
       nodeGrowth:Math.max(500,.25*warm.nodes),listenerGrowth:Math.max(100,.25*warm.listeners),documentGrowth:1};
     const growth={heapGrowthBytes:last.heapUsedBytes-warm.heapUsedBytes,nodeGrowth:last.nodes-warm.nodes,
       listenerGrowth:last.listeners-warm.listeners,documentGrowth:last.documents-warm.documents};
-    const report={cycles,graphInstances,samples,growth,guards,networkRequests,websocketEvents:observations.connections(),errors:observations.errors};
+    const report={cycles,graphInstances,samples,growth,guards,networkRequests,websocketEvents:observations.connections(),errors:observations.errors,memoryProtocol:"two full collections separated by fixed 100ms settling interval; immediate readings retained; compare settled cycle3 vs12"};
     if(diagnostic){
       try {
         const {detachedNodes}=await cdp.send("DOM.getDetachedDomNodes");
@@ -310,7 +318,7 @@ test("Phase 4I actual Overview readiness and deferred asset isolation",async({br
       if(await page.locator("[data-overview-event]").count())await expect(page.getByTestId("overview-impact-count")).toBeVisible();
       await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
       const result=await page.evaluate(()=>({readyMs:performance.now(),
-        resources:performance.getEntriesByType("resource").filter(r=>/\.(js|css)(\?|$)/.test(r.name)).map(r=>({path:new URL(r.name).pathname,transferBytes:r.transferSize,encodedBytes:r.encodedBodySize,durationMs:r.duration}))}));
+        resources:performance.getEntriesByType("resource").filter(r=>/\.(js|css)(\?|$)/.test(r.name)).map(r=>({path:new URL(r.name).pathname,transferBytes:r.transferSize,encodedBytes:r.encodedBodySize,durationMs:r.duration,fetchStartMs:r.fetchStart,responseStartMs:r.responseStart,responseEndMs:r.responseEnd}))}));
       expect(result.resources.filter(r=>/cytoscape|ChartSurfaces|GeoMap|DemoApp|LiveNetworkPage|LiveRiskAnalysisPage/i.test(r.path))).toEqual([]);
       await expect(page.getByLabel("WebSocket CONNECTED")).toBeVisible();
       expect(observations.errors).toEqual([]);
@@ -402,4 +410,25 @@ test("Phase 4I synthetic memory diagnosis: locator vs direct navigation",async({
   await writeFile(testInfo.outputPath("phase4i-memory-diagnosis.json"),JSON.stringify(reports,null,2));
   // This is diagnostic evidence, not an acceptance gate. The independent
   // normal lifecycle cases retain their original strict regression guards.
+});
+
+
+test("Phase 4I synthetic deferred workspace failure stays inside existing shell",async({page})=>{
+  const graph=fixtureGraph(100),errors=[];
+  page.on("pageerror",e=>errors.push(e.message));
+  await intercept(page,graph);
+  let blocked=0;
+  await page.route(/\/assets\/LiveIntelligencePage-[^/]+\.js(?:\?.*)?$/,route=>{blocked++;return route.abort("failed");});
+  await page.goto(navUrl("bench-0",1));
+  await ready(page,100,200);
+  const nav=page.getByRole("navigation",{name:"Primary navigation"});
+  await nav.getByRole("button",{name:"Intelligence",exact:true}).click();
+  await expect(page.getByRole("alert")).toContainText("Workspace unavailable");
+  await expect(nav).toBeVisible();
+  await expect(page.getByRole("button",{name:"Reload application"})).toBeVisible();
+  expect(blocked).toBeGreaterThan(0);
+  await page.evaluate(hash=>{location.hash=hash;},navUrl("bench-0",1).slice(1));
+  await ready(page,100,200);
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  expect(errors).toEqual([]);
 });

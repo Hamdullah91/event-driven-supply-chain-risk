@@ -155,13 +155,26 @@ export function useCytoscape({ projection, visibleIds, selectedRendererId, reset
     const host = container.current;
     if (!core || core.destroyed() || !host) return;
     let cancelled = false;
+    let layoutFrame: number | undefined;
     try {
       const previousLayouts = lifecycle.current.layoutCount;
       const started = performance.now();
       syncStructureRenderer(core, lifecycle.current, projection, visibleIds, selectedRendererId, resetVersion, stale, emphasisIds);
       const elapsed = performance.now() - started;
       host.dataset.syncMs = String(elapsed);
-      if (previousLayouts !== lifecycle.current.layoutCount) host.dataset.layoutMs = String(elapsed);
+      if (previousLayouts !== lifecycle.current.layoutCount) {
+        host.dataset.layoutMs = String(elapsed);
+        host.dataset.layoutRunMs = String(lifecycle.current.layoutRunMs ?? 0);
+        delete host.dataset.layoutFrameMs;
+        const syncEnded = performance.now();
+        // Browser-local two-frame readiness proxy, not a GPU paint measurement.
+        layoutFrame = requestAnimationFrame(() => {
+          layoutFrame = requestAnimationFrame(() => {
+            layoutFrame = undefined;
+            if (!cancelled) host.dataset.layoutFrameMs = String(performance.now() - syncEnded);
+          });
+        });
+      }
       queueMicrotask(() => { if (!cancelled) setFailure(null); });
       host.dataset.graphReady = "true";
       host.dataset.emphasisCount=String(core.elements(".graph-emphasis").length);
@@ -178,7 +191,7 @@ export function useCytoscape({ projection, visibleIds, selectedRendererId, reset
         if (!cancelled) setFailure("The live graph could not be rendered. No alternate topology is substituted; use the returned text lists.");
       });
     }
-    return () => { cancelled = true; };
+    return () => { cancelled = true; if (layoutFrame !== undefined) cancelAnimationFrame(layoutFrame); };
   }, [core, projection, visibleIds, selectedRendererId, resetVersion, stale, emphasisIds]);
 
   return { container, core, failure, hoverText, zoom };

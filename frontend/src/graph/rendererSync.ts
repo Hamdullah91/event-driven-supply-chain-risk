@@ -8,11 +8,12 @@ export type RendererState = {
   resetVersion: number;
   layoutCount: number;
   layout: Layouts | null;
+  layoutRunMs: number | null;
   visibleIds: ReadonlySet<string> | null;
 };
 
 export function newRendererState(): RendererState {
-  return { topologyKey: null, projection: null, focusId: null, resetVersion: -1, layoutCount: 0, layout: null, visibleIds: null };
+  return { topologyKey: null, projection: null, focusId: null, resetVersion: -1, layoutCount: 0, layout: null, layoutRunMs: null, visibleIds: null };
 }
 
 function visibleElements(cy: Core) { return cy.elements().filter(element => !element.hasClass("graph-hidden")); }
@@ -93,7 +94,9 @@ export function syncStructureRenderer(
         nodeDimensionsIncludeLabels: true, spacingFactor: 1.55, animate: false, fit: false,
         ...(focus.length ? { roots: focus } : {}),
       });
+      const layoutStarted = performance.now();
       state.layout.run();
+      state.layoutRunMs = performance.now() - layoutStarted;
       if (!projection.positions && previousFocus && !resetRequested && projection.focusId) {
         const currentFocus = cy.getElementById(projection.focusId).position();
         const dx = previousFocus.x - currentFocus.x, dy = previousFocus.y - currentFocus.y;
