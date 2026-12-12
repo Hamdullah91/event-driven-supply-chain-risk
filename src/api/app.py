@@ -10,6 +10,7 @@ from src.api.routes.events import router as events_router
 from src.api.routes.health import router as health_router
 from src.api.routes.risk import router as risk_router
 from src.api.routes.ranking import router as ranking_router
+from src.api.routes.geography import router as geography_router
 from src.api.routes.websocket import router as websocket_router
 from src.config.settings import settings
 from src.ingestion.news.runtime import news_poller_runtime
@@ -47,6 +48,7 @@ def create_app() -> FastAPI:
     app.include_router(search_router)
     app.include_router(risk_router)
     app.include_router(ranking_router)
+    app.include_router(geography_router)
     app.include_router(agent_router)
     app.include_router(websocket_router)
     return app
