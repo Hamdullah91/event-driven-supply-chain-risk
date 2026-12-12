@@ -85,9 +85,10 @@ jobs:
           path: ${{ runner.temp }}/phase4i-performance
           if-no-files-found: ignore
           retention-days: 30
-      - name: Report production dependency advisories
-        continue-on-error: true
+      - name: Require zero reported production dependency advisories
         run: npm audit --omit=dev
+      - name: Report full dependency audit (including development)
+        run: npm audit --json
       - name: Verify clean working tree
         working-directory: .
         run: test -z "$(git status --porcelain)"
