@@ -61,7 +61,7 @@ Date: 2026-12-12 PKT. Scope: 4A baseline and 4B Structure milestone closed; fina
 | 4D-07 | Chart acceptance | COMPLETE — hosted actual API/browser and local acceptance; seven screenshots reviewed |
 | 4E-01 | Geographic data gate | COMPLETE — hosted and local independent audit passed |
 | 4E-02 | Map/table | COMPLETE — hosted and local visual acceptance passed |
-| 4E-03 | Geographic aggregate | CONDITIONAL — explicitly unavailable, proposed non-implementation pending owner confirmation |
+| 4E-03 | Geographic aggregate | DEFERRED — owner approved conditional unavailable state; facility/country context retained |
 | 4F-01 | Overview | NOT STARTED |
 | 4F-02 | Events | NOT STARTED |
 | 4F-03 | Network | NOT STARTED |
@@ -127,7 +127,7 @@ Owner authorized 4D. Phase 4C closure run 48896170855 all jobs successful. See P
 
 Owner local acceptance at exact 52462573cb116ff68a5b3b619f6de8acc74fb527 passed after namespacing sibling React keys; hosted repeated hop scope regression also passed. Exact-head workflow 48900327479 all three jobs successful: 421 backend, 69 frontend, 33 integrity, 3 hosted Structure + 2 isolated Impact + 2 analytics API/browser cases. Local 1 passed (15.1s; 34.4s total), seven PNGs and both JSON records independently reviewed, no page errors, clean tracking tree, six Event metadata tuples unchanged. Complete 51-company ranking and matrix at H1–3, four company sample parity per scope, 49 zero-Event companies; test-origin scores .750 NVIDIA/TSMC. See PHASE_4D_ANALYTICS_REPORT.md for precise scope, timing, screenshot findings, remaining data/WS/security/performance limitations. 7/7 milestone requirements addressed. Final P4-T/C gates remain open. No 4E started, main merge or tag. Closure documentation-only CI to verify before 4E.
 
-## Phase 4E in progress
+## Phase 4E implementation and closure
 
 Owner authorized 4E. Phase 4D closure run 48902409936 success. See PHASE_4E_GEOGRAPHY_REPORT.md. Additive bounded read-only /api/v1/geography exposes canonical site associations and source-backed city coordinates, not precise facility or HQ coordinates. Offline Natural Earth map and tables, filters, exact Facility Inspector, explicit OCCURS_AT vs AFFECTS distinction. Conditional geo-risk aggregation remains unavailable pending owner confirmation of proposed non-implementation. At cfecb4d CI 48963011476 all three jobs pass: 437 backend, 73 frontend, 33 integrity, 3 Structure + 6 isolated API/browser cases. Generic independent DB audit added to hosted/local suite at f17b8f3. Actual research-data and screenshot review pending. No new dependencies, no main or research DB modifications, no 4F.
 
@@ -138,3 +138,7 @@ At d6b0dfd, workflow 48963730497 all three jobs success: 437 backend, 73 fronten
 ### Phase 4E supported scope acceptance — PASS
 
 Exact 8cc6ae6 documentation CI 48964092891 all three jobs succeeded. Local read-only Edge 159.0.4402.55 test 1 passed (20.6s, 26.2s total) using fresh test ports 18000/15173 to avoid existing servers. Six PNGs and both JSON records independently reviewed. Complete 51/13/11/6/6/3 Company/Facility/Location/Country/Event/Industry population verified against direct Neo4j audit; 13 mappable facilities, 11 sourced cities, 6 Companies with facilities, 1 explicit Event site (test origin); zero external requests/page errors, geographic snapshot unchanged, clean tree. 4E-01/02 complete; 4E-03 conditional geographic aggregate unavailable, missing approved attribution metric documented, owner deferral confirmation still pending. See 4E report for visual limitations, sparse coverage and WS warnings. No 4F or main changes.
+
+### Phase 4E gate — COMPLETE (milestone level, conditional deferral approved)
+
+Owner approved deferring 4E-03 after successful actual local acceptance. Section 10.3 permits documented deferral for missing approved geographic grouping/metric; retain the existing secondary Geography lens, no standalone map page or unsupported risk heatmap. 4E-01/02 complete and conditional 4E-03 deferred, not implemented. CI at ab2cc63 run 48969143213 completed successfully. 5/11 milestones closed (count, not effort-weighted). No 4F started, no main merge. Final pipeline/streaming/performance/visual/security acceptance remains open.
