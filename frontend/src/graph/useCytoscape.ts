@@ -128,7 +128,9 @@ export function useCytoscape({ projection, visibleIds, selectedRendererId, reset
       const previousLayouts = lifecycle.current.layoutCount;
       const started = performance.now();
       syncStructureRenderer(core, lifecycle.current, projection, visibleIds, selectedRendererId, resetVersion, stale, emphasisIds);
-      if (previousLayouts !== lifecycle.current.layoutCount) host.dataset.layoutMs = String(performance.now() - started);
+      const elapsed = performance.now() - started;
+      host.dataset.syncMs = String(elapsed);
+      if (previousLayouts !== lifecycle.current.layoutCount) host.dataset.layoutMs = String(elapsed);
       queueMicrotask(() => { if (!cancelled) setFailure(null); });
       host.dataset.graphReady = "true";
       host.dataset.emphasisCount=String(core.elements(".graph-emphasis").length);

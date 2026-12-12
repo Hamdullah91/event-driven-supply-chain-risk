@@ -1,4 +1,4 @@
-import type { Core, ElementDefinition, Layouts } from "cytoscape";
+import type { Core, CollectionReturnValue, ElementDefinition, Layouts } from "cytoscape";
 import type { GraphProjection } from "./structureProjection";
 
 export type RendererState = {
@@ -8,10 +8,11 @@ export type RendererState = {
   resetVersion: number;
   layoutCount: number;
   layout: Layouts | null;
+  visibleIds: ReadonlySet<string> | null;
 };
 
 export function newRendererState(): RendererState {
-  return { topologyKey: null, projection: null, focusId: null, resetVersion: -1, layoutCount: 0, layout: null };
+  return { topologyKey: null, projection: null, focusId: null, resetVersion: -1, layoutCount: 0, layout: null, visibleIds: null };
 }
 
 function visibleElements(cy: Core) { return cy.elements().filter(element => !element.hasClass("graph-hidden")); }
@@ -31,6 +32,14 @@ export function centerFocus(cy: Core, focusId: string | null) {
   if (!focusId) return;
   const node = cy.getElementById(focusId);
   if (node.length && !node.hasClass("graph-hidden")) cy.center(node);
+}
+
+// Change only membership differences. Clearing/reapplying every class on
+// every selection causes needless style invalidation on dense canvases.
+function syncClass(cy: Core, name: string, desired: CollectionReturnValue) {
+  const previous = cy.elements("." + name);
+  previous.difference(desired).removeClass(name);
+  desired.difference(previous).addClass(name);
 }
 
 function dataCopy(definition: ElementDefinition): ElementDefinition {
@@ -66,9 +75,11 @@ export function syncStructureRenderer(
         else current.data({ ...definition.data });
       }
     }
-    cy.elements().removeClass("graph-focus graph-muted graph-emphasis graph-primary graph-labelled graph-hover");
-    if (projection.focusId) cy.getElementById(projection.focusId).addClass("graph-focus");
-    cy.elements().forEach(element => { element.toggleClass("graph-hidden", !visibleIds.has(element.id())); });
+    syncClass(cy, "graph-focus", projection.focusId ? cy.getElementById(projection.focusId) : cy.collection());
+    cy.elements(".graph-hover").removeClass("graph-hover");
+    if (dataChanged || state.visibleIds !== visibleIds) {
+      syncClass(cy, "graph-hidden", cy.elements().filter(element => !visibleIds.has(element.id())));
+    }
   });
 
   if (topologyChanged || resetRequested) {
@@ -90,7 +101,7 @@ export function syncStructureRenderer(
       }
       state.layoutCount++;
     }
-    cy.batch(() => cy.elements().forEach(element => { element.toggleClass("graph-hidden", !visibleIds.has(element.id())); }));
+    cy.batch(() => syncClass(cy, "graph-hidden", cy.elements().filter(element => !visibleIds.has(element.id()))));
     if (focusChanged || resetRequested) fitVisible(cy, projection);
     else cy.viewport(viewport);
     state.topologyKey = projection.topologyKey;
@@ -99,22 +110,19 @@ export function syncStructureRenderer(
   }
 
   state.projection = projection;
+  state.visibleIds = visibleIds;
   cy.batch(() => {
     const visible = visibleElements(cy);
-    if (visible.edges().length <= 14) visible.edges().addClass("graph-labelled");
-    if (emphasisIds) {
-      const related = visible.filter(element => emphasisIds.has(element.id()));
-      visible.difference(related).addClass("graph-muted");
-      related.addClass("graph-emphasis");
-      if (selectedId && visibleIds.has(selectedId)) cy.getElementById(selectedId).addClass("graph-primary");
-      return;
+    const edges = visible.edges();
+    syncClass(cy, "graph-labelled", edges.length <= 14 ? edges : cy.collection());
+    const selected = selectedId && visibleIds.has(selectedId) ? cy.getElementById(selectedId) : cy.collection();
+    let related = cy.collection();
+    if (emphasisIds) related = visible.filter(element => emphasisIds.has(element.id()));
+    else if (selected.length) {
+      related = (selected.nodes().length ? selected.closedNeighborhood() : selected.union(selected.edges().connectedNodes())).intersection(visible);
     }
-    if (!selectedId || !visibleIds.has(selectedId)) return;
-    const selected = cy.getElementById(selectedId);
-    if (selected.empty()) return;
-    const related = selected.nodes().length ? selected.closedNeighborhood() : selected.union(selected.edges().connectedNodes());
-    visible.difference(related).addClass("graph-muted");
-    related.intersection(visible).addClass("graph-emphasis");
-    selected.addClass("graph-primary");
+    syncClass(cy, "graph-muted", emphasisIds || selected.length ? visible.difference(related) : cy.collection());
+    syncClass(cy, "graph-emphasis", related);
+    syncClass(cy, "graph-primary", selected);
   });
 }

@@ -123,3 +123,40 @@ describe("Phase 4B validated Structure projection", () => {
     expect(cy.destroyed()).toBe(true);
   });
 });
+
+describe("Phase 4I incremental renderer styling", () => {
+  it("keeps exact class membership across repeated selections, filters and explicit path emphasis", () => {
+    const input = projected(graph());
+    const cy = cytoscape({ headless: true, styleEnabled: true, style: structureStyles, elements: [] });
+    try {
+      const state = newRendererState(), all = filterStructure(input, "ALL", "ALL"), supplies = filterStructure(input, "ALL", "SUPPLIES");
+      const ids = (name: string) => cy.elements("." + name).map(e => e.id()).sort();
+      const update = (selected: string | null, visible = all, emphasis?: Set<string>) =>
+        syncStructureRenderer(cy, state, input, visible.ids, selected, 0, false, emphasis);
+      update(null);
+      const layoutCount = state.layoutCount;
+      update(edgeRendererId("parallel"));
+      expect(ids("graph-primary")).toEqual([edgeRendererId("parallel")]);
+      expect(ids("graph-emphasis")).toEqual([edgeRendererId("parallel"), nodeRendererId("a"), nodeRendererId("b")].sort());
+      expect(ids("graph-muted")).toContain(edgeRendererId("a"));
+      const before = ids("graph-emphasis");
+      update(edgeRendererId("parallel"));
+      expect(ids("graph-emphasis")).toEqual(before);
+      update(edgeRendererId("reverse"));
+      expect(ids("graph-primary")).toEqual([edgeRendererId("reverse")]);
+      expect(ids("graph-emphasis")).not.toContain(edgeRendererId("parallel"));
+      update(null, supplies, new Set([edgeRendererId("reverse"), nodeRendererId("b")]));
+      expect(ids("graph-hidden")).toContain(edgeRendererId("reverse"));
+      expect(ids("graph-emphasis")).toEqual([nodeRendererId("b")]);
+      update(null, all, new Set([edgeRendererId("reverse"), nodeRendererId("b")]));
+      expect(ids("graph-emphasis")).toEqual([edgeRendererId("reverse"), nodeRendererId("b")].sort());
+      update(null);
+      expect(ids("graph-hidden")).toEqual([]);
+      expect(ids("graph-primary")).toEqual([]);
+      expect(ids("graph-muted")).toEqual([]);
+      expect(ids("graph-emphasis")).toEqual([]);
+      expect(ids("graph-focus")).toEqual([nodeRendererId("a")]);
+      expect(state.layoutCount).toBe(layoutCount);
+    } finally { cy.destroy(); }
+  });
+});
