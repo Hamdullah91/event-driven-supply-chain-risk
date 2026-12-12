@@ -33,6 +33,7 @@ export function adaptGeography(dto:GeoSnapshot):GeoSnapshot {
   const refs=new Set<string>(),edgeIds=new Set<string>();
   for(const n of dto.nodes){
     if(!n||!kinds.includes(n.kind)||!isText(n.id)||!isText(n.name)||refs.has(key(n.kind,n.id)))fail();
+    if([n.city,n.region,n.coordinate_source,n.verification_status,n.source_type,n.facility_type,n.severity].some(v=>v!==null&&typeof v!=="string"))fail();
     if(n.kind==="Location"){
       if(!["CITY_SOURCE_BACKED","MISSING","INVALID","UNSOURCED_OR_UNTYPED"].includes(n.coordinate_status))fail();
       if(n.coordinate_status==="CITY_SOURCE_BACKED"&&!hasCityPoint(n))fail();
@@ -43,6 +44,7 @@ export function adaptGeography(dto:GeoSnapshot):GeoSnapshot {
   for(const k of kinds)if(dto.counts[k]!==dto.nodes.filter(n=>n.kind===k).length)fail();
   for(const e of dto.links){
     if(!e||!isText(e.id)||edgeIds.has(e.id)||!allowed.has(e.source_kind+"|"+e.type+"|"+e.target_kind)||!refs.has(key(e.source_kind,e.source_id))||!refs.has(key(e.target_kind,e.target_id))||(e.confidence!==null&&!finite(e.confidence,0,1)))fail();
+    if([e.verification_status,e.source].some(v=>v!==null&&typeof v!=="string"))fail();
     edgeIds.add(e.id);
   }
   return dto;

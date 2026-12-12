@@ -23,6 +23,9 @@ test("isolated actual geography: complete bounded data, city markers, canonical 
   page.on("request",req=>{const u=new URL(req.url());if(u.protocol.startsWith("http")&&!["127.0.0.1","localhost"].includes(u.hostname))external.push(req.url());if(u.pathname==="/api/v1/geography")geoRequests.push(req.url());});
   await page.goto(route);
   await expect(page.getByTestId("geo-map")).toBeVisible();
+  const initialGeoRequests=geoRequests.length;
+  expect(initialGeoRequests).toBeGreaterThanOrEqual(1);
+  expect(initialGeoRequests).toBeLessThanOrEqual(2); // development StrictMode may cancel an initial request
   await expect(page.getByTestId("geo-coverage")).toContainText("2/6");
   await expect(page.getByTestId("geo-coverage")).toContainText("2/5");
   await expect(page.getByRole("table",{name:"Facility geographic context"}).locator("tbody tr")).toHaveCount(6);
@@ -82,7 +85,7 @@ test("isolated actual geography: complete bounded data, city markers, canonical 
   await expect(page.getByTestId("geo-map")).toHaveCount(0);
   await page.getByRole("button",{name:"GEOGRAPHY",exact:true}).click();
   await expect(page.getByTestId("geo-map")).toBeVisible();
-  expect(geoRequests.length).toBe(1); // cached snapshot, filters/Inspector/viewport local only
+  expect(geoRequests.length).toBe(initialGeoRequests); // cached snapshot, filters/Inspector/viewport local only
   expect(external).toEqual([]);
   expect(errors).toEqual([]);
   await page.route("**/api/v1/geography",r=>r.fulfill({status:503,json:{detail:"Controlled geography failure"}}));
