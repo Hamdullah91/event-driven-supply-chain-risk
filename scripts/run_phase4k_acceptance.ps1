@@ -62,7 +62,7 @@ try {
             Invoke-Check "frontend-tests" { npm test }
             Invoke-Check "build" { npm run build }
             if ($steps["build"].exitCode -eq 0) {
-                Invoke-Check "build-boundary" { & $python -m scripts.audit_phase4k_build (Join-Path $output "build-audit.json") }
+                Invoke-Check "build-boundary" { & $python (Join-Path $root "scripts\audit_phase4k_build.py") (Join-Path $output "build-audit.json") }
                 Invoke-Browser "actual-product-and-provider" @("e2e/phase4f-product.pw.mjs")
                 Invoke-Browser "actual-contracts" @("e2e/phase4h-contracts.pw.mjs","e2e/phase4e-live.pw.mjs")
                 Invoke-Browser "actual-release" @("e2e/phase4k-release.pw.mjs")

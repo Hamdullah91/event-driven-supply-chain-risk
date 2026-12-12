@@ -9,11 +9,11 @@ Final Year Project for detecting supply-chain disruption events, maintaining a d
 ```text
 SEC 10-K → Async Crawler → Parser → spaCy → Entity Resolution → Neo4j Baseline KG
 News API → Deduplication → DistilBERT → spaCy → Validation → Dynamic Neo4j Events
-Dynamic KG → 3-Hop Distance-Decay Risk Engine → FastAPI REST / WebSockets
+Dynamic KG → 3-Hop Distance-Decay Risk Engine → FastAPI REST / WebSockets → React analytical workspace
 User Query → Agentic RAG → Cypher Generator → Safety Validator → Neo4j → Grounded Explanation
 ```
 
-The backend/frontend contract readiness audit (Phase 0) is complete. React frontend implementation has not started yet.
+The backend/frontend contract readiness audit (Phase 0) is complete. The live React frontend is implemented on the Phase 4 feature branch; final owner-environment acceptance remains open.
 
 ## Scope
 
@@ -145,11 +145,7 @@ Python, asyncio, httpx, Pydantic, spaCy, Transformers/DistilBERT, PyTorch, sciki
 
 ## Testing
 
-The historical Phase 0 regression gate passed **372 tests**. Current exact-head results and environment-specific exclusions are recorded in the final acceptance report. Run the automated suite with:
-
-```powershell
-pytest -q
-```
+The historical Phase 0 regression gate passed **372 tests**. Current exact-head results and environment-specific exclusions are recorded in the final acceptance report. Run the full automated suite only against a disposable test database; legacy DB integration tests write fixture records. For the existing research database use the guarded read-only final batch documented in the final audit.
 
 Live Neo4j audits/integration checks are performed separately where unit tests alone cannot verify database completeness. The Phase 0 C6 live integration verifier passed after validating the live API/graph integration path.
 
