@@ -73,8 +73,8 @@ Date: 2026-12-12 PKT. Scope: 4A baseline and 4B Structure milestone closed; fina
 | 4G-02 | Deterministic real-pipeline scenario | COMPLETE — hosted/local actual poller, graph, publisher and browser |
 | 4G-03 | Runtime safety | COMPLETE — isolated fixture guards and cleanup evidence |
 | 4G-04 | Real-time acceptance | COMPLETE — milestone P0 controlled proof passed |
-| 4H-01 | Contract implementation protocol | NOT STARTED |
-| 4H-02 | Data-quality analysis | PARTIAL BASELINE ONLY |
+| 4H-01 | Contract implementation protocol | IMPLEMENTED — final hosted/local acceptance pending |
+| 4H-02 | Data-quality analysis | AUDIT IMPLEMENTED — actual research data pending |
 | 4I-01 | Graph/React performance | NOT STARTED |
 | 4I-02 | Bundle/dependency security | PARTIAL BASELINE ONLY |
 | 4I-03 | Benchmarks | PARTIAL BASELINE ONLY |
@@ -157,3 +157,8 @@ Exact 3c31f5e run 48973334346 and implementation ae144bc run 48972620695 both co
 ## Phase 4G closure — COMPLETE (milestone level)
 
 Exact 3ade3fe CI 49007838263 all four jobs green: 448 backend/one warning, 80 frontend/19 files, 33 integrity, lint/build, 3 Structure +8 inherited isolated +1 controlled pipeline browser case. Actual local test 1 passed (25.2s;36.3s total), clean synchronized tree, isolated runtime cleanup reported. Owner ZIP independently reviewed five screenshots, eight JSON records and two logs. Real poll_once and EventPipeline after explicitly controlled article/classifier/NLP boundary, actual Neo4j and native WS: 3 Events, 3 news records, unchanged 7 Company/6 edge topology, 13 risk frames/2 handshakes, H0–H3 score and exact target parity, H4/unrelated/duplicate excluded, unknown zero, no auto risk/Event refetch, preserved active path/viewport, refresh failure retry/dismiss and reconnect reconciliation passed. D .147 after first Event and .230594 aggregate after second, unchanged by unknown Event. Zero page errors; proxy warnings and sparse fixture Neo4j metadata warnings remain. See PHASE_4G_REALTIME_REPORT.md for exact limits and visual findings. Mandatory controlled proof passed, natural-news classifier accuracy not established by controlled input. Final-head gates remain open. 7/11 milestones closed; no further 4H work started or main merge.
+
+
+## Phase 4H remaining contract integration — in progress
+
+Owner authorized remaining 4H after 4G closure 3e20d72, CI 49015158163 success. See PHASE_4H_CONTRACT_REPORT.md. Reuse prior 4D ranking, 4E geography and 4G real-pipeline fixture. Additive Agent typed canonical paths/direction/evidence and Event detail graph_associations, exact Structure revalidation, safe URL and name-only fallback. Read-only data-quality audit implemented. Corrected head fe7f980 run 49016645101 backend452/frontend82/33 integrity/3 Structure pass, remaining hosted jobs running at report snapshot; previous cca56c1 nine isolated cases including exact 4H contract passed, 4G passed. Actual research graph audit and local screenshots pending. No 4I or main merge.
