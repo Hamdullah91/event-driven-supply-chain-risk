@@ -62,13 +62,13 @@ Date: 2026-12-12 PKT. Scope: 4A baseline and 4B Structure milestone closed; fina
 | 4E-01 | Geographic data gate | COMPLETE — hosted and local independent audit passed |
 | 4E-02 | Map/table | COMPLETE — hosted and local visual acceptance passed |
 | 4E-03 | Geographic aggregate | DEFERRED — owner approved conditional unavailable state; facility/country context retained |
-| 4F-01 | Overview | NOT STARTED |
-| 4F-02 | Events | NOT STARTED |
-| 4F-03 | Network | NOT STARTED |
-| 4F-04 | Companies/profile | NOT STARTED |
-| 4F-05 | Risk Analysis | NOT STARTED |
-| 4F-06 | Intelligence | NOT STARTED |
-| 4F-07 | Search/Inspector/evidence/shell | NOT STARTED |
+| 4F-01 | Overview | IMPLEMENTED — hosted integrated browser pass; local acceptance pending |
+| 4F-02 | Events | IMPLEMENTED — hosted integrated browser pass; local acceptance pending |
+| 4F-03 | Network | IMPLEMENTED — hosted integrated browser pass; local acceptance pending |
+| 4F-04 | Companies/profile | IMPLEMENTED — hosted integrated browser pass; local acceptance pending |
+| 4F-05 | Risk Analysis | IMPLEMENTED — hosted integrated browser pass; local acceptance pending |
+| 4F-06 | Intelligence | IMPLEMENTED — hosted integrated browser pass; local acceptance pending |
+| 4F-07 | Search/Inspector/evidence/shell | IMPLEMENTED — hosted integrated browser pass; local acceptance pending |
 | 4G-01 | Publication/invalidation | NOT STARTED |
 | 4G-02 | Deterministic real-pipeline scenario | NOT STARTED |
 | 4G-03 | Runtime safety | NOT STARTED |
@@ -88,7 +88,7 @@ Date: 2026-12-12 PKT. Scope: 4A baseline and 4B Structure milestone closed; fina
 | 4K-04 | Full-stack evaluation/research claims | NOT RUN |
 | 4K-05 | Verification/status rules | NOT RUN |
 
-P4-T01, T02, T03, T04, T05, T06, T07, T08, T09, T10, T11, T12, T13, T14, T15, T16, T17, T18, T19, T20, T21, T22, T23, T24, T25: final acceptance NOT RUN. Initial Phase 4A browser smoke/benchmark is not a substitute. C01/C02 verified; C03/C04 partially evidenced; C05–C40 remain open for final-head audit (including retesting inherited invariants). No scope deferrals approved. Sequence 4A -> 4B -> 4C -> 4D -> 4E (conditional) -> 4F -> 4G -> 4I -> 4J -> 4K, with 4H extensions only when required by dependent milestones and early tests throughout. Owner authorized 4B after 4A, 4C after 4B, 4D after 4C, 4E after 4D; 4F not authorized.
+P4-T01, T02, T03, T04, T05, T06, T07, T08, T09, T10, T11, T12, T13, T14, T15, T16, T17, T18, T19, T20, T21, T22, T23, T24, T25: final acceptance NOT RUN. Initial Phase 4A browser smoke/benchmark is not a substitute. C01/C02 verified; C03/C04 partially evidenced; C05–C40 remain open for final-head audit (including retesting inherited invariants). No scope deferrals approved. Sequence 4A -> 4B -> 4C -> 4D -> 4E (conditional) -> 4F -> 4G -> 4I -> 4J -> 4K, with 4H extensions only when required by dependent milestones and early tests throughout. Owner authorized 4B after 4A, 4C after 4B, 4D after 4C, 4E after 4D; 4F subsequently authorized after 4E closure; 4G not authorized.
 
 ## Exit gate evidence (completed)
 
@@ -142,3 +142,8 @@ Exact 8cc6ae6 documentation CI 48964092891 all three jobs succeeded. Local read-
 ### Phase 4E gate — COMPLETE (milestone level, conditional deferral approved)
 
 Owner approved deferring 4E-03 after successful actual local acceptance. Section 10.3 permits documented deferral for missing approved geographic grouping/metric; retain the existing secondary Geography lens, no standalone map page or unsupported risk heatmap. 4E-01/02 complete and conditional 4E-03 deferred, not implemented. CI at ab2cc63 run 48969143213 completed successfully. 5/11 milestones closed (count, not effort-weighted). No 4F started, no main merge. Final pipeline/streaming/performance/visual/security acceptance remains open.
+
+
+## Phase 4F integration — in progress
+
+See PHASE_4F_PRODUCT_REPORT.md. Owner authorized 4F after 4E closure f1542c2 (run 48970601767 success). All seven supported implementation areas integrated across existing six pages; no risk engine changes. Actual overlapping industry directory defect fixed at ae144bc with one row per Company, additive industry_ids, stable pagination and truthful singular ID. Exact-head run 48972620695 frontend and isolated jobs success: 75 frontend / 19 files, 33 integrity, three Structure + eight isolated API/browser cases. Full backend job still installing at documentation snapshot; preceding head had 437 backend tests passed. Actual 51-company/6-Event research graph browser acceptance, screenshot review and non-intercepted Agent provider evidence remain pending. No closure, no 4G, no merge. Overall 5/11 closed.

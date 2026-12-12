@@ -68,3 +68,8 @@ Post-fix d6b0dfd: initial JS575.24/160.80kB gzip, lazy GeoMap74.61/31.53, Geogra
 ## Phase 4E actual local observation
 
 8cc6ae6 local Edge 159.0.4402.55, fresh ports 18000/15173: one direct geographic HTTP retrieval 592.6ms (90 links/90 selected nodes), two browser geography requests, zero external/page errors, test 20.6s (26.2s total). Single observation, not repeated latency/page readiness. Six screenshots reviewed: nearby city marker overlap, compact map hit targets, long coordinate/ID wraps, tall geography/ranking page and full-page sticky shell overlap carried to 4F/4J; actual narrow viewport preserved separate Inspector. Existing WS ECONNABORTED and security advisories remain.
+
+
+## Phase 4F hosted integrated build and browser observation
+
+ae144bc run 48972620695 frontend: initial JS 590.32/164.73 kB gzip (4E 575.24/160.80), CSS 128.87/18.33 (4E 121.41/17.13), lazy GeographyPanel 13.57/3.67 and CSS2.77/.84, GeoMap74.61/31.53, Cytoscape435.52/138.03, ChartSurfaces445.78/125.86. Existing 19 npm advisories (10 moderate, 6 high, 3 critical), 2 high production; unchanged. Integrated isolated case 9.3s / eight cases 38.6s, synthetic population, 12 screenshots generated and no page errors/duplicate-key warnings. Not page readiness, repeated latency or final visual audit; local evidence pending. Overview uses bounded aggregates, not per-company ranking requests. Existing WS proxy warnings remain for 4G. Final 4I/4J gates not waived.
