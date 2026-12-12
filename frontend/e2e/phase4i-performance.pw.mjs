@@ -1,0 +1,167 @@
+import { test, expect } from "@playwright/test";
+import { readdir, readFile, writeFile } from "node:fs/promises";
+import { gzipSync } from "node:zlib";
+import { cpus, totalmem, platform, release } from "node:os";
+import { execFileSync } from "node:child_process";
+
+const runs = 5;
+const navUrl = (id, depth = 1) => "/#/network?mode=structure&focusType=Company&focusId=" + encodeURIComponent(id) + "&depth=" + depth;
+const canvas = page => page.getByTestId("structure-canvas");
+const percentile = (values, p) => [...values].sort((a,b)=>a-b)[Math.max(0,Math.ceil(values.length*p)-1)];
+function stats(values) {
+  const finite = values.filter(Number.isFinite);
+  return { samples: values, median: finite.length ? percentile(finite,.5) : null, p95: finite.length ? percentile(finite,.95) : null };
+}
+async function environment(browser) {
+  const assets = [];
+  for (const name of (await readdir("dist/assets")).sort()) {
+    if (!/\.(js|css)$/.test(name)) continue;
+    const bytes = await readFile("dist/assets/"+name);
+    assets.push({name,bytes:bytes.length,gzipBytes:gzipSync(bytes).length});
+  }
+  return {head:execFileSync("git",["rev-parse","HEAD"],{encoding:"utf8"}).trim(),
+    browser:browser.version(),node:process.version,os:platform()+" "+release(),
+    cpu:cpus()[0]?.model,logicalCpuCount:cpus().length,ramBytes:totalmem(),
+    viewport:[1440,900],runs,throttling:"none",build:"production preview",
+    assets};
+}
+function fixtureGraph(n) {
+  const nodes=Array.from({length:n},(_,i)=>({id:"company:bench-"+i,name:"Benchmark "+i,label:"Company",properties:{company_id:"bench-"+i}}));
+  const relationships=[];
+  const edge=(a,b)=>relationships.push({id:"bench-edge-"+relationships.length,source:nodes[a].id,target:nodes[b].id,relationship_type:"SUPPLIES",properties:{source:"synthetic benchmark"},evidence_status:"AVAILABLE"});
+  // A connected depth-one star plus distinct directed ring/chord edges.
+  for(let i=1;i<n;i++)edge(0,i);
+  for(let i=0;i<n;i++)edge(i,(i+1)%n);
+  edge(n-1,1);
+  return {company_id:"bench-0",depth:1,nodes,relationships};
+}
+async function intercept(page, graph) {
+  await page.routeWebSocket("**/risk-stream",socket=>socket.send(JSON.stringify({type:"connection.established",message:"synthetic performance benchmark"})));
+  await page.route("**/*", async route=>{
+    const req=route.request();
+    if(!["fetch","xhr"].includes(req.resourceType()))return route.continue();
+    const p=new URL(req.url()).pathname;
+    let body;
+    if(p==="/api/v1/health/detailed")body={status:"healthy",services:{neo4j:{status:"healthy"},event_poller:{status:"disabled"}}};
+    else if(p==="/companies/bench-0/network")body=graph;
+    else if(/^\/companies\/[^/]+$/.test(p)){
+      const id=decodeURIComponent(p.split("/")[2]), name="Benchmark "+id.split("-").at(-1);
+      body={company_id:id,name,legal_name:name,entity_type:"Company",industry_id:null,facilities:[],products:[],materials:[],technologies:[]};
+    } else if(/^\/risk\/[^/]+$/.test(p))body={company_id:p.split("/")[2],risk_score:0,risk_level:"NONE",contributing_event_count:0,max_hops:3};
+    else if(/^\/risk\/[^/]+\/exposure$/.test(p))body={company_id:p.split("/")[2],event_count:0,exposures:[]};
+    else return route.continue();
+    await route.fulfill({json:body});
+  });
+}
+function observe(page) {
+  const errors=[], requests=[], sockets=new Set();
+  let opened=0,closed=0,peak=0;
+  page.on("pageerror",e=>errors.push(e.message));
+  page.on("request",r=>{if(["fetch","xhr"].includes(r.resourceType()))requests.push(new URL(r.url()).pathname+new URL(r.url()).search);});
+  page.on("websocket",s=>{
+    if(!new URL(s.url()).pathname.endsWith("/risk-stream"))return;
+    opened++;sockets.add(s);peak=Math.max(peak,sockets.size);
+    s.on("close",()=>{sockets.delete(s);closed++;});
+  });
+  return {errors,requests,connections:()=>({opened,closed,active:sockets.size,peak})};
+}
+async function ready(page,n,e){
+  await expect(canvas(page)).toHaveAttribute("data-graph-ready","true");
+  await expect(canvas(page)).toHaveAttribute("data-graph-nodes",String(n));
+  await expect(canvas(page)).toHaveAttribute("data-graph-edges",String(e));
+  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+}
+async function sample(page,focus,depth,graph,observations){
+  const n=graph.nodes.length,e=graph.relationships.length;
+  await page.goto(navUrl(focus,depth));
+  await ready(page,n,e);
+  const cold=await page.evaluate(()=>({
+    readyMs:performance.now(),
+    resources:performance.getEntriesByType("resource").filter(r=>/\.(js|css)(\?|$)/.test(r.name)).map(r=>({path:new URL(r.name).pathname,transferBytes:r.transferSize,encodedBytes:r.encodedBodySize,durationMs:r.duration}))
+  }));
+  const layoutMs=Number(await canvas(page).getAttribute("data-layout-ms"));
+  const initialLayout=await canvas(page).getAttribute("data-layout-count");
+  const selector='[data-structure-node="company:'+focus+'"]';
+  // Browser-local accessible-list activation (not hardware pointer latency).
+  const selectionMs=await page.evaluate(async({selector,focus})=>{
+    const start=performance.now();
+    const button=document.querySelector(selector);
+    if(!(button instanceof HTMLButtonElement))throw new Error("Focus list button unavailable");
+    button.click();
+    while(performance.now()-start<5000){
+      await new Promise(resolve=>requestAnimationFrame(resolve));
+      const host=document.querySelector('[data-testid="structure-canvas"]');
+      if(host?.dataset.selectedRendererId==="node:company:"+focus && document.querySelector(".entity-inspector h2"))return performance.now()-start;
+    }
+    throw new Error("Selection did not settle");
+  },{selector,focus});
+  await expect(page.locator(".entity-inspector h2")).toBeVisible();
+  await page.getByRole("button",{name:"Close inspector"}).click();
+  await expect(canvas(page)).toHaveAttribute("data-layout-count",initialLayout);
+  const frames=await page.evaluate(async()=>{
+    const intervals=[];let last=performance.now();
+    for(let i=0;i<30;i++){
+      await new Promise(resolve=>requestAnimationFrame(resolve));
+      const now=performance.now();intervals.push(now-last);last=now;
+      const control=document.querySelector('button[aria-label="'+(i%2?"Pan left":"Pan right")+'"]');
+      control?.click();
+    }
+    return intervals;
+  });
+  await expect(canvas(page)).toHaveAttribute("data-layout-count",initialLayout);
+  const warm=[];
+  for(let i=0;i<3;i++){
+    await page.getByRole("navigation",{name:"Primary navigation"}).getByRole("button",{name:"Intelligence",exact:true}).click();
+    await expect(page.getByLabel("Ask Intelligence")).toBeVisible();
+    await expect(canvas(page)).toHaveCount(0);
+    const start=await page.evaluate(hash=>{const t=performance.now();location.hash=hash;return t;},navUrl(focus,depth).slice(1));
+    await ready(page,n,e);
+    warm.push(await page.evaluate(t=>performance.now()-t,start));
+  }
+  const result={nodes:n,edges:e,coldReadyMs:cold.readyMs,layoutSyncMs:layoutMs,selectionToInspectorMs:selectionMs,
+    warmReadyMs:warm,panAnimationFrameIntervalsMs:stats(frames),coldResources:cold.resources,
+    requestPaths:observations.requests,websocketEvents:observations.connections()};
+  expect(observations.errors).toEqual([]);
+  expect(Number.isFinite(layoutMs)).toBe(true);
+  return result;
+}
+function summarize(samples) {
+  return {coldReadyMs:stats(samples.map(s=>s.coldReadyMs)),layoutSyncMs:stats(samples.map(s=>s.layoutSyncMs)),
+    selectionToInspectorMs:stats(samples.map(s=>s.selectionToInspectorMs)),warmReadyMs:stats(samples.flatMap(s=>s.warmReadyMs))};
+}
+
+test("Phase 4I synthetic production renderer baseline 100/200 and 300/600",async({browser,baseURL},testInfo)=>{
+  const report={mode:"synthetic intercepted HTTP and WS; actual production renderer; route interception disables HTTP cache",environment:await environment(browser),sizes:[]};
+  for(const n of [100,300]){
+    const graph=fixtureGraph(n);expect(graph.relationships.length).toBe(n*2);
+    const samples=[];
+    for(let i=0;i<runs;i++){
+      const context=await browser.newContext({baseURL,viewport:{width:1440,height:900},reducedMotion:"reduce"});
+      try{const page=await context.newPage(),observations=observe(page);await intercept(page,graph);samples.push(await sample(page,"bench-0",1,graph,observations));}
+      finally{await context.close();}
+    }
+    report.sizes.push({nodes:n,edges:n*2,summary:summarize(samples),samples});
+    console.log("PHASE4I_SYNTHETIC="+JSON.stringify({nodes:n,edges:n*2,summary:summarize(samples)}));
+  }
+  await writeFile(testInfo.outputPath("phase4i-synthetic-performance.json"),JSON.stringify(report,null,2));
+});
+
+test("Phase 4I actual read-only production graph baseline",async({browser,baseURL,request},testInfo)=>{
+  test.skip(process.env.PHASE4I_REAL!=="1","Requires owner local or explicitly isolated API");
+  const api=process.env.PHASE4_BACKEND_URL||"http://127.0.0.1:8000",focus=process.env.PHASE4I_FOCUS||"nvidia";
+  const report={mode:"actual API and Neo4j, no intercepted data; fresh browser context per cold run",focus,environment:await environment(browser),depths:[]};
+  for(const depth of [1,2,3]){
+    const apiMs=[],samples=[];
+    for(let i=0;i<runs;i++){
+      const t=performance.now(),r=await request.get(api+"/companies/"+encodeURIComponent(focus)+"/network?depth="+depth);
+      expect(r.ok()).toBeTruthy();
+      const graph=await r.json();apiMs.push(performance.now()-t);expect(graph.nodes.length).toBeGreaterThan(0);
+      const context=await browser.newContext({baseURL,viewport:{width:1440,height:900},reducedMotion:"reduce"});
+      try{const page=await context.newPage();samples.push(await sample(page,focus,depth,graph,observe(page)));}
+      finally{await context.close();}
+    }
+    report.depths.push({depth,apiMs:stats(apiMs),summary:summarize(samples),samples});
+    console.log("PHASE4I_ACTUAL="+JSON.stringify({depth,apiMs:stats(apiMs),summary:summarize(samples)}));
+  }
+  await writeFile(testInfo.outputPath("phase4i-actual-performance.json"),JSON.stringify(report,null,2));
+});

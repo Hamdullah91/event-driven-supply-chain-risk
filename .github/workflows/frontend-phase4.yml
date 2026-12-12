@@ -71,6 +71,20 @@ jobs:
           path: ${{ runner.temp }}/phase4b-browser
           if-no-files-found: ignore
           retention-days: 7
+      - name: Phase 4I synthetic production performance baseline
+        env:
+          PHASE4_FIXTURE_CI: "1"
+          PHASE4_BROWSER_CHANNEL: chromium
+          PHASE4_PLAYWRIGHT_OUTPUT: ${{ runner.temp }}/phase4i-performance
+        run: npx playwright test e2e/phase4i-performance.pw.mjs
+      - name: Upload Phase 4I benchmark and audit evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: phase4i-hosted-performance
+          path: ${{ runner.temp }}/phase4i-performance
+          if-no-files-found: ignore
+          retention-days: 30
       - name: Report production dependency advisories
         continue-on-error: true
         run: npm audit --omit=dev

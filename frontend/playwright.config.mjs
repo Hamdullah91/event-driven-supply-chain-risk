@@ -30,7 +30,7 @@ export default defineConfig({
     webServer: [
       ...(process.env.PHASE4C_MANAGE_BACKEND === "1" ? [{ command: "python -m uvicorn src.api.app:app --host 127.0.0.1 --port "+backendPort, cwd: "..", url: backendUrl+"/api/v1/health/detailed", reuseExistingServer: false, timeout: 90_000, env: { NEWS_POLLER_ENABLED: "false" } }] : []),
       {
-      command: process.env.PHASE4_FIXTURE_CI === "1" ? "npm run preview -- --host 127.0.0.1 --port "+frontendPort+" --strictPort" : "npm run dev -- --host 127.0.0.1 --port "+frontendPort+" --strictPort",
+      command: (process.env.PHASE4_FIXTURE_CI === "1" || process.env.PHASE4_PRODUCTION_PREVIEW === "1") ? "npm run preview -- --host 127.0.0.1 --port "+frontendPort+" --strictPort" : "npm run dev -- --host 127.0.0.1 --port "+frontendPort+" --strictPort",
       url: frontendUrl, reuseExistingServer: false, timeout: 60_000,
       env: { VITE_DATA_MODE: "live", VITE_DEV_BACKEND_TARGET:backendUrl, VITE_API_BASE_URL:"", VITE_WS_BASE_URL:"" },
     }],
