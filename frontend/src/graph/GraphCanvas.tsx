@@ -57,6 +57,7 @@ export function GraphCanvas({ projection, visible, selection, resetVersion, stal
     </div>
     <div className="production-graph-context">
       <span>{mode === "impact" ? "Drag background to pan · zoom to inspect · positions represent returned hop groups, not elapsed time." : "Drag background to pan · drag nodes to arrange · scroll or use controls to zoom · select a node or edge to inspect."}</span>
+      {visible.edges.length > 14 && <span>Dense graph: relationship labels are shown on hover, selected edges and small or explicit highlighted paths. Full records remain available in the lists.</span>}
       <span className="production-graph-hover">{hoverText || "Hover for full identity and direction."}</span>
     </div>
     {mode === "structure" ? <div className="production-graph-legend" aria-label="Entity and relationship legend">

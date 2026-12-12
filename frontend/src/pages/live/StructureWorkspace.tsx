@@ -184,7 +184,7 @@ export function StructureWorkspace({ state, nodeTypeFilter, relationshipFilter, 
       <div className="structure-lists" aria-label="Accessible graph alternatives">
         <details className="structure-list" open>
           <summary>Nodes ({visible.nodes.length})</summary>
-          <div role="group" aria-label="Structure nodes" className="structure-list-content" onClick={event => selectListItem(event, "node")}>
+          <div role="group" aria-label="Structure nodes" data-dense={visible.nodes.length > 64 ? "true" : undefined} className="structure-list-content" onClick={event => selectListItem(event, "node")}>
             {visible.nodes.length === 0 && <p>No nodes match the current filter.</p>}
             {visible.nodes.map(node => <StructureNodeRow key={node.id} node={node} stale={stale}
               selected={selection?.kind === "node" && selection.id === node.id}
@@ -193,7 +193,7 @@ export function StructureWorkspace({ state, nodeTypeFilter, relationshipFilter, 
         </details>
         <details className="structure-list" open>
           <summary>Directed relationships ({visible.edges.length})</summary>
-          <div role="group" aria-label="Structure relationships" className="structure-list-content" onClick={event => selectListItem(event, "edge")}>
+          <div role="group" aria-label="Structure relationships" data-dense={visible.edges.length > 64 ? "true" : undefined} className="structure-list-content" onClick={event => selectListItem(event, "edge")}>
             {visible.edges.length === 0 && <p>No relationships match the current filter.</p>}
             {visible.edges.map(edge => <StructureEdgeRow key={edge.id} edge={edge} stale={stale}
               selected={selection?.kind === "edge" && selection.id === edge.id}

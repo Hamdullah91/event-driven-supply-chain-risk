@@ -160,3 +160,34 @@ describe("Phase 4I incremental renderer styling", () => {
     } finally { cy.destroy(); }
   });
 });
+
+describe("Phase 4I dense graph presentation budget", () => {
+  it("preserves every directed edge and exact highlight while bounding implicit labels", () => {
+    const input = projected({ focus: { id: "a", type: "Company", name: "Alpha" }, depth: 1,
+      nodes: [node("a"), ...Array.from({length: 20}, (_, i) => node("b" + i))],
+      edges: Array.from({length: 20}, (_, i) => edge("e" + i, "a", "b" + i)) });
+    const cy = cytoscape({ headless: true, styleEnabled: true, style: structureStyles, elements: [] });
+    const state = newRendererState(), all = filterStructure(input, "ALL", "ALL");
+    try {
+      syncStructureRenderer(cy, state, input, all.ids, nodeRendererId("a"), 0, false);
+      expect(cy.nodes().length).toBe(21);
+      expect(cy.edges().length).toBe(20);
+      expect(cy.edges(".graph-emphasis").length).toBe(20);
+      expect(cy.edges(".graph-detail-labelled").length).toBe(0);
+      expect(cy.getElementById(edgeRendererId("e19")).style("label")).toBe("");
+      const selected = edgeRendererId("e19");
+      syncStructureRenderer(cy, state, input, all.ids, selected, 0, false);
+      expect(cy.getElementById(selected).style("label")).toBe("SUPPLIES");
+      expect(cy.getElementById(selected).hasClass("graph-primary")).toBe(true);
+      expect(cy.edges(".graph-emphasis").length).toBe(1);
+      syncStructureRenderer(cy, state, input, all.ids, null, 0, false, new Set([edgeRendererId("e0"), edgeRendererId("e19")]));
+      expect(cy.edges(".graph-detail-labelled").map(e => e.id()).sort()).toEqual([edgeRendererId("e0"), edgeRendererId("e19")].sort());
+      expect(cy.edges(".graph-hidden").length).toBe(0);
+      expect(state.layoutCount).toBe(1);
+      syncStructureRenderer(cy, state, input, all.ids, null, 0, false);
+      expect(cy.edges(".graph-detail-labelled").length).toBe(0);
+      cy.getElementById(selected).addClass("graph-hover");
+      expect(cy.getElementById(selected).style("label")).toBe("SUPPLIES");
+    } finally { cy.destroy(); }
+  });
+});

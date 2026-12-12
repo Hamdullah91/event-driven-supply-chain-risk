@@ -75,9 +75,9 @@ Date: 2026-12-12 PKT. Scope: 4A baseline and 4B Structure milestone closed; fina
 | 4G-04 | Real-time acceptance | COMPLETE — milestone P0 controlled proof passed |
 | 4H-01 | Contract implementation protocol | COMPLETE — exact-head hosted and actual local acceptance; see 4H report |
 | 4H-02 | Data-quality analysis | COMPLETE — actual research-graph audit and screenshots reviewed; limitations recorded |
-| 4I-01 | Graph/React performance | NOT STARTED |
-| 4I-02 | Bundle/dependency security | PARTIAL BASELINE ONLY |
-| 4I-03 | Benchmarks | PARTIAL BASELINE ONLY |
+| 4I-01 | Graph/React performance | IN PROGRESS — lifecycle accepted, dense selection follow-up |
+| 4I-02 | Bundle/dependency security | VERIFIED at 7bb0e9e — route splitting, zero hosted/local npm audit |
+| 4I-03 | Benchmarks | IN PROGRESS — owner functional acceptance passed; dense timing goals not all met |
 | 4J-01 | Frozen design tokens | NOT STARTED |
 | 4J-02 | Visual audit | PARTIAL BASELINE ONLY |
 | 4J-03 | Responsive acceptance | NOT RUN |

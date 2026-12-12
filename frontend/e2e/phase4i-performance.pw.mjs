@@ -432,3 +432,37 @@ test("Phase 4I synthetic deferred workspace failure stays inside existing shell"
   await expect(page.getByRole("alert")).toHaveCount(0);
   expect(errors).toEqual([]);
 });
+
+
+test("Phase 4I synthetic dense lists retain late rows and native keyboard selection",async({page})=>{
+  const graph=fixtureGraph(300),observations=observe(page);
+  await intercept(page,graph);
+  await page.goto(navUrl("bench-0",1));
+  await ready(page,300,600);
+  const instance=await canvas(page).getAttribute("data-renderer-instance");
+  const layout=await canvas(page).getAttribute("data-layout-count");
+  const nodes=page.getByRole("group",{name:"Structure nodes",exact:true});
+  const edges=page.getByRole("group",{name:"Structure relationships",exact:true});
+  await expect(nodes.locator("button[data-structure-node]")).toHaveCount(300);
+  await expect(edges.locator("button[data-structure-edge]")).toHaveCount(600);
+  await expect(nodes).toHaveAttribute("data-dense","true");
+  await expect(edges).toHaveAttribute("data-dense","true");
+  const lateNode=nodes.locator('[data-structure-node="company:bench-299"]');
+  await lateNode.focus();
+  await expect(lateNode).toBeFocused();
+  await lateNode.press("Enter");
+  await expect(lateNode).toHaveAttribute("aria-pressed","true");
+  await expect(canvas(page)).toHaveAttribute("data-selected-renderer-id","node:company:bench-299");
+  await expect(page.locator(".entity-inspector h2")).toBeVisible();
+  await page.getByRole("button",{name:"Close inspector"}).click();
+  const lateEdge=edges.locator('[data-structure-edge="bench-edge-599"]');
+  await lateEdge.focus();
+  await expect(lateEdge).toBeFocused();
+  await lateEdge.press("Enter");
+  await expect(lateEdge).toHaveAttribute("aria-pressed","true");
+  await expect(canvas(page)).toHaveAttribute("data-selected-renderer-id","edge:bench-edge-599");
+  await expect(canvas(page)).toHaveAttribute("data-renderer-instance",instance);
+  await expect(canvas(page)).toHaveAttribute("data-layout-count",layout);
+  await expect(canvas(page)).toHaveAttribute("data-graph-edges","600");
+  expect(observations.errors).toEqual([]);
+});

@@ -19,3 +19,14 @@
 .structure-item:hover, .structure-item[aria-pressed="true"] { border-color: var(--color-primary); background: var(--color-elevated); }
 .structure-item:disabled { cursor: wait; opacity: .7; }
 @media (max-width: 1280px) { .structure-lists { grid-template-columns: 1fr; } }
+
+/* Keep every native button in DOM order and the accessibility tree. Chromium
+   may skip offscreen content layout/paint until scrolling or keyboard focus;
+   browsers without content-visibility retain the ordinary full list. */
+@supports (content-visibility: auto) {
+  .structure-list-content[data-dense="true"] > .structure-item {
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto 40px;
+    flex-shrink: 0;
+  }
+}

@@ -69,12 +69,15 @@ export function syncStructureRenderer(
           element.remove();
         }
       });
-      // Nodes precede edges in the validated projection.
+      // Nodes precede edges in the validated projection. Insert the entire
+      // missing collection once rather than repeatedly notifying the renderer.
+      const additions: ElementDefinition[] = [];
       for (const definition of projection.elements) {
         const current = cy.getElementById(String(definition.data.id));
-        if (current.empty()) cy.add(dataCopy(definition));
+        if (current.empty()) additions.push(dataCopy(definition));
         else current.data({ ...definition.data });
       }
+      if (additions.length) cy.add(additions);
     }
     syncClass(cy, "graph-focus", projection.focusId ? cy.getElementById(projection.focusId) : cy.collection());
     cy.elements(".graph-hover").removeClass("graph-hover");
@@ -126,6 +129,11 @@ export function syncStructureRenderer(
     }
     syncClass(cy, "graph-muted", emphasisIds || selected.length ? visible.difference(related) : cy.collection());
     syncClass(cy, "graph-emphasis", related);
+    // Keep exact neighborhood/path membership, but avoid laying out hundreds
+    // of automatic edge labels after selecting a high-degree node. Explicit
+    // Agent/Impact path edges retain labels; hover/primary styling is separate.
+    const relatedEdges = related.filter(element => element.isEdge());
+    syncClass(cy, "graph-detail-labelled", emphasisIds || relatedEdges.length <= 14 ? relatedEdges : cy.collection());
     syncClass(cy, "graph-primary", selected);
   });
 }
