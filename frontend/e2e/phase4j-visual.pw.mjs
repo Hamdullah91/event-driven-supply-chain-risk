@@ -100,6 +100,8 @@ async function capture(page,testInfo,id,rows,strict=true){
     expect(geometry.mainScrollWidth,id+" main overflow").toBeLessThanOrEqual(geometry.mainWidth+3);
     expect(geometry.workspaceScrollWidth,id+" workspace overflow").toBeLessThanOrEqual(geometry.workspaceWidth+3);
     expect(accessibility.unnamed,id+" unnamed accessible controls").toEqual([]);
+    expect(geometry.overflow,id+" unintended descendant overflow").toEqual([]);
+    expect(contrast.low,id+" measured text contrast").toEqual([]);
   }
 }
 for(const [width,height] of dimensions){
@@ -111,7 +113,7 @@ for(const [width,height] of dimensions){
     page.on("pageerror",e=>errors.push(e.message));
     const prefix=width+"x"+height+"-";
     const routes=[
-      ["overview","/overview",async()=>{await expect(page.getByTestId("overview-ranking")).toBeVisible();await expect(page.getByRole("button",{name:"Refresh overview",exact:true})).toBeEnabled();}],
+      ["overview","/overview",async()=>{await expect(page.getByTestId("overview-ranking")).toBeVisible();await expect(page.getByRole("button",{name:"Refresh overview",exact:true})).toBeEnabled();await expect(page.getByTestId("overview-impact-count")).toBeVisible();}],
       ["events","/events/"+eid,async()=>{await expect(page.getByRole("region",{name:"Event classification metadata"})).toContainText(data.event.severity.toUpperCase());await expect(page.getByRole("region",{name:"Graph occurrence and propagation"})).toBeVisible();}],
       ["companies","/companies",async()=>{await expect(page.locator(".companies-table tbody tr").first()).toBeVisible();}],
       ["profile","/companies/"+id,async()=>{await expect(page.locator(".company-risk-summary")).toBeVisible();await expect(page.getByRole("heading",{name:"Event-derived risk history"})).toBeVisible();}],
@@ -126,6 +128,7 @@ for(const [width,height] of dimensions){
       for(const [name,path,ready] of routes){
         await page.goto("/#"+path);
         await ready();
+        await page.evaluate(()=>window.scrollTo(0,0));
         await capture(page,testInfo,prefix+name,rows);
         if(name==="events"&&[1440,390].includes(width)){
           const linked=await get(request,"/api/v1/events/"+enc(data.linked.event_id));
@@ -207,6 +210,40 @@ test("Phase 4J keyboard navigation, focus return, modal drawer and graph identit
   expect(errors).toEqual([]);
   await writeFile(testInfo.outputPath("phase4j-keyboard.json"),JSON.stringify({passed:true,errors,checks:["skip link","global search native keyboard order","empty and Escape","phone modal focus containment/return","desktop nonmodal graph keyboard selection and no reset","visible focus"]},null,2));
 });
+
+test("Phase 4J geographic keyboard controls, long identity, error and reduced motion",async({page,request},testInfo)=>{
+  test.skip(baseline||demo,"Candidate-only behavior");
+  const data=await scope(request),id=enc(data.company.company_id),rows=[],errors=[];
+  page.on("pageerror",e=>errors.push(e.message));
+  await page.setViewportSize({width:390,height:844});
+  await page.emulateMedia({reducedMotion:"reduce"});
+  await page.goto("/#/risk-analysis?lens=geography");
+  const map=page.getByTestId("geo-map");await expect(map).toBeVisible();
+  const marker=map.locator("[data-city-marker]").first();await expect(marker).toBeVisible();
+  await marker.focus();await marker.press("Enter");await expect(marker).toHaveAttribute("aria-pressed","true");
+  const zoom=map.getByRole("button",{name:"Zoom in",exact:true});await zoom.focus();await zoom.press("Enter");
+  await expect(map.getByTestId("geo-zoom")).toHaveText("1.5×");
+  const motion=await zoom.evaluate(el=>({reduced:matchMedia("(prefers-reduced-motion: reduce)").matches,durations:getComputedStyle(el).transitionDuration.split(",").map(v=>parseFloat(v))}));
+  expect(motion.reduced).toBeTruthy();expect(motion.durations.every(v=>v<=.00001)).toBeTruthy();
+  await capture(page,testInfo,"390x844-geography-keyboard",rows);
+  const actual=await get(request,"/companies/"+id);
+  const longName="Visual identity test "+"LongCanonicalName".repeat(7);
+  await page.route("**/companies/"+id,r=>r.fulfill({json:{...actual,name:longName,legal_name:longName}}));
+  await page.goto("/#/companies/"+id);
+  await expect(page.getByRole("heading",{name:longName,exact:true})).toBeVisible();
+  await expect(page.locator(".company-risk-summary")).toBeVisible();
+  await capture(page,testInfo,"390x844-long-company-identity",rows);
+  await page.unroute("**/companies/"+id);
+  await page.route("**/api/v1/risk/ranking?*",r=>r.fulfill({status:503,json:{detail:"Controlled visual audit ranking failure"}}));
+  await page.goto("/#/overview");
+  await expect(page.getByRole("alert").filter({hasText:"Ranking unavailable:"})).toBeVisible();
+  await expect(page.locator("[data-overview-event]").first()).toBeVisible();
+  await capture(page,testInfo,"390x844-overview-ranking-error",rows);
+  await page.unroute("**/api/v1/risk/ranking?*");
+  expect(errors).toEqual([]);
+  await writeFile(testInfo.outputPath("phase4j-adverse.json"),JSON.stringify({passed:true,controlledPresentationOnly:["long identity","ranking HTTP 503"],motion,rows,errors},null,2));
+});
+
 test("Phase 4J explicit demo remains separate",async({page},testInfo)=>{
   test.skip(!demo,"Explicit demo production build only");
   const errors=[],liveRequests=[],sockets=[];page.on("pageerror",e=>errors.push(e.message));

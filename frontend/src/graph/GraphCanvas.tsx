@@ -61,7 +61,7 @@ export function GraphCanvas({ projection, visible, selection, resetVersion, stal
       <span className="production-graph-hover">{hoverText || "Hover for full identity and direction."}</span>
     </div>
     {mode === "structure" ? <div className="production-graph-legend" aria-label="Entity and relationship legend">
-      {Object.entries(entityStyles).map(([type, item]) => <span key={type}>
+      {Object.entries(entityStyles).map(([type, item]) => <span key={type} data-entity-type={type}>
         <b style={{ "--entity-color": item.color } as CSSProperties} aria-hidden="true">{item.symbol}</b>{type}
       </span>)}
       <span>→ SUPPLIES / directed association</span><span>⇢ DEPENDS_ON / Event association</span>

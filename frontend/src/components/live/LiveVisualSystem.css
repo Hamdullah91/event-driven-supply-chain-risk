@@ -165,3 +165,12 @@
 .live-product-shell .analytics-cell {color:#fff;}
 /* Keep blue intensity cells readable even at the maximum density. */
 .live-product-shell .analytics-cell[aria-pressed="true"] {outline:2px solid var(--live-focus-ink);outline-offset:-2px;}
+
+/* Actual-browser contrast audit: do not let contextual span colors override
+   action labels; preserve frozen graph colors and risk classifications. */
+.live-product-shell .ui-button--primary span {color:inherit;}
+.live-product-shell .company-risk-trace>span {color:var(--color-text-secondary);}
+.live-product-shell .production-graph-legend [data-entity-type="Location"] b {color:var(--live-muted-ink);}
+.live-product-shell :is(.brand-mark,.network-mode-button.is-active,.depth-button.is-active) {color:var(--live-link-ink);}
+.live-product-shell .company-profile-heading {min-width:0;max-width:100%;overflow-wrap:anywhere;}
+.live-product-shell .workspace-content :is(button,a,input,select,summary,[tabindex]) {scroll-margin-block-start:calc(var(--topbar-height) + 12px);scroll-margin-block-end:12px;}
