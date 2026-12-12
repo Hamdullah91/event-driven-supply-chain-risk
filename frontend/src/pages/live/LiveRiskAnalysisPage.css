@@ -23,3 +23,5 @@
 .live-risk-state { display: flex; min-height: 120px; align-items: center; justify-content: center; gap: 10px; color: var(--color-text-muted); text-align: center; }
 .live-risk-state.is-compact { min-height: 80px; }
 @media (max-width: 1180px) { .risk-summary-grid { grid-template-columns: 1fr; } .risk-scope-bar { flex-wrap: wrap; } .live-risk-search { min-width: 240px; flex: 1; } }
+
+.live-risk-lens-bar{flex-wrap:wrap}.live-risk-lens-bar>button{color:var(--color-text-secondary)}.live-risk-lens-bar>button.is-active{background:var(--color-elevated);color:#93C5FD;border-color:#6096CD}.live-risk-search{min-width:min(240px,100%)}.risk-analysis-page .phase2-network-empty .ui-button{min-width:120px}

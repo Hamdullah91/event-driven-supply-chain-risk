@@ -118,9 +118,10 @@ export function StructureWorkspace({ state, nodeTypeFilter, relationshipFilter, 
   return <div className="network-canvas network-canvas--structure production-structure" aria-busy={stale}>
     <div className="network-canvas-header">
       <div><strong>{graph.data.focus.name}</strong><span className="metadata-text">STRUCTURE · DEPTH {graph.data.depth}</span></div>
-      <div className="network-canvas-actions"><span data-testid="structure-counts">{visible.nodes.length} / {projection.nodes.length} nodes · {visible.edges.length} / {projection.edges.length} relationships</span></div>
+      <div className="network-canvas-actions"><button type="button" className="structure-filter-clear" disabled={graph.isFetching} onClick={()=>void graph.refetch()}>Refresh Structure</button><span data-testid="structure-counts">{visible.nodes.length} / {projection.nodes.length} nodes · {visible.edges.length} / {projection.edges.length} relationships</span></div>
     </div>
     <div className="structure-body">
+      <div className="structure-notice">{graph.isFetching?"Refreshing returned neighborhood… ":graph.isStale?"Cached neighborhood — refresh for current graph. ":"Returned neighborhood. "}{graph.dataUpdatedAt?new Date(graph.dataUpdatedAt).toLocaleString():""}</div>
       {stale && <div className="structure-notice" role="status">Loading depth {state.depth}; showing the previous depth {graph.data.depth} for this same focus. Selection is temporarily paused.</div>}
       <div className="structure-filters" role="group" aria-label="Structure filters">
         <label className="live-network-select structure-filter">Node type<select aria-label="Node type" value={nodeTypeFilter} disabled={stale} onChange={event => onNodeTypeFilter(event.target.value as FocusFilter)}>

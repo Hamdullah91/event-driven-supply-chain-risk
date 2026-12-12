@@ -34,11 +34,11 @@ export function ImpactWorkspace(props: Props) {
   if (!data || data.origin.id !== state.focusId || data.origin.kind !== state.focusType || (!query.isPlaceholderData && data.maxHops !== state.maxHops)) return <Notice title="Impact data unavailable" text="No matching origin and hop scope returned." error />;
   return <ImpactResult key={data.origin.kind + ":" + data.origin.id} {...props} analysis={data}
     originName={companyId ? company.data?.name ?? data.origin.name : event.data?.eventType ?? data.origin.name}
-    event={eventId ? event.data : undefined} stale={!!query.isPlaceholderData} updatedAt={query.dataUpdatedAt} />;
+    event={eventId ? event.data : undefined} stale={!!query.isPlaceholderData} updatedAt={query.dataUpdatedAt} onRefresh={()=>void query.refetch()} refreshing={query.isFetching} cached={query.isStale} />;
 }
 
-export function ImpactResult({ state, analysis, originName, event, stale, updatedAt, selectedId, highlightedPathId, onSelect, onRestore, onClear, onRingChange, resetVersion }: Props & {
-  analysis: ImpactAnalysis; originName: string; event?: SupplyChainEvent; stale: boolean; updatedAt: number;
+export function ImpactResult({ state, analysis, originName, event, stale, updatedAt, selectedId, highlightedPathId, onSelect, onRestore, onClear, onRingChange, resetVersion, onRefresh, refreshing=false,cached=false }: Props & {
+  analysis: ImpactAnalysis; originName: string; event?: SupplyChainEvent; stale: boolean; updatedAt: number; onRefresh?:()=>void; refreshing?:boolean;cached?:boolean;
 }) {
   const [filters, setFilters] = useState({ reset: resetVersion, metric: "ALL" });
   const ring = state.ring !== undefined && state.ring <= analysis.maxHops ? String(state.ring) : "ALL";
@@ -98,6 +98,7 @@ export function ImpactResult({ state, analysis, originName, event, stale, update
   const display = (value: number | undefined) => value === undefined ? "Not available" : value.toFixed(3);
   const reduced = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
   return <div className="network-canvas production-structure impact-canvas" aria-busy={stale}>
+    <div className="structure-notice">{refreshing?"Refreshing propagation… ":cached?"Cached propagation — refresh for current graph. ":"Returned propagation. "}{onRefresh&&<button type="button" className="structure-filter-clear" disabled={refreshing} onClick={onRefresh}>Refresh Impact</button>}</div>
     <div className="network-canvas-header"><div><strong>{originName}</strong><span className="metadata-text">IMPACT · MAX {analysis.maxHops} HOPS</span></div>
       <div data-testid="impact-counts">{visibleTargets.length} / {analysis.targets.length} returned targets · {metricName}</div></div>
     <div className="impact-live-origin">

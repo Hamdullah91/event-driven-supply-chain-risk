@@ -4,7 +4,8 @@ import { useNavigate } from "react-router-dom";
 
 import { Button } from "../../components/ui/Button";
 import { Panel } from "../../components/ui/Panel";
-import { useAgentQuery } from "../../query/hooks";
+import { useUiStore } from "../../state/uiStore";
+import { useDetailedHealth,useAgentQuery } from "../../query/hooks";
 
 import "../IntelligencePage.css";
 import "./LiveIntelligencePage.css";
@@ -12,18 +13,21 @@ import "./LiveIntelligencePage.css";
 export function LiveIntelligencePage() {
   const navigate = useNavigate();
   const agent = useAgentQuery();
+  const health=useDetailedHealth();
   const [question, setQuestion] = useState("");
   const [submittedQuestion, setSubmittedQuestion] = useState<string | null>(null);
-  const canSubmit = question.trim().length > 0 && !agent.isPending;
+  const canSubmit = question.trim().length > 0 && question.trim().length <= 2000 && !agent.isPending;
 
   const submit = () => {
     if (!canSubmit) return;
     const normalized = question.trim();
+    useUiStore.getState().clearSelection();
     setSubmittedQuestion(normalized);
     agent.mutate(normalized);
   };
 
-  const answer = agent.data;
+  const answer = agent.isSuccess?agent.data:undefined;
+  const provider=health.isError?"Unavailable":health.data?.services.agent_llm?.status??"Checking";
 
   return <div className="intelligence-page">
     <header className="intelligence-header">
@@ -33,12 +37,14 @@ export function LiveIntelligencePage() {
 
     <form className="intelligence-query-composer" onSubmit={(event) => { event.preventDefault(); submit(); }}>
       <BrainCircuit size={22} aria-hidden="true" />
-      <div className="intelligence-query-copy"><span className="metadata-text">ASK INTELLIGENCE</span><input value={question} onChange={(event) => setQuestion(event.target.value)} placeholder="e.g. What supply-chain dependencies connect TSMC to downstream companies?" aria-label="Ask Intelligence" /></div>
+      <div className="intelligence-query-copy"><span className="metadata-text">ASK INTELLIGENCE</span><input value={question} onChange={(event) => setQuestion(event.target.value)} placeholder="e.g. What supply-chain dependencies connect TSMC to downstream companies?" aria-label="Ask Intelligence" maxLength={2000} aria-describedby="agent-question-help" /></div>
       <Button type="submit" variant="primary" disabled={!canSubmit}>{agent.isPending ? "Analyzing…" : "Ask"}</Button>
     </form>
+    <div className="product-example-list" aria-label="Example questions">{["Which companies depend on TSMC?","What supply-chain dependencies connect NVIDIA and Samsung Electronics?","What Events contribute to NVIDIA risk?"].map(example=><button type="button" key={example} disabled={agent.isPending} onClick={()=>setQuestion(example)}>{example}</button>)}</div>
+    <p id="agent-question-help" className="phase2-interaction-note">Provider configuration: {provider}. Configuration is not proof of reachability. {question.length}/2000 characters.</p>
     <div className="intelligence-api-note"><ShieldCheck size={14} aria-hidden="true" /> Queries are sent explicitly. Failed live requests never fall back to canned/demo answers.</div>
 
-    {agent.isError && <Panel variant="workspace" eyebrow="Agent error" title="Intelligence request unavailable"><div className="live-intelligence-state is-error" role="alert"><AlertTriangle size={18} /><span>{errorText(agent.error)} No fabricated answer is displayed.</span></div></Panel>}
+    {agent.isError && <Panel variant="workspace" eyebrow="Agent error" title="Intelligence request unavailable"><div className="live-intelligence-state is-error" role="alert"><AlertTriangle size={18} /><span>{errorText(agent.error)} No fabricated answer is displayed.</span></div><Button variant="secondary" disabled={!submittedQuestion||agent.isPending} onClick={()=>{if(submittedQuestion){useUiStore.getState().clearSelection();agent.mutate(submittedQuestion);}}}>Retry last question</Button></Panel>}
 
     {!answer && !agent.isPending && !agent.isError && <Panel variant="workspace" eyebrow="Grounded answer" title="Ask a graph question"><div className="live-intelligence-state"><BrainCircuit size={22} /><span>The Agent response will appear here with evidence status, path summaries, Event references, and warnings returned by the backend.</span></div></Panel>}
 
@@ -49,22 +55,22 @@ export function LiveIntelligencePage() {
 
       <section className="intelligence-result-grid">
         <Panel variant="workspace" eyebrow="Grounded answer" title="Response">
-          <div className="intelligence-answer"><div className="intelligence-answer-icon"><BrainCircuit size={20} /></div><p>{answer.answer}</p></div>
+          <div className="intelligence-answer"><div className="intelligence-answer-icon"><BrainCircuit size={20} /></div><p>{answer.answer.trim()||"The backend returned no answer text."}</p></div>
           <div className="intelligence-answer-actions">
-            {answer.eventRefs.slice(0, 3).map((eventId) => <Button key={eventId} variant="secondary" icon={<FileText size={14} />} onClick={() => navigate(`/events/${encodeURIComponent(eventId)}`)}>Open Event {eventId}</Button>)}
-            {answer.eventRefs[0] && <Button variant="primary" icon={<ArrowRight size={14} />} onClick={() => navigate(`/network?mode=impact&focusType=Event&focusId=${encodeURIComponent(answer.eventRefs[0])}&eventId=${encodeURIComponent(answer.eventRefs[0])}&maxHops=3`)}>Open Event Impact</Button>}
+            {[...new Set(answer.eventRefs)].map((eventId) => <Button key={eventId} variant="secondary" icon={<FileText size={14} />} onClick={() => navigate(`/events/${encodeURIComponent(eventId)}`)}>Open Event {eventId}</Button>)}
+            {[...new Set(answer.eventRefs)].map(id=><Button key={"impact:"+id} variant="ghost" icon={<ArrowRight size={14}/>} onClick={()=>navigate("/network?mode=impact&focusType=Event&focusId="+encodeURIComponent(id)+"&eventId="+encodeURIComponent(id)+"&maxHops=3")}>Open Impact {id}</Button>)}
           </div>
         </Panel>
 
         <Panel eyebrow="Graph support" title="Returned Paths">
           {answer.paths.length ? <div className="live-intelligence-paths">{answer.paths.map((path, index) => <div key={`${path.pathId ?? "path"}:${index}`} className="intelligence-path-summary"><GitBranch size={15} aria-hidden="true" /><div><span>Path {index + 1}{path.pathId ? ` · ${path.pathId}` : ""}</span><strong>{path.names.join(" · ")}</strong></div></div>)}</div> : <div className="live-intelligence-empty">No dependency path was returned.</div>}
-          <p className="phase2-interaction-note">Nodes are listed in traversal order. Read the response for relationship directions.</p>
+          <p className="phase2-interaction-note">Names are listed in returned traversal order. Ordered canonical node/relationship IDs are not supplied; exact Structure highlighting is unavailable. This is not automatically a risk propagation path.</p>
         </Panel>
       </section>
 
       <section className="intelligence-support-grid">
         <Panel eyebrow="Affected entities" title="Entities Mentioned">{answer.entities.length ? <div className="live-intelligence-tags">{answer.entities.map((entity, index) => <span key={`${entity.name}:${index}`}>{entity.name}{entity.type ? ` · ${entity.type}` : ""}</span>)}</div> : <div className="live-intelligence-empty">No affected entities returned.</div>}<p className="phase2-interaction-note">Names without canonical IDs are display-only and do not receive false profile/network actions.</p></Panel>
-        <Panel eyebrow="Evidence / provenance" title="Supporting References">{answer.provenance.length ? <div className="live-intelligence-provenance">{answer.provenance.map((item, index) => <div key={`${item.eventId ?? "evidence"}:${index}`}><strong>{item.availability}</strong><span>Source: {item.source ?? "Not available"}</span><span>Event: {item.eventId ?? "Not available"}</span><span>Confidence: {item.confidence === undefined ? "Not available" : `${(item.confidence * 100).toFixed(0)}%`}</span></div>)}</div> : <div className="live-intelligence-empty">No provenance records returned.</div>}</Panel>
+        <Panel eyebrow="Evidence / provenance" title="Supporting References">{answer.provenance.length ? <div className="live-intelligence-provenance">{answer.provenance.map((item, index) => <div key={`${item.eventId ?? "evidence"}:${index}`}><strong>{item.availability}</strong><span>Source: {item.source ?? "Not available"}</span><span>Event: {item.eventId ?? "Not available"}</span><span>Timestamp: {item.timestamp??"Not available"}</span><span>Confidence: {item.confidence === undefined ? "Not available" : `${(item.confidence * 100).toFixed(0)}%`}</span></div>)}</div> : <div className="live-intelligence-empty">No provenance records returned.</div>}</Panel>
       </section>
 
       {(answer.hopCounts.length > 0 || answer.warnings.length > 0) && <section className="intelligence-support-grid">

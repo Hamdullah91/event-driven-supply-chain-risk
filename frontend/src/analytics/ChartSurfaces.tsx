@@ -6,11 +6,14 @@ const tick={fill:ink,fontSize:11};
 const timeLabel=(value: unknown)=>{const date=new Date(Number(value));return Number.isFinite(date.getTime())?date.toISOString().slice(0,10):"Unavailable";};
 
 export function HistoryChart({data}:{data:{time:number;score:number|null;eventId:string}[]}) {
+  const first=data[0]?.time,last=data.at(-1)?.time;
+  const intraday=Number.isFinite(first)&&Number.isFinite(last)&&last-first<86400000;
+  const axisLabel=(value:unknown)=>intraday?new Date(Number(value)).toISOString().slice(11,16)+" UTC":timeLabel(value);
   return <div className="analytics-chart" data-testid="history-chart" aria-label="Event-derived reconstructed risk step chart">
     <ResponsiveContainer width="100%" height={260} minWidth={0}>
       <LineChart data={data} accessibilityLayer margin={{top:12,right:20,left:0,bottom:8}}>
         <CartesianGrid stroke={grid} strokeDasharray="3 4" vertical={false}/>
-        <XAxis type="number" scale="time" dataKey="time" domain={["dataMin","dataMax"]} tick={tick} tickFormatter={timeLabel}/>
+        <XAxis type="number" scale="time" dataKey="time" domain={["dataMin","dataMax"]} tick={tick} tickFormatter={axisLabel}/>
         <YAxis type="number" domain={[0,1]} ticks={[0,.25,.5,.75,1]} tick={tick} width={48}/>
         <Tooltip contentStyle={tooltip} labelStyle={{color:ink}} labelFormatter={value=>new Date(Number(value)).toISOString()} formatter={value=>[typeof value==="number"?value.toFixed(3):"Not available","Reconstructed risk"]}/>
         <Line dataKey="score" name="Reconstructed risk" type="stepAfter" stroke={accent} strokeWidth={2} dot={{r:3}} activeDot={{r:5}} connectNulls={false} isAnimationActive={false}/>
