@@ -23,3 +23,24 @@ Build asset bytes/gzip, loaded JS/CSS resource entries, request paths, graph siz
 ## Status
 
 4I-01/02/03 open. No optimization, security fix, memory-leak claim or final performance acceptance yet. No merge, tag or 4J.
+
+
+## Verified pre-optimization baseline (4093582)
+
+Owner local archive phase4i-4093582-evidence.zip SHA256 90d537348b7a5ad7596fe98738c994ac6d45026aacd2f872edf545fd452d3e79, CRC clean, two JSON reports plus .last-run passed, 2 passed in 2.1m, clean branch; both JSON embed full head 4093582fb187cab1d6f97169fcfb9d0c7eb65696. Reference Windows 10 build19045, Intel i7-5600U 2.60GHz, four logical CPUs, RAM 8458973184 bytes, Edge159.0.4402.55, Node20.19.6, 1440x900, unthrottled production preview. Five cold runs and 15 warm transitions per row. All times ms; median / nearest-rank p95.
+
+| Scope | Nodes/edges | API | Cold ready | Layout sync | Selection | Warm ready |
+|---|---|---|---|---|---|---|
+| Actual NVIDIA d1 | 7/7 | 62.8/91.5 | 838.9/984.2 | 47.4/50.2 | 24.5/26.8 | 157.1/189.7 |
+| Actual NVIDIA d2 | 30/39 | 106.3/163.5 | 872.2/950.8 | 107.7/126.8 | 57.3/67.7 | 210.1/327.9 |
+| Actual NVIDIA d3 | 46/57 | 226.3/403.2 | 1110.9/1516.8 | 143.5/175.3 | 58.3/68.3 | 235.5/388.7 |
+| Synthetic A | 100/200 | intercepted | 1125.5/2251.7 | 222/298.8 | 91.4/165.5 | 472.7/719.2 |
+| Synthetic B | 300/600 | intercepted | 1763/2107 | 544.5/636.1 | 212.3/272.1 | 907.3/1259.4 |
+
+Actual browser samples all peak one native socket, one open, zero close *before* context shutdown; not post-unmount leak evidence. Synthetic WebSocket interception hides native events from page observer; zero is not proof of no connection. Actual frame medians approximately 16–17ms; synthetic A 16.8–18.4ms with occasional high p95 (255ms first sample), synthetic B 32.5–35.5ms and p95 37–105.8ms. Graph count and no extra layout on selection/pan asserted. Actual sample request paths include one each network, health, profile, risk and exposure in first sample per depth; repeated navigation is bounded in tested scopes. LayoutSync is combined sync/layout time; selected list activation, not physical pointer latency. p95 five-sample maximum, not definitive tail. Main JS 599924 bytes, gzipSync 165962 bytes (different compressor from Vite 167.25 kB); CSS129557/18416. Preserve methodology for comparison.
+
+Exact hosted CI 49020276792 all four jobs green. Frontend 82 tests/20 files, 33 integrity, 3 renderer browser tests, 1 synthetic benchmark passed/1 real skipped, 31.5s. Hosted 100/200 median cold575.2/layout119.7/selection52/warm225.5; 300/600 cold911.1/layout260.3/selection106.5/warm476.6; different reference machine, do not compare directly to Windows. Audit: 19 total (10 moderate,6 high,3 critical), two production high. React Router advisories GHSA-2rq8-3rm6-2w8f (SSR route-manifest DoS) and GHSA-qhgm-jj2j-75wj (turbo-stream prototype pollution), affected through 7.18.4. Target 7.18.5 via separate npm-generated lockfile preflight; no production patch until verified. Actual graph timing targets observed, synthetic B median layout sync and selection exceed desired goals. No overall acceptance yet.
+
+## Route code-splitting implementation (pending regression)
+
+Six live page modules deferred using React.lazy; demo module separated from eager live entry. Suspense and section-keyed error boundary inside existing shell, with app-level socket/query providers preserved. Demo has own loading/error boundary. No threshold increase, no risk/ontology change. Measure cold loaded resources and actual entry and lazy chunks, not just main chunk. Targeted router preflight runs separately, no blanket npm fix. Further renderer and reliability work remains.
