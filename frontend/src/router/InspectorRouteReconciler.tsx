@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
 import { useLocation } from "react-router-dom";
 
 import { useUiStore } from "../state/uiStore";
@@ -13,7 +13,7 @@ export function InspectorRouteReconciler() {
   const clearSelection = useUiStore((state) => state.clearSelection);
   const previousRoute = useRef<InspectorRouteContext | null>(null);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const nextRoute = inspectorRouteContextFromLocation(location.pathname, location.search);
     const previous = previousRoute.current;
     previousRoute.current = nextRoute;

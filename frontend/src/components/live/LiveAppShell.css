@@ -5,3 +5,28 @@
 .live-risk-notification-actions { display: flex; align-items: center; gap: 4px; }
 .live-risk-notification-actions button { min-width: 28px; height: 28px; padding: 0 8px; border: 1px solid transparent; border-radius: var(--radius-control); background: transparent; color: var(--color-text-muted); cursor: pointer; font: inherit; font-size: 11px; }
 .live-risk-notification-actions button:hover { border-color: var(--color-border-strong); color: var(--color-text-primary); }
+
+/* Live-only shell refinements. Preserve reserved Inspector at 1024px. */
+.live-product-shell .sidebar-brand{gap:8px}
+.live-sidebar-toggle{margin-left:auto;flex:0 0 auto;display:grid;place-items:center;width:28px;height:32px;border:1px solid var(--color-border-strong);border-radius:5px;background:var(--color-panel);color:var(--color-text-secondary);cursor:pointer}
+.live-product-shell.live-sidebar-collapsed{grid-template-columns:var(--sidebar-collapsed-width) minmax(0,1fr)}
+.live-product-shell.live-sidebar-collapsed .app-sidebar{width:var(--sidebar-collapsed-width)}
+.live-product-shell.live-sidebar-collapsed .sidebar-brand{flex-direction:column;padding:8px 0}
+.live-product-shell.live-sidebar-collapsed .live-sidebar-toggle{margin:0}
+.live-product-shell.live-sidebar-collapsed .brand-copy,.live-product-shell.live-sidebar-collapsed .navigation-label,.live-product-shell.live-sidebar-collapsed .navigation-section-label,.live-product-shell.live-sidebar-collapsed .sidebar-system>div{display:none}
+.live-product-shell.live-sidebar-collapsed .primary-navigation{padding-inline:8px}
+.live-product-shell.live-sidebar-collapsed .navigation-item{justify-content:center;padding:0;min-width:0}
+.live-product-shell.live-sidebar-collapsed .sidebar-system{justify-content:center;padding-inline:0}
+.live-product-shell .system-indicator{background:#94a3b8}
+.live-product-shell .system-indicator[data-health=healthy]{background:#4ade80}
+.live-product-shell .system-indicator[data-health=degraded]{background:#fbbf24}
+.live-product-shell .system-indicator[data-health=unavailable]{background:#f87171}
+.live-product-shell .global-search-results{max-height:min(480px,65vh);overflow:auto}
+.live-product-shell .global-search-result small,.live-product-shell .inspector-identity p{overflow-wrap:anywhere}
+.live-product-shell .global-search-result:focus-visible,.live-product-shell .navigation-item:focus-visible,.live-sidebar-toggle:focus-visible,.live-product-shell .inspector-close-button:focus-visible{outline:2px solid var(--color-primary);outline-offset:-2px}
+.live-product-shell .ui-panel,.live-product-shell .ui-panel-content,.live-product-shell .ui-panel-heading{min-width:0}
+.live-product-shell .ui-panel-heading,.live-product-shell .page-title{overflow-wrap:anywhere}
+.live-product-shell .ui-panel-header{flex-wrap:wrap}
+@media(min-width:1025px){.live-product-shell .entity-inspector{position:sticky;top:var(--topbar-height);align-self:start;height:calc(100vh - var(--topbar-height))}}
+@media(max-width:1024px){.live-product-shell .live-sidebar-toggle{display:none}.live-product-shell .sidebar-brand{min-height:var(--topbar-height)}}
+@media(max-width:760px){.live-product-shell .topbar-page-context{display:none}.live-product-shell .topbar-actions{flex:1;min-width:0}.live-product-shell .global-search{width:100%;min-width:0}.live-product-shell .global-search-results{width:min(320px,calc(100vw - 90px))}.live-product-shell .entity-inspector{z-index:55}.live-product-shell .overview-header,.live-product-shell .companies-header,.live-product-shell .company-profile-header,.live-product-shell .network-header,.live-product-shell .events-header,.live-product-shell .risk-analysis-header,.live-product-shell .intelligence-header{flex-wrap:wrap}}

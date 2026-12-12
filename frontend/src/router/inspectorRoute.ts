@@ -60,13 +60,13 @@ export function isInspectorCompatibleWithRoute(
   if (route.section === "events") {
     if (!route.eventId) return false;
     if ((inspector.kind === "event" || inspector.entityType === "Event") && inspector.id === route.eventId) return true;
-    return inspector.kind === "exposure" && inspector.context?.eventId === route.eventId;
+    return inspector.context?.eventId === route.eventId;
   }
 
   if (route.section === "companies") {
     if (!route.companyId) return false;
     if (inspector.entityType === "Company" && inspector.id === route.companyId) return true;
-    return inspector.kind === "exposure" && inspector.context?.relatedCompanyId === route.companyId;
+    return (inspector.kind === "exposure" || inspector.entityType==="Facility" || inspector.kind==="event") && inspector.context?.relatedCompanyId === route.companyId;
   }
 
   if (route.section === "network") {

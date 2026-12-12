@@ -49,9 +49,9 @@ export function LiveEventsPage() {
     if (!existsOnLoadedPage) return;
     const stillVisible = filtered.some((event) => event.eventId === eventId);
     if (stillVisible) return;
-    if (inspectorRef?.id === eventId) setInspectorRef(null);
+    if (inspectorRef?.id === eventId || inspectorRef?.context?.eventId===eventId) useUiStore.getState().clearSelection();
     navigate("/events", { replace: true });
-  }, [eventId, filtered, inspectorRef?.id, navigate, page.data, setInspectorRef]);
+  }, [eventId, filtered, inspectorRef?.id,inspectorRef?.context?.eventId, navigate, page.data, setInspectorRef]);
 
   const selectEvent = (event: SupplyChainEvent) => {
     setInspectorRef({ kind: "event", id: event.eventId, entityType: "Event", name: String(event.eventType) });
@@ -136,8 +136,8 @@ export function LiveEventsPage() {
                   ))}
                 </div>}
           <div className="phase2-inline-actions">
-            <Button variant="ghost" disabled={offset === 0 || page.isPending} onClick={() => setOffset((value) => Math.max(0, value - PAGE_SIZE))}>Previous</Button>
-            <Button variant="ghost" disabled={offset + PAGE_SIZE >= count || page.isPending} onClick={() => setOffset((value) => value + PAGE_SIZE)}>Next</Button>
+            <Button variant="ghost" disabled={offset === 0 || page.isPending} onClick={() => { if(eventId&&page.data?.events.some(e=>e.eventId===eventId)){useUiStore.getState().clearSelection();navigate("/events",{replace:true});}setOffset((value) => Math.max(0, value - PAGE_SIZE)); }}>Previous</Button>
+            <Button variant="ghost" disabled={offset + PAGE_SIZE >= count || page.isPending} onClick={() => { if(eventId&&page.data?.events.some(e=>e.eventId===eventId)){useUiStore.getState().clearSelection();navigate("/events",{replace:true});}setOffset((value) => value + PAGE_SIZE); }}>Next</Button>
           </div>
         </Panel>
 
