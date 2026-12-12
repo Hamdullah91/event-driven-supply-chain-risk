@@ -139,6 +139,17 @@ jobs:
           PHASE4_PLAYWRIGHT_OUTPUT: ${{ runner.temp }}/phase4c-isolated
         run: npx playwright test e2e/phase4c-isolated.pw.mjs e2e/phase4d-analytics-isolated.pw.mjs e2e/phase4e-geography-isolated.pw.mjs e2e/phase4e-live.pw.mjs e2e/phase4f-product.pw.mjs e2e/phase4h-contracts.pw.mjs
         working-directory: frontend
+      - name: Build production preview for actual API benchmarks
+        run: npm run build
+        working-directory: frontend
+      - name: Phase 4I actual API performance and lifecycle (isolated graph)
+        env:
+          PHASE4_PRODUCTION_PREVIEW: "1"
+          PHASE4I_REAL: "1"
+          PHASE4I_FOCUS: p4c-a
+          PHASE4_PLAYWRIGHT_OUTPUT: ${{ runner.temp }}/phase4i-actual
+        run: npx playwright test e2e/phase4i-performance.pw.mjs --grep "Phase 4I actual"
+        working-directory: frontend
       - name: Upload isolated fixture evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -146,6 +157,7 @@ jobs:
           name: phase4c-isolated-browser-evidence
           path: |
             ${{ runner.temp }}/phase4c-isolated
+            ${{ runner.temp }}/phase4i-actual
             ${{ runner.temp }}/phase4c-api.log
           if-no-files-found: ignore
           retention-days: 7

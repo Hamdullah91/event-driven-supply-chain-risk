@@ -1,10 +1,11 @@
-# Local production-build baseline / repeatable comparison. No dependency install or DB writes.
+# Final Phase 4I read-only production benchmark and lifecycle acceptance.
+# Installs the verified pinned lockfile; no database writes or unrelated process termination.
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
 $frontend = Join-Path $root "frontend"
 $head = (git -C $root rev-parse --short HEAD).Trim()
 if ($LASTEXITCODE -ne 0) { throw "Cannot resolve repository head." }
-$output = Join-Path $env:TEMP "phase4i-$head-evidence"
+$output = Join-Path $env:TEMP ("phase4i-$head-" + [Guid]::NewGuid().ToString("N"))
 $archive = Join-Path ([Environment]::GetFolderPath("Desktop")) "phase4i-$head-evidence.zip"
 $settings = @{
     PHASE4_LIVE_TEST_SERVER = "1"
@@ -31,6 +32,10 @@ foreach ($key in $settings.Keys) {
 $exitCode = 1
 Push-Location $frontend
 try {
+    npm ci
+    if ($LASTEXITCODE -ne 0) { throw "Pinned dependency installation failed." }
+    npm audit
+    if ($LASTEXITCODE -ne 0) { throw "Dependency audit reported findings; retain the terminal output." }
     npm run build
     if ($LASTEXITCODE -ne 0) { throw "Production build failed." }
     npx --no-install playwright test e2e/phase4i-performance.pw.mjs --output $output

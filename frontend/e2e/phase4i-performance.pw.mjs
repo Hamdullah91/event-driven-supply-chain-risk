@@ -81,6 +81,8 @@ async function sample(page,focus,depth,graph,observations){
   }));
   const layoutMs=Number(await canvas(page).getAttribute("data-layout-ms"));
   const initialLayout=await canvas(page).getAttribute("data-layout-count");
+  const initialInstance=await canvas(page).getAttribute("data-renderer-instance");
+  expect(initialInstance).toMatch(/^\d+$/);
   const selector='[data-structure-node="company:'+focus+'"]';
   // Browser-local accessible-list activation (not hardware pointer latency).
   const selectionMs=await page.evaluate(async({selector,focus})=>{
@@ -96,6 +98,8 @@ async function sample(page,focus,depth,graph,observations){
     throw new Error("Selection did not settle");
   },{selector,focus});
   await expect(page.locator(".entity-inspector h2")).toBeVisible();
+  const selectionSyncMs=Number(await canvas(page).getAttribute("data-sync-ms"));
+  expect(Number.isFinite(selectionSyncMs)).toBe(true);
   await page.getByRole("button",{name:"Close inspector"}).click();
   await expect(canvas(page)).toHaveAttribute("data-layout-count",initialLayout);
   const frames=await page.evaluate(async()=>{
@@ -109,6 +113,7 @@ async function sample(page,focus,depth,graph,observations){
     return intervals;
   });
   await expect(canvas(page)).toHaveAttribute("data-layout-count",initialLayout);
+  await expect(canvas(page)).toHaveAttribute("data-renderer-instance",initialInstance);
   const warm=[];
   for(let i=0;i<3;i++){
     await page.getByRole("navigation",{name:"Primary navigation"}).getByRole("button",{name:"Intelligence",exact:true}).click();
@@ -118,7 +123,7 @@ async function sample(page,focus,depth,graph,observations){
     await ready(page,n,e);
     warm.push(await page.evaluate(t=>performance.now()-t,start));
   }
-  const result={nodes:n,edges:e,coldReadyMs:cold.readyMs,layoutSyncMs:layoutMs,selectionToInspectorMs:selectionMs,
+  const result={nodes:n,edges:e,coldReadyMs:cold.readyMs,layoutSyncMs:layoutMs,selectionToInspectorMs:selectionMs,selectionSyncMs,
     warmReadyMs:warm,panAnimationFrameIntervalsMs:stats(frames),coldResources:cold.resources,
     requestPaths:observations.requests,websocketEvents:observations.connections()};
   expect(observations.errors).toEqual([]);
@@ -127,7 +132,7 @@ async function sample(page,focus,depth,graph,observations){
 }
 function summarize(samples) {
   return {coldReadyMs:stats(samples.map(s=>s.coldReadyMs)),layoutSyncMs:stats(samples.map(s=>s.layoutSyncMs)),
-    selectionToInspectorMs:stats(samples.map(s=>s.selectionToInspectorMs)),warmReadyMs:stats(samples.flatMap(s=>s.warmReadyMs))};
+    selectionToInspectorMs:stats(samples.map(s=>s.selectionToInspectorMs)),selectionSyncMs:stats(samples.map(s=>s.selectionSyncMs)),warmReadyMs:stats(samples.flatMap(s=>s.warmReadyMs))};
 }
 
 test("Phase 4I synthetic production renderer baseline 100/200 and 300/600",async({browser,baseURL},testInfo)=>{
@@ -164,4 +169,130 @@ test("Phase 4I actual read-only production graph baseline",async({browser,baseUR
     console.log("PHASE4I_ACTUAL="+JSON.stringify({depth,apiMs:stats(apiMs),summary:summarize(samples)}));
   }
   await writeFile(testInfo.outputPath("phase4i-actual-performance.json"),JSON.stringify(report,null,2));
+});
+
+
+async function lifecycleCounts(page) {
+  return page.evaluate(() => {
+    const d=document.documentElement.dataset;
+    return {created:Number(d.rendererCreated),destroyed:Number(d.rendererDestroyed),
+      active:Number(d.rendererActive),resizeBindings:Number(d.rendererResizeBindings)};
+  });
+}
+
+async function memorySnapshot(cdp) {
+  await cdp.send("HeapProfiler.collectGarbage");
+  const heap=await cdp.send("Runtime.getHeapUsage");
+  const dom=await cdp.send("Memory.getDOMCounters");
+  return {heapUsedBytes:heap.usedSize,documents:dom.documents,nodes:dom.nodes,listeners:dom.jsEventListeners};
+}
+
+async function runLifecycle(page,focus,depth,graph,observations,nativeSocket) {
+  const cycles=12, samples=[], graphInstances=[];
+  const cdp=await page.context().newCDPSession(page);
+  const html=page.locator("html");
+  try {
+    await page.goto(navUrl(focus,depth));
+    for(let cycle=1;cycle<=cycles;cycle++){
+      await ready(page,graph.nodes.length,graph.relationships.length);
+      await expect(html).toHaveAttribute("data-renderer-active","1");
+      await expect(html).toHaveAttribute("data-renderer-resize-bindings","1");
+      const instance=await canvas(page).getAttribute("data-renderer-instance");
+      expect(instance).toMatch(/^\d+$/);
+      expect(graphInstances).not.toContain(instance);
+      graphInstances.push(instance);
+      if(nativeSocket){
+        await expect(page.getByLabel("WebSocket CONNECTED")).toBeVisible();
+        expect(observations.connections()).toMatchObject({opened:1,closed:0,active:1,peak:1});
+      }
+      // Same warmed route and same graph data every cycle; no new query keys.
+      await page.getByRole("navigation",{name:"Primary navigation"}).getByRole("button",{name:"Intelligence",exact:true}).click();
+      await expect(page.getByLabel("Ask Intelligence")).toBeVisible();
+      await expect(canvas(page)).toHaveCount(0);
+      await expect(html).toHaveAttribute("data-renderer-active","0");
+      await expect(html).toHaveAttribute("data-renderer-resize-bindings","0");
+      const counts=await lifecycleCounts(page);
+      expect(counts).toEqual({created:cycle,destroyed:cycle,active:0,resizeBindings:0});
+      if([3,6,9,12].includes(cycle)){
+        await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+        samples.push({cycle,...counts,...await memorySnapshot(cdp)});
+      }
+      if(cycle<cycles)await page.evaluate(hash=>{location.hash=hash;},navUrl(focus,depth).slice(1));
+    }
+    expect(observations.errors).toEqual([]);
+    const networkRequests=observations.requests.filter(path=>/^\/companies\/[^/]+\/network(?:\?|$)/.test(path));
+    expect(networkRequests.length).toBeGreaterThanOrEqual(1);
+    expect(networkRequests.length).toBeLessThanOrEqual(cycles);
+    for(const path of networkRequests){
+      const url=new URL(path,"http://benchmark.local");
+      expect(url.pathname).toBe("/companies/"+encodeURIComponent(focus)+"/network");
+      expect(url.searchParams.get("depth")).toBe(String(depth));
+    }
+    if(nativeSocket)expect(observations.connections()).toMatchObject({opened:1,closed:0,active:1,peak:1});
+    const warm=samples[0], last=samples.at(-1);
+    // Explicit broad regression guardrails, not a claim of zero retained bytes.
+    // GC/CDP measurements fluctuate; compare same route after three warm cycles.
+    const guards={heapGrowthBytes:Math.max(8*1024*1024,.5*warm.heapUsedBytes),
+      nodeGrowth:Math.max(500,.25*warm.nodes),listenerGrowth:Math.max(100,.25*warm.listeners),documentGrowth:1};
+    const growth={heapGrowthBytes:last.heapUsedBytes-warm.heapUsedBytes,nodeGrowth:last.nodes-warm.nodes,
+      listenerGrowth:last.listeners-warm.listeners,documentGrowth:last.documents-warm.documents};
+    const report={cycles,graphInstances,samples,growth,guards,networkRequests,websocketEvents:observations.connections(),errors:observations.errors};
+    for(const key of Object.keys(guards))expect(growth[key],key+" after warmed route cycles").toBeLessThanOrEqual(guards[key]);
+    return report;
+  } finally { await cdp.detach(); }
+}
+
+test("Phase 4I synthetic dense graph renderer lifecycle and post-GC memory",async({browser,baseURL},testInfo)=>{
+  const graph=fixtureGraph(300),context=await browser.newContext({baseURL,viewport:{width:1440,height:900},reducedMotion:"reduce"});
+  try{
+    const page=await context.newPage(),observations=observe(page);
+    await intercept(page,graph);
+    const report={mode:"synthetic intercepted HTTP and WS; no native socket count claim",nodes:300,edges:600,
+      environment:await environment(browser),...await runLifecycle(page,"bench-0",1,graph,observations,false)};
+    await writeFile(testInfo.outputPath("phase4i-synthetic-lifecycle.json"),JSON.stringify(report,null,2));
+    console.log("PHASE4I_SYNTHETIC_LIFECYCLE="+JSON.stringify({samples:report.samples,growth:report.growth,guards:report.guards,networkRequests:report.networkRequests.length}));
+  }finally{await context.close();}
+});
+
+test("Phase 4I actual native socket and renderer lifecycle on read-only graph",async({browser,baseURL,request},testInfo)=>{
+  test.skip(process.env.PHASE4I_REAL!=="1","Requires owner local or explicitly isolated API");
+  const api=process.env.PHASE4_BACKEND_URL||"http://127.0.0.1:8000",focus=process.env.PHASE4I_FOCUS||"nvidia";
+  const response=await request.get(api+"/companies/"+encodeURIComponent(focus)+"/network?depth=3");
+  expect(response.ok()).toBeTruthy();const graph=await response.json();
+  const context=await browser.newContext({baseURL,viewport:{width:1440,height:900},reducedMotion:"reduce"});
+  try{
+    const page=await context.newPage(),observations=observe(page);
+    const report={mode:"actual API and native WebSocket, no data interception",focus,nodes:graph.nodes.length,edges:graph.relationships.length,
+      environment:await environment(browser),...await runLifecycle(page,focus,3,graph,observations,true)};
+    await writeFile(testInfo.outputPath("phase4i-actual-lifecycle.json"),JSON.stringify(report,null,2));
+    console.log("PHASE4I_ACTUAL_LIFECYCLE="+JSON.stringify({samples:report.samples,growth:report.growth,guards:report.guards,networkRequests:report.networkRequests.length,websocketEvents:report.websocketEvents}));
+  }finally{await context.close();}
+});
+
+test("Phase 4I actual Overview readiness and deferred asset isolation",async({browser,baseURL},testInfo)=>{
+  test.skip(process.env.PHASE4I_REAL!=="1","Requires owner local or explicitly isolated API");
+  const samples=[];
+  for(let i=0;i<runs;i++){
+    const context=await browser.newContext({baseURL,viewport:{width:1440,height:900},reducedMotion:"reduce"});
+    try{
+      const page=await context.newPage(),observations=observe(page);
+      await page.goto("/#/overview");
+      await expect(page.getByRole("heading",{name:"Current disruption and exposure intelligence"})).toBeVisible();
+      await expect(page.getByTestId("overview-ranking")).toBeVisible();
+      await expect(page.getByRole("button",{name:"Refresh overview",exact:true})).toBeEnabled();
+      if(await page.locator("[data-overview-event]").count())await expect(page.getByTestId("overview-impact-count")).toBeVisible();
+      await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+      const result=await page.evaluate(()=>({readyMs:performance.now(),
+        resources:performance.getEntriesByType("resource").filter(r=>/\.(js|css)(\?|$)/.test(r.name)).map(r=>({path:new URL(r.name).pathname,transferBytes:r.transferSize,encodedBytes:r.encodedBodySize,durationMs:r.duration}))}));
+      expect(result.resources.filter(r=>/cytoscape|ChartSurfaces|GeoMap|DemoApp|LiveNetworkPage|LiveRiskAnalysisPage/i.test(r.path))).toEqual([]);
+      await expect(page.getByLabel("WebSocket CONNECTED")).toBeVisible();
+      expect(observations.errors).toEqual([]);
+      samples.push({...result,requestPaths:observations.requests,websocketEvents:observations.connections()});
+      if(i===0)await page.screenshot({path:testInfo.outputPath("phase4i-overview-ready.png"),animations:"disabled"});
+    }finally{await context.close();}
+  }
+  const report={mode:"actual Overview, cold browser contexts; first usable core panels and selected Event spotlight",environment:await environment(browser),
+    summary:stats(samples.map(s=>s.readyMs)),samples};
+  await writeFile(testInfo.outputPath("phase4i-actual-overview.json"),JSON.stringify(report,null,2));
+  console.log("PHASE4I_OVERVIEW="+JSON.stringify(report.summary));
 });

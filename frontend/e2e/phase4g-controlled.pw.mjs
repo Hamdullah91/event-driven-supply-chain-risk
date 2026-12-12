@@ -33,12 +33,12 @@ test("controlled actual poll_once → Neo4j → risk publisher → browser, H0-H
     {source:"p4g-b",target:"p4g-c",weight:.5},{source:"p4g-c",target:"p4g-d",weight:1},
     {source:"p4g-d",target:"p4g-e",weight:.9},{source:"p4g-o",target:"p4g-b",weight:.2}
   ]);
-  const frames=[],errors=[],calls=[],sockets=[];
+  const frames=[],errors=[],calls=[],sockets=[],frameArrivals=[];
   page.on("pageerror",e=>errors.push(e.message));
   page.on("request",r=>{if(["fetch","xhr"].includes(r.resourceType()))calls.push(new URL(r.url()).pathname);});
-  page.on("websocket",ws=>{if(!ws.url().endsWith("/risk-stream"))return;const item={url:ws.url(),closed:false};sockets.push(item);ws.on("close",()=>item.closed=true);ws.on("framereceived",f=>{if(typeof f.payload==="string")frames.push(JSON.parse(f.payload));});});
+  page.on("websocket",ws=>{if(!ws.url().endsWith("/risk-stream"))return;const item={url:ws.url(),closed:false};sockets.push(item);ws.on("close",()=>item.closed=true);ws.on("framereceived",f=>{if(typeof f.payload==="string"){const message=JSON.parse(f.payload);frames.push(message);if(message.type==="risk.updated")frameArrivals.push(performance.now());}});});
   const shot=async name=>page.screenshot({path:testInfo.outputPath(name+".png"),animations:"disabled"});
-  const report={mode:"TEST synthetic graph and controlled article/classification/NLP; actual poller, persistence, risk service and native browser WebSocket",ready,stages:[],frames,errors};
+  const report={mode:"TEST synthetic graph and controlled article/classification/NLP; actual poller, persistence, risk service and native browser WebSocket",ready,stages:[],frames,errors,timings:{refresh:[]}};
   const companies=ready.graph.companies;
   for(const id of companies)expect((await get(request,"/risk/"+id+"?max_hops=3")).risk_score).toBe(0);
   await page.goto("/#/network?mode=impact&focusType=Company&focusId=p4g-a&maxHops=3");
@@ -62,7 +62,10 @@ test("controlled actual poll_once → Neo4j → risk publisher → browser, H0-H
   let accumulated={};
   async function stage(command,expected,severity,origins){
     const callStart=calls.length,frameStart=currentUpdates().length;
+    const triggeredAt=performance.now();
+    const firstNotice=command==="high"?notice(page).waitFor({state:"visible"}).then(()=>performance.now()):null;
     const result=await trigger(command);
+    const noticeAt=firstNotice?await firstNotice:null;
     expect(result.connections_before).toBe(1);
     expect(result.after.news_count).toBe(result.before.news_count+1);
     expect(result.after.edges).toEqual(ready.graph.edges);
@@ -81,6 +84,7 @@ test("controlled actual poll_once → Neo4j → risk publisher → browser, H0-H
     }
     await expect.poll(()=>currentUpdates().length-frameStart).toBe(Object.keys(expected).length);
     const observed=currentUpdates().slice(frameStart);
+    if(noticeAt!==null){report.timings.firstNotice={triggerToNoticeObservationMs:noticeAt-triggeredAt,frameToNoticeObservationMs:noticeAt-frameArrivals[frameStart],method:"Node monotonic frame arrival and Playwright visible observation; includes assertion/transport overhead, not GPU paint"};}
     expect(observed.map(f=>f.company_id).sort()).toEqual(Object.keys(expected).sort());
     for(const f of observed){expect(f.event_id).toBe(event.id);expect(f.max_hops).toBe(3);expect(f.risk_score).toBeCloseTo(accumulated[f.company_id],10);}
     for(const id of companies){
@@ -108,10 +112,11 @@ test("controlled actual poll_once → Neo4j → risk publisher → browser, H0-H
   await notice(page).getByRole("button",{name:"Refresh",exact:true}).click();
   await expect(notice(page)).toContainText("Refresh failed");
   await page.unroute("**/risk/p4g-d?max_hops=3");
-  const refreshStart=calls.length;
+  const refreshStart=calls.length,refreshAt=performance.now();
   await notice(page).getByRole("button",{name:"Refresh",exact:true}).click();
   await expect(notice(page)).toHaveCount(0);
   await expect(risk(page)).toHaveText("0.147");
+  report.timings.refresh.push({stage:"high",ms:performance.now()-refreshAt});
   expect(await context(page)).toEqual(before);
   const refreshCalls=calls.slice(refreshStart);
   expect(refreshCalls).toContain("/risk/p4g-d");
@@ -123,22 +128,29 @@ test("controlled actual poll_once → Neo4j → risk publisher → browser, H0-H
   await stage("multi",expectedMulti,"medium",["p4g-a","p4g-o"]);
   await expect(risk(page)).toHaveText("0.147");
   await stage("unknown",Object.fromEntries(Object.keys(expectedHigh).map(id=>[id,0])),"unknown",["p4g-a"]);
+  const aggregateRefreshAt=performance.now();
   await notice(page).getByRole("button",{name:"Refresh",exact:true}).click();
   await expect(notice(page)).toHaveCount(0);
   await expect(risk(page)).toHaveText(accumulated["p4g-d"].toFixed(3));
   expect(await context(page)).toEqual(before);
+  report.timings.refresh.push({stage:"aggregate",ms:performance.now()-aggregateRefreshAt});
   // Real socket close and reconnect; no fake risk frames or client handler calls.
   const priorHandshakes=frames.filter(f=>f.type==="connection.established").length;
+  const reconnectAt=performance.now();
   await trigger("disconnect");
   await expect(notice(page)).toContainText("Possible missed risk updates");
   await expect.poll(()=>frames.filter(f=>f.type==="connection.established").length).toBeGreaterThan(priorHandshakes);
   await expect(page.getByLabel("WebSocket CONNECTED")).toBeVisible();
   await expect(notice(page)).toContainText("no replay guarantee");
+  await expect.poll(()=>sockets.filter(s=>!s.closed).length).toBe(1);
+  report.timings.reconnectObservationMs=performance.now()-reconnectAt;
   expect(await context(page)).toEqual(before);
   await shot("reconnected-stale");
+  const reconcileAt=performance.now();
   await notice(page).getByRole("button",{name:"Refresh",exact:true}).click();
   await expect(notice(page)).toHaveCount(0);
   await expect(risk(page)).toHaveText(accumulated["p4g-d"].toFixed(3));
+  report.timings.refresh.push({stage:"reconnect",ms:performance.now()-reconcileAt});
   // Navigate explicitly to the actual newly persisted Event, not automatically.
   await page.goto("/#/network?mode=impact&focusType=Event&focusId="+high+"&eventId="+high+"&maxHops=3");
   await expect(canvas(page)).toHaveAttribute("data-graph-ready","true");
@@ -151,5 +163,5 @@ test("controlled actual poll_once → Neo4j → risk publisher → browser, H0-H
   expect(currentUpdates()).toHaveLength(13);
   report.reconnect={priorHandshakes,finalHandshakes:frames.filter(f=>f.type==="connection.established").length,sockets};
   await writeFile(testInfo.outputPath("phase4g-controlled-evidence.json"),JSON.stringify(report,null,2));
-  console.log("PHASE4G_PROOF="+JSON.stringify({mode:report.mode,stages:report.stages.map(s=>({command:s.command,event:s.event.id,severity:s.event.severity,expected:s.expected,observed:s.observed.map(f=>({id:f.company_id,score:f.risk_score})),automatic:s.automatic})),refreshCalls,reconnect:report.reconnect,errors}));
+  console.log("PHASE4G_PROOF="+JSON.stringify({mode:report.mode,stages:report.stages.map(s=>({command:s.command,event:s.event.id,severity:s.event.severity,expected:s.expected,observed:s.observed.map(f=>({id:f.company_id,score:f.risk_score})),automatic:s.automatic})),refreshCalls,reconnect:report.reconnect,timings:report.timings,errors}));
 });
