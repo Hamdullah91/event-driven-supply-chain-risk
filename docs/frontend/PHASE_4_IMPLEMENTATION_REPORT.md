@@ -75,9 +75,9 @@ Date: 2026-12-12 PKT. Scope: 4A baseline and 4B Structure milestone closed; fina
 | 4G-04 | Real-time acceptance | COMPLETE — milestone P0 controlled proof passed |
 | 4H-01 | Contract implementation protocol | COMPLETE — exact-head hosted and actual local acceptance; see 4H report |
 | 4H-02 | Data-quality analysis | COMPLETE — actual research-graph audit and screenshots reviewed; limitations recorded |
-| 4I-01 | Graph/React performance | VERIFIED functional scopes — exact hosted/local tests and cleanup; see stress timing residuals |
+| 4I-01 | Graph/React performance | COMPLETE — verified functional scopes; accepted documented stress timing residuals |
 | 4I-02 | Bundle/dependency security | COMPLETE — exact 4e3141b hosted/local zero audit, split bundles and recovery |
-| 4I-03 | Benchmarks | PARTIAL — all measurement executions complete; synthetic selection timing misses, owner disposition pending |
+| 4I-03 | Benchmarks | COMPLETE (measurement execution; accepted residuals) — synthetic timing goals remain missed, not waived |
 | 4J-01 | Frozen design tokens | NOT STARTED |
 | 4J-02 | Visual audit | PARTIAL BASELINE ONLY |
 | 4J-03 | Responsive acceptance | NOT RUN |
@@ -177,3 +177,8 @@ Independent archive and three screenshot review complete; see PHASE_4H_CONTRACT_
 ## Phase 4I final engineering evidence and residual disposition
 
 Exact code 4e3141b, all four hosted jobs and paired performance workflow passed, local 7 passed/1 diagnostic skip; full evidence and SHA in PHASE_4I_PERFORMANCE_REPORT.md. Engineering and test execution complete, 4I-02 complete; 4I-01 functional scopes verified, 4I-03 mixed timing results. Actual Overview852.6ms, depth3 cold1067.2ms and selection66.2ms; synthetic A/B selection110/152.9ms above proposed100ms, B warm699.4ms down61.1% from previous local1798.2; A timing increases vs original remain. Recommend retain and accept documented synthetic residual without adjusting goals, owner approval pending. No mandatory final release gate waived. Eight of eleven milestones formally closed until owner accepts residual and 4I closure is recorded. No 4J implementation, no main merge or tag.
+
+
+## Phase 4I milestone closure — accepted with documented residuals
+
+Owner responded “continue” to the explicit request for approval to accept the documented synthetic timing limitations and formally close Phase 4I (13 December 2026, Asia/Karachi). Interpreted as approval of that milestone disposition only. Retain implementation 4e3141b; evidence documentation 96b2e7d passed all four jobs in [workflow 49031028475](https://github.com/Hamdullah91/event-driven-supply-chain-risk/actions/runs/49031028475). No runtime code, dependency, graph data, test threshold or benchmark scope changed by closure. Actual research graph timing goals met; all seven local browser tests passed, one intentionally skipped diagnostic, zero npm audit findings, complete hosted regression and paired comparisons. Engineering work and measurement execution are complete. Final local synthetic A/B selection 110.0/152.9ms remains above <100ms typical goal; B combined synchronization 506.6ms, synchronous layout.run 283.5ms; A timing increases versus original, variability, frame interval limits and unproven smoothness remain recorded. Accepted residuals are not converted to metric passes, not a target change, and do not waive mandatory P0/final release criteria. Recheck representative final-head benchmarks and disposition in Phase 4K; no claim of universal memory, network, visual or performance guarantees. Phase 4I closed at milestone level with nine of eleven milestones (81.8%) closed by count; Phase 4J and 4K remain unstarted. No main merge or freeze tag. Closure commit itself is documentation-only; its CI tracked separately.
