@@ -122,7 +122,7 @@ jobs:
       - name: Real API and browser acceptance on isolated graph
         env:
           PHASE4_PLAYWRIGHT_OUTPUT: ${{ runner.temp }}/phase4c-isolated
-        run: npx playwright test e2e/phase4c-isolated.pw.mjs e2e/phase4d-analytics-isolated.pw.mjs
+        run: npx playwright test e2e/phase4c-isolated.pw.mjs e2e/phase4d-analytics-isolated.pw.mjs e2e/phase4e-geography-isolated.pw.mjs
         working-directory: frontend
       - name: Upload isolated fixture evidence
         if: always()

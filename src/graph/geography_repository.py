@@ -52,8 +52,8 @@ def project_node(node) -> dict:
     kind = next(iter(kinds))
     props = dict(node)
     identity = optional_text(props.get(CANONICAL_ID_PROPERTIES[kind]))
-    if identity is None:
-        raise ValueError("Missing geography canonical identity")
+    if identity is None or identity != props.get(CANONICAL_ID_PROPERTIES[kind]):
+        raise ValueError("Missing or malformed geography canonical identity")
     name = optional_text(props.get("name"))
     if kind == "Location":
         name = optional_text(props.get("city")) or name
