@@ -51,3 +51,7 @@ Same deterministic baseline (Phase 4I) and candidate dataset, viewport and brows
 ## Release disposition
 
 No failed final hosted test at 0f4a8ce. The earlier validator false positive and viewport-sensitive test setup were corrected, not bypassed. Open mandatory local/provider/reference-device and final audit gates prevent freeze. One owner evidence archive is required; then review and fix actual remaining defects, obtain explicit independent approval and only then merge/tag. No automatic merge.
+
+### Subsequent regression investigation
+
+19c1ed2 inherited run 49038419930: frontend/backend/controlled pipeline passed, isolated job failed at actual canvas pointer assertion (expected OPERATES, selected overlapping SUPPLIES). Visual run 49038419920 passed. The follow-up test keeps the exact requested keyboard/list and deterministic pointer checks, and independently resolves the actual real-graph pointer hit to a returned relationship and asserts its canonical Inspector ID and direction. Up to six visible midpoint candidates; at least one actual edge hit is mandatory. Attempts recorded. No runtime change, no retry of the entire suite, no ignored unknown relationship. Final exact-head CI required.
