@@ -1,0 +1,49 @@
+name: Phase 4I Vitest security preflight
+on:
+  push:
+    branches: [feat/frontend-phase4]
+    paths: ['.github/workflows/phase4i-vitest-preflight.yml']
+permissions:
+  contents: read
+jobs:
+  compatible-vitest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20.19.6
+      - name: Resolve patched Vitest within Node 20 support
+        run: |
+          npm view vitest@4.1.12 engines peerDependencies
+          npm install --package-lock-only --ignore-scripts --save-dev --save-exact vitest@4.1.12
+          npm ci
+      - name: Record exact npm-generated metadata and audit
+        run: |
+          node --input-type=module - <<'JS'
+          import fs from 'node:fs';
+          import {execFileSync} from 'node:child_process';
+          const old=JSON.parse(execFileSync('git',['show','HEAD:frontend/package-lock.json'],{encoding:'utf8'}));
+          const next=JSON.parse(fs.readFileSync('package-lock.json','utf8'));
+          console.log('LOCK_DELTA_JSON='+JSON.stringify(Object.fromEntries(Object.entries(next.packages).filter(([k,v])=>k&&JSON.stringify(v)!==JSON.stringify(old.packages[k])))));
+          console.log('LOCK_REMOVED_JSON='+JSON.stringify(Object.keys(old.packages).filter(k=>!(k in next.packages))));
+          console.log('ROOT_PACKAGE_JSON='+JSON.stringify(next.packages['']));
+          JS
+          npm audit --json > "$RUNNER_TEMP/phase4i-vitest-audit.json" || test "$?" -eq 1
+          node -e "const a=require(process.env.RUNNER_TEMP+'/phase4i-vitest-audit.json');console.log('AUDIT_JSON='+JSON.stringify({metadata:a.metadata,vulnerabilities:a.vulnerabilities}));"
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: phase4i-vitest-preflight
+          path: |
+            frontend/package.json
+            frontend/package-lock.json
+            ${{ runner.temp }}/phase4i-vitest-audit.json
+          retention-days: 30

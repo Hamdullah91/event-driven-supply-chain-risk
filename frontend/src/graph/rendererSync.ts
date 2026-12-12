@@ -113,7 +113,7 @@ export function syncStructureRenderer(
   state.visibleIds = visibleIds;
   cy.batch(() => {
     const visible = visibleElements(cy);
-    const edges = visible.edges();
+    const edges = visible.filter(element => element.isEdge());
     syncClass(cy, "graph-labelled", edges.length <= 14 ? edges : cy.collection());
     const selected = selectedId && visibleIds.has(selectedId) ? cy.getElementById(selectedId) : cy.collection();
     let related = cy.collection();
