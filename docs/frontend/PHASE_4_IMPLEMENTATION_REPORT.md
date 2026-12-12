@@ -59,8 +59,8 @@ Date: 2026-12-12 PKT. Scope: 4A baseline and 4B Structure milestone closed; fina
 | 4D-05 | Global ranking | COMPLETE — hosted and actual local milestone acceptance |
 | 4D-06 | Industry matrix | COMPLETE — hosted and actual local milestone acceptance |
 | 4D-07 | Chart acceptance | COMPLETE — hosted actual API/browser and local acceptance; seven screenshots reviewed |
-| 4E-01 | Geographic data gate | IMPLEMENTED — hosted verified; actual local audit pending |
-| 4E-02 | Map/table | IMPLEMENTED — hosted verified; local screenshot review pending |
+| 4E-01 | Geographic data gate | COMPLETE — hosted and local independent audit passed |
+| 4E-02 | Map/table | COMPLETE — hosted and local visual acceptance passed |
 | 4E-03 | Geographic aggregate | CONDITIONAL — explicitly unavailable, proposed non-implementation pending owner confirmation |
 | 4F-01 | Overview | NOT STARTED |
 | 4F-02 | Events | NOT STARTED |
@@ -134,3 +134,7 @@ Owner authorized 4E. Phase 4D closure run 48902409936 success. See PHASE_4E_GEOG
 ### Phase 4E post-fix hosted gate
 
 At d6b0dfd, workflow 48963730497 all three jobs success: 437 backend, 73 frontend, 33 integrity, 3 Structure + 7 isolated API/browser cases including the exact generic direct Neo4j audit/local acceptance script on synthetic hosted data. Navigation race fixed by clearing exact geographic Facility Inspector on explicit ordinary Company/Network links; destination/Back checks pass. Actual local graph and visual review pending, conditional 4E-03 geographic risk metric unavailable and owner confirmation pending. No 4F/main changes.
+
+### Phase 4E supported scope acceptance — PASS
+
+Exact 8cc6ae6 documentation CI 48964092891 all three jobs succeeded. Local read-only Edge 159.0.4402.55 test 1 passed (20.6s, 26.2s total) using fresh test ports 18000/15173 to avoid existing servers. Six PNGs and both JSON records independently reviewed. Complete 51/13/11/6/6/3 Company/Facility/Location/Country/Event/Industry population verified against direct Neo4j audit; 13 mappable facilities, 11 sourced cities, 6 Companies with facilities, 1 explicit Event site (test origin); zero external requests/page errors, geographic snapshot unchanged, clean tree. 4E-01/02 complete; 4E-03 conditional geographic aggregate unavailable, missing approved attribution metric documented, owner deferral confirmation still pending. See 4E report for visual limitations, sparse coverage and WS warnings. No 4F or main changes.
