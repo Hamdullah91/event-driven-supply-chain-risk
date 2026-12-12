@@ -78,10 +78,10 @@ Date: 2026-12-12 PKT. Scope: 4A baseline and 4B Structure milestone closed; fina
 | 4I-01 | Graph/React performance | COMPLETE — verified functional scopes; accepted documented stress timing residuals |
 | 4I-02 | Bundle/dependency security | COMPLETE — exact 4e3141b hosted/local zero audit, split bundles and recovery |
 | 4I-03 | Benchmarks | COMPLETE (measurement execution; accepted residuals) — synthetic timing goals remain missed, not waived |
-| 4J-01 | Frozen design tokens | NOT STARTED |
-| 4J-02 | Visual audit | PARTIAL BASELINE ONLY |
-| 4J-03 | Responsive acceptance | NOT RUN |
-| 4J-04 | Accessibility | NOT RUN |
+| 4J-01 | Frozen design tokens | COMPLETE — live-scoped contrast and frozen semantic palette verified |
+| 4J-02 | Visual audit | COMPLETE — before/after and explicit demo captures reviewed |
+| 4J-03 | Responsive acceptance | COMPLETE — six viewport matrix; desktop/phone Inspector checks |
+| 4J-04 | Accessibility | COMPLETE — tested critical flows; no formal WCAG certification |
 | 4K-01 | Test layers/evidence | PARTIAL BASELINE ONLY |
 | 4K-02 | Mandatory browser acceptance | NOT RUN |
 | 4K-03 | Visual regression | NOT RUN |
@@ -182,3 +182,7 @@ Exact code 4e3141b, all four hosted jobs and paired performance workflow passed,
 ## Phase 4I milestone closure — accepted with documented residuals
 
 Owner responded “continue” to the explicit request for approval to accept the documented synthetic timing limitations and formally close Phase 4I (13 December 2026, Asia/Karachi). Interpreted as approval of that milestone disposition only. Retain implementation 4e3141b; evidence documentation 96b2e7d passed all four jobs in [workflow 49031028475](https://github.com/Hamdullah91/event-driven-supply-chain-risk/actions/runs/49031028475). No runtime code, dependency, graph data, test threshold or benchmark scope changed by closure. Actual research graph timing goals met; all seven local browser tests passed, one intentionally skipped diagnostic, zero npm audit findings, complete hosted regression and paired comparisons. Engineering work and measurement execution are complete. Final local synthetic A/B selection 110.0/152.9ms remains above <100ms typical goal; B combined synchronization 506.6ms, synchronous layout.run 283.5ms; A timing increases versus original, variability, frame interval limits and unproven smoothness remain recorded. Accepted residuals are not converted to metric passes, not a target change, and do not waive mandatory P0/final release criteria. Recheck representative final-head benchmarks and disposition in Phase 4K; no claim of universal memory, network, visual or performance guarantees. Phase 4I closed at milestone level with nine of eleven milestones (81.8%) closed by count; Phase 4J and 4K remain unstarted. No main merge or freeze tag. Closure commit itself is documentation-only; its CI tracked separately.
+
+## Phase 4J gate — COMPLETE (tested milestone scope)
+
+Owner explicitly authorized autonomous end-to-end 4J without interim local handoffs. Phase4I closure 8bb5bb1 verified all four jobs green. Exact 4J implementation/test revision 96480a6, [visual workflow 49035827673](https://github.com/Hamdullah91/event-driven-supply-chain-risk/actions/runs/49035827673) and [inherited workflow 49035827652](https://github.com/Hamdullah91/event-driven-supply-chain-risk/actions/runs/49035827652) all successful. Initial audit found six residual contrast categories; corrected and enforced final gates. 24 baseline +71 candidate +6 demo screenshots; 10,449 candidate CSS text observations zero low contrast; 3,232 AX control observations zero unnamed; zero unintended overflow on measured surfaces. Eight live browser cases, one explicit demo case, all six viewport sizes, keyboard modal/drawer and graph identity preserved, long name/ranking error/geographic keyboard and reduced motion tested. Contact sheets independently reviewed; full evidence, chosen responsive treatments, limitations and links in PHASE_4J_VISUAL_ACCESSIBILITY_REPORT.md. No backend risk semantics, frozen demo source, or research database changes. No formal WCAG or real provider/owner-device certification. Reproducible backend452/1 warning, frontend86/20 files and33 integrity, inherited runtime and lifecycle suites pass, npm audit0. 10 of 11 milestones closed (90.9% by count, not effort). Phase4K final acceptance/evaluation remains unstarted, including all 25 scenarios and40 completion criteria, actual research limitations and 4I residuals. No main merge/tag. Documentation-only closure CI tracked separately.
