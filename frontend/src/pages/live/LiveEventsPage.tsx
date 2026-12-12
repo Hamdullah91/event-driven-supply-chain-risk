@@ -189,7 +189,7 @@ function EventDetail({ event, onOpenImpact, onOpenCompany }: { event: SupplyChai
         {event.affectedEntities.length ? (
           <div className="event-entity-list">
             {event.affectedEntities.map((entity) => (
-              <div key={entity.type + ":" + entity.id}>
+              <div className="live-entity-mention" key={entity.type + ":" + entity.id}>
                 <strong>{entity.name}</strong>
                 <span>{entity.type} · {entity.id}</span>
               </div>

@@ -2,7 +2,7 @@ import { Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Too
 
 const grid="#344153", ink="#B4C3D4", accent="#60A5FA";
 const tooltip={backgroundColor:"#141B24",border:"1px solid #344153",color:"#F2F5F8",borderRadius:6};
-const tick={fill:ink,fontSize:11};
+const tick={fill:ink,fontSize:12};
 const timeLabel=(value: unknown)=>{const date=new Date(Number(value));return Number.isFinite(date.getTime())?date.toISOString().slice(0,10):"Unavailable";};
 
 export function HistoryChart({data}:{data:{time:number;score:number|null;eventId:string}[]}) {

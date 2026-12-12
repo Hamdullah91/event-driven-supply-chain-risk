@@ -218,7 +218,7 @@ export function StructureWorkspace({ state, nodeTypeFilter, relationshipFilter, 
           onClick={() => { onNodeTypeFilter("ALL"); onRelationshipFilter("ALL"); }}>Clear Filters</button>
         <span>Visible / unique returned counts</span>
       </div>
-      {state.agentPath&&<div className="structure-notice" role="status" data-testid="agent-path-status">{emphasis?"Exact requested Agent path matched current directed graph records.":"Requested Agent path unavailable in the current visible neighborhood; no substitute highlighted."} <button type="button" onClick={onClearAgentPath}>Clear Agent path</button></div>}
+      {state.agentPath&&<div className="structure-notice" role="status" data-testid="agent-path-status">{emphasis?"Exact requested Agent path matched current directed graph records.":"Requested Agent path unavailable in the current visible neighborhood; no substitute highlighted."} <button type="button" className="structure-filter-clear" onClick={onClearAgentPath}>Clear Agent path</button></div>}
       <GraphCanvas emphasisIds={emphasis} key={focusId} projection={projection} visible={visible} selection={selection} resetVersion={resetVersion}
         stale={stale} onSelect={select} onClear={() => useUiStore.getState().clearSelection()} />
       <div className="structure-notice">Depth is structural distance, not risk hop. Arrows retain backend direction.

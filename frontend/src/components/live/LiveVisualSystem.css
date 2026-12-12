@@ -1,0 +1,155 @@
+/* Phase 4J live-only convergence. Frozen root palette and Phase 2 demo stay unchanged.
+   Accessible foreground treatments are separate from semantic risk colors. */
+.live-product-shell {
+  --live-muted-ink: #9baabd;
+  --live-link-ink: #93c5fd;
+  --live-focus-ink: #93c5fd;
+  --live-control-border: #65758a;
+  --color-text-muted: var(--live-muted-ink);
+  color-scheme: dark;
+}
+.live-product-shell .ui-button--primary { background:#2563b8; color:#fff; }
+.live-product-shell .ui-button--primary:hover:not(:disabled) { background:#1d4f9e; }
+.live-product-shell .risk-badge--none { color:#a9b4c2; }
+.live-product-shell .risk-badge--critical,.live-product-shell .event-severity-badge--critical {color:#fca5a5;}
+.live-product-shell .event-severity-badge--unknown {color:#cbd5e1;border-style:dashed;}
+.live-product-shell :is(a:not([class]),.analytics-table a,.analytics-trace a,.impact-live-origin a,.impact-trace a,.inspector-section a,.phase2-external-link){color:var(--live-link-ink);text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere;}
+.live-product-shell :is(button,input,select,textarea,a,summary,[tabindex]):focus-visible {outline:2px solid var(--live-focus-ink)!important;outline-offset:2px!important;}
+.live-product-shell :is(.global-search,.network-focus-control,.live-risk-search,.companies-search,.events-search,.intelligence-query-copy):focus-within {outline:2px solid var(--live-focus-ink);outline-offset:2px;}
+.live-product-shell input::placeholder,.live-product-shell textarea::placeholder {color:var(--live-muted-ink);opacity:1;}
+.live-product-shell :is(input,textarea,select) {max-width:100%;min-width:0;color-scheme:dark;}
+.live-product-shell select {color:var(--color-text-primary);background-color:var(--color-app-bg);border-color:var(--live-control-border);min-height:32px;}
+.live-product-shell option {background:var(--color-chrome);color:var(--color-text-primary);}
+.live-product-shell :is(.ui-button--secondary,.structure-filter-clear,.geo-controls button,.geo-selected button,.geo-table button,.analytics-control select,.structure-list-pagination select,.events-filter select,.live-network-select,.global-search) {border-color:var(--live-control-border);}
+.live-product-shell button:not(:disabled) {cursor:pointer;}
+.live-product-shell :is(button,summary,select) {overflow-wrap:anywhere;}
+.live-product-shell :is(.ui-button,.network-mode-button,.live-risk-lens-bar button) {white-space:normal;}
+.live-product-shell .ui-button {font-size:13px;min-height:40px;text-align:center;padding:6px 12px;}
+.live-product-shell .ui-button-icon {flex-shrink:0;}
+.live-product-shell .page-title {font-size:var(--font-size-page-title);line-height:var(--line-height-page-title);}
+.live-product-shell .ui-panel-header .card-heading {font-size:16px;line-height:22px;}
+.live-product-shell :is(.metadata-text,.event-row-meta,.event-detail-grid>div>span:first-child,.event-detail-section>.metadata-text,.event-canonical-id,.event-severity-badge,.overview-severity,.event-entity-list>button span,.structure-item small,.analytics-table small,.geo-table small,.geo-coverage span,.live-intelligence-tags span,.live-intelligence-provenance span,.live-intelligence-empty,.live-risk-notification span,.product-filter-form label,.global-search-result small,.global-search-result em,.global-search-fixture-label,.live-network-select,.live-risk-driver span) {font-size:12px;line-height:18px;}
+.live-product-shell :is(.analytics-table,.geo-table,.companies-table) {font-size:13px;line-height:19px;}
+.live-product-shell :is(.analytics-table,.geo-table,.companies-table) :is(th,td) {overflow-wrap:anywhere;}
+.live-product-shell :is(.analytics-table-scroll,.geo-table-scroll,.companies-table-wrapper) {max-width:100%;min-width:0;overflow:auto;scrollbar-color:#65758a var(--color-app-bg);}
+.live-product-shell :is(.analytics-table,.geo-table,.companies-table) thead th {position:sticky;top:0;background:var(--color-panel);z-index:1;}
+.live-product-shell .companies-table {min-width:640px;}
+.live-product-shell :is(.company-table-identity,.company-profile-meta,.inspector-section,.network-canvas-header,.network-legend,.event-row-meta,.live-intelligence-tags,.overview-ranking,.live-event-associations) {min-width:0;overflow-wrap:anywhere;}
+.live-product-shell .company-table-identity>div {min-width:0;}
+.live-product-shell .company-table-identity strong {white-space:normal;}
+.live-product-shell .event-row-main>strong {font-size:13px;}
+.live-product-shell .event-row-main>span {font-size:14px;line-height:20px;}
+.live-product-shell .event-row-meta {gap:8px 12px;}
+.live-product-shell .event-detail-section {gap:8px;}
+.live-product-shell .event-detail-section>p {font-size:13px;line-height:20px;}
+.live-product-shell .event-detail-grid {gap:0 16px;padding-inline:16px;}
+.live-product-shell .event-detail-actions {display:flex;flex-wrap:wrap;gap:8px;padding:12px 16px;}
+.live-product-shell .live-event-associations {display:grid;gap:10px;font-size:13px;line-height:20px;color:var(--color-text-secondary);}
+.live-product-shell .live-event-associations>div,.live-product-shell .live-entity-mention {display:grid;gap:4px;padding:10px;border:1px solid var(--color-border);border-radius:var(--radius-card);min-width:0;overflow-wrap:anywhere;}
+.live-product-shell .live-association-button {display:grid;gap:4px;text-align:left;padding:8px 10px;background:var(--color-elevated);color:var(--color-text-primary);border:1px solid var(--live-control-border);border-radius:var(--radius-button);max-width:100%;}
+.live-product-shell .live-association-button span,.live-product-shell .live-entity-mention span {font-size:12px;color:var(--color-text-secondary);display:block;}
+/* These live usages previously depended on DemoApp's now-deferred phase2.css. */
+.live-product-shell .phase2-selectable {cursor:pointer;}
+.live-product-shell .phase2-selectable:hover {background:var(--color-elevated);}
+.live-product-shell .phase2-selectable.is-selected {box-shadow:inset 3px 0 0 var(--color-primary);}
+.live-product-shell .companies-table tr.phase2-selectable.is-selected td {background:color-mix(in srgb,var(--color-primary) 10%,transparent);}
+.live-product-shell .phase2-inline-actions {display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;}
+.live-product-shell .phase2-interaction-note {color:var(--color-text-secondary);font-size:12px;line-height:18px;overflow-wrap:anywhere;}
+.live-product-shell .phase2-accessible-list {margin-top:12px;padding-top:12px;border-top:1px solid var(--color-border);}
+.live-product-shell .phase2-accessible-list h3 {margin:0 0 8px;font-size:14px;color:var(--color-text-secondary);}
+.live-product-shell .phase2-accessible-list ul {display:grid;gap:6px;margin:0;padding:0;list-style:none;}
+.live-product-shell .phase2-accessible-list button {width:100%;min-height:36px;padding:6px 10px;border:1px solid var(--color-border-strong);border-radius:var(--radius-button);background:var(--color-panel);color:var(--color-text-secondary);text-align:left;}
+.live-product-shell .phase2-entity-button {border:1px solid var(--color-border);background:var(--color-panel);color:inherit;text-align:left;}
+.live-product-shell .phase2-node-button {color:inherit;}
+.live-product-shell .phase2-evidence-detail {display:grid;gap:6px;padding:10px 12px;border:1px solid var(--color-border);border-radius:var(--radius-button);color:var(--color-text-secondary);}
+.live-product-shell .inspector-path-text {margin-top:8px;color:var(--color-text-secondary);font-size:12px;line-height:18px;overflow-wrap:anywhere;}
+.live-product-shell .evidence-availability {display:inline-flex;width:fit-content;max-width:100%;padding:3px 8px;border:1px solid var(--color-border-strong);border-radius:var(--radius-badge);font-size:12px;font-weight:600;line-height:18px;color:var(--color-text-secondary);}
+.live-product-shell .evidence-availability--available {color:#86efac;}
+.live-product-shell .evidence-availability--partial {color:#fde68a;}
+.live-product-shell .evidence-availability--unavailable {color:var(--live-muted-ink);}
+.live-product-shell .inspector-evidence-toggle {margin-top:8px;}
+.live-product-shell .companies-search input.phase2-search-input {width:100%;border:0;background:transparent;padding:0;}
+.live-product-shell .workspace-content {container-type:inline-size;min-width:0;max-width:100%;scroll-margin-top:var(--topbar-height);}
+.live-product-shell .workspace-content>div {min-width:0;max-width:100%;}
+.live-product-shell .app-sidebar .primary-navigation {overflow:auto;overscroll-behavior:contain;}
+.live-product-shell .app-sidebar {height:100dvh;}
+.live-product-shell .sidebar-brand,.live-product-shell .sidebar-system {flex-shrink:0;}
+.live-product-shell .topbar-actions {min-width:0;}
+.live-product-shell .global-search {min-width:0;max-width:100%;}
+.live-product-shell .global-search-results {max-width:calc(100vw - 88px);overflow:auto;}
+.live-product-shell .global-search-result {gap:8px;}
+.live-product-shell .global-search-result em {overflow-wrap:anywhere;flex:0 1 auto;}
+.live-product-shell .entity-inspector {height:calc(100dvh - var(--topbar-height));max-height:calc(100dvh - var(--topbar-height));min-height:0;}
+.live-product-shell .inspector-identity {max-height:24vh;overflow:auto;}
+.live-product-shell .inspector-actions {gap:6px;padding:10px 12px;}
+.live-product-shell .inspector-actions .ui-button {flex:1 1 120px;}
+.live-product-shell .inspector-field,.live-product-shell .inspector-evidence-field {gap:8px 12px;}
+.live-product-shell .inspector-field>span,.live-product-shell .inspector-evidence-field>span {min-width:0;overflow-wrap:anywhere;}
+.live-product-shell .inspector-field strong,.live-product-shell .inspector-evidence-field strong {min-width:0;flex:0 1 58%;}
+.live-product-shell .entity-inspector-scroll {scrollbar-color:#65758a var(--color-app-bg);}
+.live-product-shell .live-risk-notification {position:relative;inset:auto;z-index:5;max-width:none;box-shadow:none;margin:12px var(--page-padding) 0;flex-wrap:wrap;align-items:flex-start;}
+.live-product-shell .live-risk-notification-actions {flex-wrap:wrap;}
+.live-product-shell .live-risk-notification-actions button {min-height:36px;height:auto;border:1px solid var(--live-control-border);font-size:12px;line-height:18px;}
+.live-product-shell .live-reconnect-button {position:relative;inset:auto;margin:12px var(--page-padding) 0;z-index:5;}
+.live-product-shell .live-skip-link {position:fixed;left:8px;top:8px;z-index:100;transform:translateY(-150%);padding:10px 14px;border-radius:6px;background:var(--color-elevated);color:var(--color-text-primary);}
+.live-product-shell .live-skip-link:focus {transform:none;}
+.live-product-shell .network-focus-results {min-width:0;width:max(100%,min(300px,100%));max-width:100%;max-height:min(320px,50vh);overflow:auto;}
+.live-product-shell .network-focus-results button {flex-wrap:wrap;overflow-wrap:anywhere;}
+.live-product-shell :is(.network-focus-control,.live-risk-search,.events-search,.companies-search) {min-width:0;max-width:100%;flex-wrap:nowrap;}
+.live-product-shell .network-focus-control input {flex:1;min-width:0;}
+.live-product-shell .network-toolbar,.live-product-shell .risk-scope-bar {flex-wrap:wrap;}
+.live-product-shell .structure-filters {align-items:stretch;}
+.live-product-shell .structure-filter {min-width:0;max-width:100%;flex:1 1 150px;}
+.live-product-shell .structure-filter select {flex:1;max-width:100%;min-width:0;}
+.live-product-shell .production-graph-host {height:clamp(320px,48vh,620px);}
+.live-product-shell .production-graph-pan {gap:4px;}
+.live-product-shell .production-graph-controls button {min-width:36px;min-height:36px;}
+.live-product-shell .production-graph-context {overflow-wrap:anywhere;}
+.live-product-shell .live-risk-hop.is-active {color:var(--live-link-ink);}
+.live-product-shell .analytics-cell {color:#f2f5f8;}
+.live-product-shell .analytics-table .analytics-cell {min-width:44px;}
+.live-product-shell .analytics-trace dd {overflow-wrap:anywhere;min-width:0;}
+.live-product-shell .geo-marker:focus-visible {outline:2px solid #fff!important;}
+.live-product-shell .live-inspector-backdrop {position:fixed;inset:0;background:rgb(0 0 0 / 55%);z-index:54;}
+@container (max-width: 940px) {
+  .live-product-shell :is(.events-master-detail,.overview-primary-grid,.overview-secondary-grid,.company-profile-grid,.risk-summary-grid,.intelligence-result-grid,.intelligence-support-grid,.impact-live-details){grid-template-columns:minmax(0,1fr);}
+  .live-product-shell .overview-metrics {grid-template-columns:repeat(2,minmax(0,1fr));}
+  .live-product-shell .live-propagation-spotlight {grid-template-columns:minmax(0,1fr);}
+  .live-product-shell :is(.events-header,.companies-header,.company-profile-header,.network-header,.risk-analysis-header,.intelligence-header,.overview-header){flex-wrap:wrap;}
+}
+@container (max-width: 560px) {
+  .live-product-shell :is(.overview-metrics,.event-detail-grid,.company-profile-summary,.company-profile-grid,.structure-lists,.geo-coverage,.risk-summary-grid,.intelligence-result-grid,.intelligence-support-grid){grid-template-columns:minmax(0,1fr);}
+  .live-product-shell :is(.product-filter-form label,.events-filter,.companies-search,.network-focus-control,.live-risk-search){flex:1 1 100%;width:100%;max-width:100%;}
+  .live-product-shell .product-filter-form input {width:100%;max-width:100%;}
+  .live-product-shell .events-page--live .events-toolbar>.phase2-interaction-note {min-width:0;}
+  .live-product-shell .event-detail-grid>div {border-bottom:1px solid var(--color-border);}
+  .live-product-shell .event-detail-grid>div:last-child {border:0;}
+  .live-product-shell .live-service-list>div {grid-template-columns:minmax(0,1fr);}
+  .live-product-shell .intelligence-query-panel,.live-product-shell .intelligence-query-shell {flex-wrap:wrap;min-width:0;}
+  .live-product-shell .analytics-hop-actions {grid-template-columns:repeat(2,minmax(0,1fr));}
+  .live-product-shell .geo-table {min-width:520px;}
+  .live-product-shell .page-title {font-size:24px;line-height:30px;}
+  .live-product-shell .ui-panel--analytical,.live-product-shell .ui-panel--workspace {padding:12px;}
+}
+@media(min-width:761px) and (max-width:1024px) {
+  .live-product-shell .app-workspace:not(.app-workspace--no-inspector) {grid-template-columns:minmax(0,1fr) clamp(280px,31vw,320px);}
+}
+@media(max-width:760px) {
+  .live-product-shell {--page-padding:12px;}
+  .live-product-shell .workspace-content {padding:var(--page-padding);}
+  .live-product-shell .entity-inspector {top:0;bottom:0;width:min(400px,100vw);max-width:100vw;height:100dvh;max-height:100dvh;z-index:60;}
+  .live-product-shell .topbar-actions {width:100%;}
+  .live-product-shell .global-search {width:100%;height:40px;}
+}
+@media(max-width:480px) {
+  .live-product-shell {--sidebar-collapsed-width:56px;--topbar-height:64px;}
+  .live-product-shell .app-topbar {padding-inline:10px;}
+  .live-product-shell .app-sidebar .primary-navigation {padding-inline:4px;}
+  .live-product-shell .global-search-clear {min-width:28px;}
+  .live-product-shell .global-search-results {width:100%;max-width:100%;}
+  .live-product-shell .network-toolbar-divider {display:none;}
+  .live-product-shell .production-graph-host {height:340px;}
+}
+@media(prefers-reduced-motion:reduce) {
+  .live-product-shell *, .live-product-shell *::before,.live-product-shell *::after {scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important;}
+}

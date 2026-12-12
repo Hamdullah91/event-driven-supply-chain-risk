@@ -14,11 +14,12 @@ import { FacilityGeographyDetails } from "../../geography/FacilityGeographyDetai
 
 type Props = {
   reference: InspectorRef;
+  modal?: boolean;
   onClose: () => void;
   onAction: (action: LiveInspectorAction, ref: InspectorRef) => void;
 };
 
-export function LiveEntityInspector({ reference, onClose, onAction }: Props) {
+export function LiveEntityInspector({ reference, modal = false, onClose, onAction }: Props) {
   const [evidenceIdentity,setEvidenceIdentity]=useState<string|null>(null);
   const evidenceKey=reference.kind+":"+reference.id;
   const showEvidence=evidenceIdentity===evidenceKey;
@@ -38,7 +39,7 @@ export function LiveEntityInspector({ reference, onClose, onAction }: Props) {
   const nodeNames = useMemo(() => Object.fromEntries((relationshipGraph.data?.nodes ?? []).map((node) => [node.id, node.label])), [relationshipGraph.data?.nodes]);
 
   useEffect(() => {
-    const onKeyDown = (keyboardEvent: KeyboardEvent) => { if (keyboardEvent.key === "Escape") onClose(); };
+    const onKeyDown = (keyboardEvent: KeyboardEvent) => { if (keyboardEvent.key === "Escape" && !keyboardEvent.defaultPrevented) onClose(); };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [onClose]);
@@ -59,15 +60,15 @@ export function LiveEntityInspector({ reference, onClose, onAction }: Props) {
           : [];
 
   return (
-    <aside className="entity-inspector" aria-label={`${name} inspector`}>
+    <aside className="entity-inspector" role={modal?"dialog":undefined} aria-modal={modal?true:undefined} aria-label={`${name} inspector`} tabIndex={modal?-1:undefined}>
       <div className="entity-inspector-toolbar"><div><span className="metadata-text">CONTEXT</span><span className="inspector-demo-label">LIVE DATA</span></div><button type="button" className="inspector-close-button" aria-label="Close inspector" onClick={onClose}><X size={15} /></button></div>
       <section className="inspector-identity"><div className="inspector-identity-icon">{reference.kind === "relationship" ? <GitBranch size={20} aria-hidden="true" /> : reference.kind === "exposure" ? <ShieldCheck size={20} aria-hidden="true" /> : <Building2 size={20} aria-hidden="true" />}</div><div><span>{type}</span><h2>{name}</h2><p>{reference.id}</p></div></section>
 
-      {actions.length > 0 && <section className="inspector-actions" aria-label="Inspector actions">{actions.map((action, index) => <Button key={action} variant={index === 0 ? "secondary" : "ghost"} icon={<ArrowRight size={14} />} onClick={() => onAction(action, reference)}>{action}</Button>)}</section>}
+      {actions.length > 0 && <section className="inspector-actions" aria-label="Inspector actions">{actions.map((action, index) => <Button key={action} variant={index === 0 ? "primary" : "secondary"} icon={<ArrowRight size={14} />} onClick={() => onAction(action, reference)}>{action}</Button>)}</section>}
 
       <div className="entity-inspector-scroll">
-        {loading && <section className="inspector-section"><span className="inspector-section-label">LOADING</span><span className="inspector-unavailable">Resolving canonical live context…</span></section>}
-        {error && <section className="inspector-section"><span className="inspector-section-label">UNAVAILABLE</span><span className="inspector-unavailable">This reference could not be resolved. No unrelated entity is substituted.</span></section>}
+        {loading && <section className="inspector-section" role="status"><span className="inspector-section-label">LOADING</span><span className="inspector-unavailable">Resolving canonical live context…</span></section>}
+        {error && <section className="inspector-section" role="alert"><span className="inspector-section-label">UNAVAILABLE</span><span className="inspector-unavailable">This reference could not be resolved. No unrelated entity is substituted.</span></section>}
 
         {relationship && <section className="inspector-section"><span className="inspector-section-label">RELATIONSHIP</span><div className="inspector-field-list"><div className="inspector-field"><span>Direction</span><strong>{nodeNames[relationship.sourceId] ?? relationship.sourceId} → {nodeNames[relationship.targetId] ?? relationship.targetId}</strong></div><div className="inspector-field"><span>Type</span><strong>{relationship.type}</strong></div><div className="inspector-field"><span>Dependency weight</span><strong>{relationship.weight === undefined ? "Not available" : relationship.weight.toFixed(3)}</strong></div><div className="inspector-field"><span>Weight source</span><strong>{relationship.weightSource ?? "Not available"}</strong></div><div className="inspector-field"><span>Confidence</span><strong>{relationship.confidence === undefined ? "Not available" : `${(relationship.confidence * 100).toFixed(0)}%`}</strong></div></div></section>}
 
