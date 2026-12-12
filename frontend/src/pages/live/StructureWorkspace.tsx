@@ -1,5 +1,5 @@
 import {matchPath,parsePathRequest} from "../../graph/agentPath";
-import { memo, useEffect, useMemo, type MouseEvent } from "react";
+import { memo, useEffect, useMemo, useState, type MouseEvent, type ReactNode } from "react";
 import { GitBranch, ShieldAlert } from "lucide-react";
 import { GraphCanvas } from "../../graph/GraphCanvas";
 import { filterStructure, projectStructure, selectionFromInspector, type GraphSelection } from "../../graph/structureProjection";
@@ -58,6 +58,50 @@ const StructureEdgeRow = memo(function StructureEdgeRow({ edge, selected, stale,
 });
 
 const parallelKey = (edge: GraphEdge) => JSON.stringify([edge.type, edge.sourceId, edge.targetId]);
+
+
+const DENSE_LIST_THRESHOLD = 256;
+const DENSE_LIST_PAGE_SIZE = 64;
+
+// This is presentation-only paging over the complete filtered return, not
+// backend pagination or graph truncation. New canonical selection reveals its
+// page; manual browsing does not clear or replace that selection.
+function StructureRecordList<T extends { id: string }>({ items, selectedId, kind, stale, onClick, renderRow }: {
+  items: T[]; selectedId: string | null; kind: "node" | "edge"; stale: boolean;
+  onClick: (event: MouseEvent<HTMLDivElement>) => void; renderRow: (item: T) => ReactNode;
+}) {
+  const paged = items.length > DENSE_LIST_THRESHOLD;
+  const pageSize = paged ? DENSE_LIST_PAGE_SIZE : Math.max(1, items.length);
+  const pageCount = Math.max(1, Math.ceil(items.length / pageSize));
+  const selectedIndex = selectedId === null ? -1 : items.findIndex(item => item.id === selectedId);
+  const [navigation, setNavigation] = useState(() => ({
+    page: selectedIndex < 0 ? 0 : Math.floor(selectedIndex / pageSize),
+    selection: selectedId, selectionIndex: selectedIndex,
+  }));
+  const selectionChanged = navigation.selection !== selectedId || navigation.selectionIndex !== selectedIndex;
+  const page = Math.min(pageCount - 1, selectionChanged && selectedIndex >= 0
+    ? Math.floor(selectedIndex / pageSize) : navigation.page);
+  if (selectionChanged || navigation.page !== page) {
+    setNavigation({ page, selection: selectedId, selectionIndex: selectedIndex });
+  }
+  const start = page * pageSize;
+  const rows = items.slice(start, start + pageSize);
+  const label = kind === "node" ? "Node list page" : "Relationship list page";
+  return <>
+    {paged && <div className="structure-list-pagination">
+      <span aria-live="polite">Showing {start + 1}–{start + rows.length} of {items.length}</span>
+      <label>{label}<select aria-label={label} value={String(page)} disabled={stale}
+        onChange={event => setNavigation({ page: Number(event.target.value), selection: selectedId, selectionIndex: selectedIndex })}>
+        {Array.from({ length: pageCount }, (_, index) => <option key={index} value={String(index)}>Page {index + 1} of {pageCount}</option>)}
+      </select></label>
+    </div>}
+    <div role="group" aria-label={kind === "node" ? "Structure nodes" : "Structure relationships"}
+      data-dense={rows.length > 64 ? "true" : undefined} className="structure-list-content" onClick={onClick}>
+      {items.length === 0 && <p>No {kind === "node" ? "nodes" : "relationships"} match the current filter.</p>}
+      {rows.map(renderRow)}
+    </div>
+  </>;
+}
 
 export function StructureWorkspace({ state, nodeTypeFilter, relationshipFilter, onNodeTypeFilter, onRelationshipFilter, inspectorRef, resetVersion,onClearAgentPath }: Props) {
   const focusId = state.focusType === "Company" ? state.focusId : undefined;
@@ -184,22 +228,24 @@ export function StructureWorkspace({ state, nodeTypeFilter, relationshipFilter, 
       <div className="structure-lists" aria-label="Accessible graph alternatives">
         <details className="structure-list" open>
           <summary>Nodes ({visible.nodes.length})</summary>
-          <div role="group" aria-label="Structure nodes" data-dense={visible.nodes.length > 64 ? "true" : undefined} className="structure-list-content" onClick={event => selectListItem(event, "node")}>
-            {visible.nodes.length === 0 && <p>No nodes match the current filter.</p>}
-            {visible.nodes.map(node => <StructureNodeRow key={node.id} node={node} stale={stale}
+          <StructureRecordList key={JSON.stringify([focusId, graph.data.depth, nodeTypeFilter, relationshipFilter])}
+            items={visible.nodes} kind="node" stale={stale}
+            selectedId={selection?.kind === "node" ? selection.id : null}
+            onClick={event => selectListItem(event, "node")}
+            renderRow={node => <StructureNodeRow key={node.id} node={node} stale={stale}
               selected={selection?.kind === "node" && selection.id === node.id}
-              focus={node.entityId === focusId && node.entityType === "Company"} />)}
-          </div>
+              focus={node.entityId === focusId && node.entityType === "Company"} />} />
         </details>
         <details className="structure-list" open>
           <summary>Directed relationships ({visible.edges.length})</summary>
-          <div role="group" aria-label="Structure relationships" data-dense={visible.edges.length > 64 ? "true" : undefined} className="structure-list-content" onClick={event => selectListItem(event, "edge")}>
-            {visible.edges.length === 0 && <p>No relationships match the current filter.</p>}
-            {visible.edges.map(edge => <StructureEdgeRow key={edge.id} edge={edge} stale={stale}
+          <StructureRecordList key={JSON.stringify([focusId, graph.data.depth, nodeTypeFilter, relationshipFilter])}
+            items={visible.edges} kind="edge" stale={stale}
+            selectedId={selection?.kind === "edge" ? selection.id : null}
+            onClick={event => selectListItem(event, "edge")}
+            renderRow={edge => <StructureEdgeRow key={edge.id} edge={edge} stale={stale}
               selected={selection?.kind === "edge" && selection.id === edge.id}
               sourceLabel={labels.get(edge.sourceId)} targetLabel={labels.get(edge.targetId)}
-              parallel={(parallelCounts.get(parallelKey(edge)) ?? 0) > 1} />)}
-          </div>
+              parallel={(parallelCounts.get(parallelKey(edge)) ?? 0) > 1} />} />
         </details>
       </div>
     </div>

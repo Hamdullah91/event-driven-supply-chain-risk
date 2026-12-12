@@ -24,7 +24,7 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - name: Prepare parent worktree with the same pinned dependencies
         run: |
-          git worktree add --detach "$RUNNER_TEMP/phase4i-parent" 7bb0e9e14de26e38a3799e0c09b215c8f52a46e4
+          git worktree add --detach "$RUNNER_TEMP/phase4i-parent" 2670fc6a96a939b357aa306ff39492d1cf8efdbf
           cd "$RUNNER_TEMP/phase4i-parent/frontend"
           npm ci
           npm run build

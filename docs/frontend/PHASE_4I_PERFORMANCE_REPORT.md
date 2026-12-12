@@ -109,3 +109,22 @@ Before/after entry JS599.92->380.39kB (36.6% reduction), Vite gzip167.25->116.44
 ### Dense-graph follow-up
 
 Given measured selection-to-Inspector far exceeds synchronous sync cost, reduce automatic labels for >14 incident edges without changing exact emphasis membership, graph IDs, direction, explicit paths, hover or primary edge labels; keep all native list buttons and their accessibility order, use content-visibility on offscreen rows only for >64 records (fallback ordinary list). Batch insert missing elements once. Engineering presentation budgets, not new graph limits, do not change layout algorithm/risk model or benchmark targets. Unit test exact dense membership/label behavior and browser late-row native keyboard activation. Same-run paired comparison workflow parent then candidate, same synthetic graph, browser/Node and runner (sequential ordering caveat), original timing fields unchanged. Verify full hosted regression and compare before deciding further optimization or owner-approved documented residual. No phase closure or 4J yet.
+
+
+## Owner retest at 2670fc6 and paired verification
+
+Exact hosted workflow 49025700801 all four jobs green; 86 frontend tests, 33 integrity, 3 inherited Structure browser cases, 4 synthetic Phase4I tests (including late-row keyboard), 12 isolated actual cases, controlled native pipeline, zero npm vulnerabilities. Same-run paired workflow 49025700946 success (parent7bb0e9e then candidate2670fc6, sequential not randomized). Hosted selection medians100/200 41.8->26.8ms, 300/600 82.6->60.9ms; warm192.8->235.9 and358.5->326.9ms, dense warm p95 413.4->751.9ms; no general speedup claim. Owner local archive SHA256 8480298b0287fe94d6026e232e29b08a25131d1c079f0e4c84dc148c9fcacf2b, CRC clean, 5 JSON reports exact 2670fc6a96a939b357aa306ff39492d1cf8efdbf, .last-run passed, identical hardware/browser/Node to prior runs. npm audit zero, build3.50s, 7 passed/1 diagnostic skipped in3.3m, branch clean. Main JS380.39/116.44 kB gzip, CSS36.43/6.45. Local medians/p95 ms:
+
+| Scope | API | Cold | Layout sync | Layout run | Selection | Warm |
+|---|---|---|---|---|---|---|
+| Actual NVIDIA d1 7/7 |54.8/105.2|904.9/1036.1|50.4/69.2|31.3/40.5|28.7/31.9|155.9/233.0|
+| Actual d2 30/39 |98.4/114.0|1007.4/1175.7|102.5/133.3|63.4/75.9|60.2/63.7|189.3/254.7|
+| Actual d3 46/57 |263.1/1205.6|1170.1/1514.4|152.7/172.8|94.5/110.4|70.2/80.4|309.9/396.4|
+| Synthetic A100/200 |intercepted|1301.9/3556.3|313.1/369.7|175.0/214.0|77.2/103.0|456.1/1161.8|
+| Synthetic B300/600 |intercepted|1505.1/3341.2|517.3/823.7|302.6/457.2|149.7/207.9|1798.2/3566.6|
+
+Actual Overview652.7/p95820ms, actual graph selection and layout goals met; 100/200 typical selection goal met, 300/600 median selection improves31.1% from217.2ms but still above100; dense warm median regressed from930.4 to1798.2ms, variable cold and API outliers. Frame interval medians actual16.2–17.0, A16.9–27.4, B31.3–34.7ms; not GPU FPS. 12/12 renderer cleanup both cases, settled DOM/listeners/documents unchanged; heap growth857756 synthetic/704288 actual bytes, one graph read each, actual peak1 socket; no page errors, no graph mutation. No relaxation of proposed goals.
+
+### Final dense-list bounded presentation candidate
+
+Only list lengths >256 are paged into 64 native buttons per page (engineering decision); actual research graph and 100/200 stress remain unchanged. Full returned graph, visible counts, filters, directed relationships, exact selection and underlying payload unchanged. Explicit native page select, announced range/total; all records reachable, selected record page revealed on canonical selection change, manual browsing does not replace Inspector selection. Page scope reset by focus/depth/filters. No extra API requests or hidden graph truncation; deliberate trade-off: dense lists require paging instead of one long scroll. Test enumerates every original identity through all pages, keyboard selects late node/edge, verifies manual page change preserves selection, layout/renderer/graph counts remain fixed and request count stays1. Same-run paired workflow rerun comparing 2670fc6 with candidate; full regression and local comparison needed. No target change, 4J not started.

@@ -434,7 +434,7 @@ test("Phase 4I synthetic deferred workspace failure stays inside existing shell"
 });
 
 
-test("Phase 4I synthetic dense lists retain late rows and native keyboard selection",async({page})=>{
+test("Phase 4I synthetic paged dense lists retain every identity and native keyboard selection",async({page})=>{
   const graph=fixtureGraph(300),observations=observe(page);
   await intercept(page,graph);
   await page.goto(navUrl("bench-0",1));
@@ -443,26 +443,51 @@ test("Phase 4I synthetic dense lists retain late rows and native keyboard select
   const layout=await canvas(page).getAttribute("data-layout-count");
   const nodes=page.getByRole("group",{name:"Structure nodes",exact:true});
   const edges=page.getByRole("group",{name:"Structure relationships",exact:true});
-  await expect(nodes.locator("button[data-structure-node]")).toHaveCount(300);
-  await expect(edges.locator("button[data-structure-edge]")).toHaveCount(600);
-  await expect(nodes).toHaveAttribute("data-dense","true");
-  await expect(edges).toHaveAttribute("data-dense","true");
-  const lateNode=nodes.locator('[data-structure-node="company:bench-299"]');
-  await lateNode.focus();
-  await expect(lateNode).toBeFocused();
-  await lateNode.press("Enter");
+  const nodePager=page.getByLabel("Node list page",{exact:true}),edgePager=page.getByLabel("Relationship list page",{exact:true});
+  async function verifyAll(group,pager,attr,ids){
+    const seen=[];
+    const pages=Math.ceil(ids.length/64);
+    await expect(pager.locator("option")).toHaveCount(pages);
+    for(let i=0;i<pages;i++){
+      await pager.selectOption(String(i));
+      const rows=group.locator("button["+attr+"]");
+      await expect(rows).toHaveCount(Math.min(64,ids.length-i*64));
+      seen.push(...await rows.evaluateAll((els,attribute)=>els.map(el=>el.getAttribute(attribute)),attr));
+    }
+    expect(seen).toEqual([...ids].sort());
+  }
+  await verifyAll(nodes,nodePager,"data-structure-node",graph.nodes.map(n=>n.id));
+  await verifyAll(edges,edgePager,"data-structure-edge",graph.relationships.map(e=>e.id));
+  // Native keyboard activation of a record outside the initial page.
+  const lateNodeId="company:bench-299",lateEdgeId="bench-edge-599";
+  const nodePage=Math.floor(graph.nodes.map(n=>n.id).sort().indexOf(lateNodeId)/64);
+  const edgePage=Math.floor(graph.relationships.map(e=>e.id).sort().indexOf(lateEdgeId)/64);
+  await nodePager.selectOption(String(nodePage));
+  const lateNode=nodes.locator('[data-structure-node="'+lateNodeId+'"]');
+  await lateNode.focus();await expect(lateNode).toBeFocused();await lateNode.press("Enter");
   await expect(lateNode).toHaveAttribute("aria-pressed","true");
-  await expect(canvas(page)).toHaveAttribute("data-selected-renderer-id","node:company:bench-299");
+  await expect(canvas(page)).toHaveAttribute("data-selected-renderer-id","node:"+lateNodeId);
   await expect(page.locator(".entity-inspector h2")).toBeVisible();
+  // Manual paging does not change the canonical selection.
+  await nodePager.selectOption("0");
+  await expect(canvas(page)).toHaveAttribute("data-selected-renderer-id","node:"+lateNodeId);
   await page.getByRole("button",{name:"Close inspector"}).click();
-  const lateEdge=edges.locator('[data-structure-edge="bench-edge-599"]');
-  await lateEdge.focus();
-  await expect(lateEdge).toBeFocused();
-  await lateEdge.press("Enter");
+  await edgePager.selectOption(String(edgePage));
+  const lateEdge=edges.locator('[data-structure-edge="'+lateEdgeId+'"]');
+  await lateEdge.focus();await expect(lateEdge).toBeFocused();await lateEdge.press("Enter");
   await expect(lateEdge).toHaveAttribute("aria-pressed","true");
-  await expect(canvas(page)).toHaveAttribute("data-selected-renderer-id","edge:bench-edge-599");
+  await expect(canvas(page)).toHaveAttribute("data-selected-renderer-id","edge:"+lateEdgeId);
+  // A different canonical selection reveals its page, including after manual browsing.
+  await page.getByRole("button",{name:"Close inspector"}).click();
+  await nodePager.selectOption("0");
+  const focus=nodes.locator('[data-structure-node="company:bench-0"]');
+  await focus.focus();await focus.press("Enter");
+  await expect(focus).toHaveAttribute("aria-pressed","true");
+  await expect(canvas(page)).toHaveAttribute("data-selected-renderer-id","node:company:bench-0");
   await expect(canvas(page)).toHaveAttribute("data-renderer-instance",instance);
   await expect(canvas(page)).toHaveAttribute("data-layout-count",layout);
+  await expect(canvas(page)).toHaveAttribute("data-graph-nodes","300");
   await expect(canvas(page)).toHaveAttribute("data-graph-edges","600");
+  expect(observations.requests.filter(path=>path.startsWith("/companies/bench-0/network"))).toHaveLength(1);
   expect(observations.errors).toEqual([]);
 });

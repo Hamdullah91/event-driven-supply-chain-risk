@@ -97,3 +97,8 @@ fe7f980 run 49016645101 initial JS599.92/167.25 kB gzip (4G592.45/165.43), CSS12
 ## Phase 4I owner comparison (7bb0e9e, not closure)
 
 Exact CI 49023505901 all four green; owner six browser tests passed, one diagnostic intentionally skipped, audit zero, production build4.73s. Main JS380.39/116.44kB gzip, CSS36.43/6.45; Network encoded JS/CSS277327 bytes vs321428. Actual Overview median826.1ms and depth1–3 selection27.6/49.7/64.1ms, all actual tested cold samples <=2s. Synthetic100/200 selection107.5ms, 300/600 selection217.2ms; actual synchronous layout.run below500ms even on dense fixture, combined dense sync510.7ms. Settled navigation DOM/listeners constant, 12/12 renderers disposed, peak1 actual WebSocket. Detailed before/after, diagnostic limits, exact evidence archive SHA and follow-up in PHASE_4I_PERFORMANCE_REPORT.md. No overall goal waiver or closure; dense optimization and paired comparison open.
+
+
+## Phase 4I dense follow-up 2670fc6
+
+All exact hosted jobs and paired performance comparison passed. Owner local 7 tests passed/1 diagnostic skip, zero vulnerabilities; actual Overview652.7ms, depth3 readiness1170.1ms, selection70.2ms. Synthetic A median selection77.2ms, B149.7ms (down31.1% from217.2), B warm navigation regression1798.2ms vs930.4; layout execution302.6ms but full sync517.3. Both 12-cycle resource tests passed, no accumulating settled nodes/listeners; one native actual connection. Explicitly retain dense timing misses. Further bounded list presentation candidate only for >256 rows, all graph identities and counts preserved; see detailed report.
