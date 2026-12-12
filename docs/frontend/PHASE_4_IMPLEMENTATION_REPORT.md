@@ -62,13 +62,13 @@ Date: 2026-12-12 PKT. Scope: 4A baseline and 4B Structure milestone closed; fina
 | 4E-01 | Geographic data gate | COMPLETE — hosted and local independent audit passed |
 | 4E-02 | Map/table | COMPLETE — hosted and local visual acceptance passed |
 | 4E-03 | Geographic aggregate | DEFERRED — owner approved conditional unavailable state; facility/country context retained |
-| 4F-01 | Overview | IMPLEMENTED — hosted integrated browser pass; local acceptance pending |
-| 4F-02 | Events | IMPLEMENTED — hosted integrated browser pass; local acceptance pending |
-| 4F-03 | Network | IMPLEMENTED — hosted integrated browser pass; local acceptance pending |
-| 4F-04 | Companies/profile | IMPLEMENTED — hosted integrated browser pass; local acceptance pending |
-| 4F-05 | Risk Analysis | IMPLEMENTED — hosted integrated browser pass; local acceptance pending |
-| 4F-06 | Intelligence | IMPLEMENTED — hosted integrated browser pass; local acceptance pending |
-| 4F-07 | Search/Inspector/evidence/shell | IMPLEMENTED — hosted integrated browser pass; local acceptance pending |
+| 4F-01 | Overview | COMPLETE — hosted and actual local functional acceptance passed |
+| 4F-02 | Events | COMPLETE — hosted and actual local functional acceptance passed |
+| 4F-03 | Network | COMPLETE — hosted and actual local functional acceptance passed |
+| 4F-04 | Companies/profile | COMPLETE — hosted and actual local functional acceptance passed |
+| 4F-05 | Risk Analysis | COMPLETE — hosted and actual local functional acceptance passed |
+| 4F-06 | Intelligence | COMPLETE — hosted and actual local functional acceptance passed |
+| 4F-07 | Search/Inspector/evidence/shell | COMPLETE — hosted and actual local functional acceptance passed |
 | 4G-01 | Publication/invalidation | NOT STARTED |
 | 4G-02 | Deterministic real-pipeline scenario | NOT STARTED |
 | 4G-03 | Runtime safety | NOT STARTED |
@@ -144,6 +144,11 @@ Exact 8cc6ae6 documentation CI 48964092891 all three jobs succeeded. Local read-
 Owner approved deferring 4E-03 after successful actual local acceptance. Section 10.3 permits documented deferral for missing approved geographic grouping/metric; retain the existing secondary Geography lens, no standalone map page or unsupported risk heatmap. 4E-01/02 complete and conditional 4E-03 deferred, not implemented. CI at ab2cc63 run 48969143213 completed successfully. 5/11 milestones closed (count, not effort-weighted). No 4F started, no main merge. Final pipeline/streaming/performance/visual/security acceptance remains open.
 
 
-## Phase 4F integration — in progress
+## Phase 4F integration and closure
 
 See PHASE_4F_PRODUCT_REPORT.md. Owner authorized 4F after 4E closure f1542c2 (run 48970601767 success). All seven supported implementation areas integrated across existing six pages; no risk engine changes. Actual overlapping industry directory defect fixed at ae144bc with one row per Company, additive industry_ids, stable pagination and truthful singular ID. Exact-head run 48972620695 frontend and isolated jobs success: 75 frontend / 19 files, 33 integrity, three Structure + eight isolated API/browser cases. Full backend job still installing at documentation snapshot; preceding head had 437 backend tests passed. Actual 51-company/6-Event research graph browser acceptance, screenshot review and non-intercepted Agent provider evidence remain pending. No closure, no 4G, no merge. Overall 5/11 closed.
+
+
+### Phase 4F gate — COMPLETE (supported milestone)
+
+Exact 3c31f5e run 48973334346 and implementation ae144bc run 48972620695 both completed successfully: 439 backend / one warning, 75 frontend / 19 files, 33 integrity checks, lint/build, 3 Structure browser and 8 isolated API/browser cases. Actual owner ZIP 16 entries reviewed; .last-run passed, 13 PNGs, product and Agent JSON. Edge 159.0.4402.55, 51 Companies, 6 Events, NVIDIA primary and Airbus sparse, zero product browser errors/duplicate-key warnings. Real non-intercepted Agent HTTP200, EVIDENCE_RETURNED, PARTIAL, NVIDIA/Samsung one-hop dependency adjacency independently checked against live graph; no linked Event/provenance or risk score, raw edge direction not independently included. No local timing/clean-tree/commit SHA in ZIP. Impact screenshot caught initialization and several lower panels require scrolling; full visual and final integration audit remain 4J/4K. No final security/performance/real pipeline waiver. 4F-01–07 supported milestone complete; 6/11 (54.5%) closed by count. No 4G started. Main unchanged.

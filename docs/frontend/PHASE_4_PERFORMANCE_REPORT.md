@@ -73,3 +73,8 @@ Post-fix d6b0dfd: initial JS575.24/160.80kB gzip, lazy GeoMap74.61/31.53, Geogra
 ## Phase 4F hosted integrated build and browser observation
 
 ae144bc run 48972620695 frontend: initial JS 590.32/164.73 kB gzip (4E 575.24/160.80), CSS 128.87/18.33 (4E 121.41/17.13), lazy GeographyPanel 13.57/3.67 and CSS2.77/.84, GeoMap74.61/31.53, Cytoscape435.52/138.03, ChartSurfaces445.78/125.86. Existing 19 npm advisories (10 moderate, 6 high, 3 critical), 2 high production; unchanged. Integrated isolated case 9.3s / eight cases 38.6s, synthetic population, 12 screenshots generated and no page errors/duplicate-key warnings. Not page readiness, repeated latency or final visual audit; local evidence pending. Overview uses bounded aggregates, not per-company ranking requests. Existing WS proxy warnings remain for 4G. Final 4I/4J gates not waived.
+
+
+## Phase 4F actual local observation
+
+ZIP status passed, Edge 159.0.4402.55, 51 Companies / 6 Events. Product errors and duplicate-key warnings empty. Thirteen viewport screenshots reviewed; no wall-clock timings or repeated latency measurements included. Overview KPI 2x2 at 1024, Event toolbar wrap at 1280 and stacked detail at 1024, narrow Impact screenshot still initializing, lower chart/evidence panels beyond viewport, Structure lower graph clipped by viewport. Carry capture readiness, density/scroll and readable labels to 4J/4K; no final performance/accessibility claim. Exact 3c31f5e hosted run 48973334346 all jobs green: backend 439/one warning 10.68s, three Structure browser 6.0s, eight isolated cases 38.8s. Build sizes unchanged from ae144bc. 19 npm advisories / two high production remain.
