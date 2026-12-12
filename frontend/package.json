@@ -20,7 +20,7 @@
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
     "react-is": "19.3.0",
-    "react-router-dom": "^7.9.1",
+    "react-router-dom": "7.18.5",
     "recharts": "3.11.3",
     "zustand": "^5.0.8"
   },
