@@ -1,3 +1,4 @@
+import {matchPath,parsePathRequest} from "../../graph/agentPath";
 import { useEffect, useMemo } from "react";
 import { GitBranch, ShieldAlert } from "lucide-react";
 import { GraphCanvas } from "../../graph/GraphCanvas";
@@ -20,6 +21,7 @@ type Props = {
   onRelationshipFilter: (value: string) => void;
   inspectorRef: InspectorRef | null;
   resetVersion: number;
+  onClearAgentPath?:()=>void;
 };
 
 function State({ title, detail, error = false }: { title: string; detail: string; error?: boolean }) {
@@ -32,7 +34,7 @@ function State({ title, detail, error = false }: { title: string; detail: string
   </div>;
 }
 
-export function StructureWorkspace({ state, nodeTypeFilter, relationshipFilter, onNodeTypeFilter, onRelationshipFilter, inspectorRef, resetVersion }: Props) {
+export function StructureWorkspace({ state, nodeTypeFilter, relationshipFilter, onNodeTypeFilter, onRelationshipFilter, inspectorRef, resetVersion,onClearAgentPath }: Props) {
   const focusId = state.focusType === "Company" ? state.focusId : undefined;
   const graph = useCompanyNetwork(focusId, state.depth, true);
   const result = useMemo(() => graph.data ? projectStructure(graph.data) : null, [graph.data]);
@@ -42,6 +44,7 @@ export function StructureWorkspace({ state, nodeTypeFilter, relationshipFilter, 
   const stale = !!graph.isPlaceholderData;
   const correctScope = !!graph.data && graph.data.focus?.id === focusId && graph.data.focus?.type === "Company"
     && (stale || graph.data.depth === state.depth);
+  const emphasis=useMemo(()=>correctScope&&!stale&&visible?matchPath(parsePathRequest(state.agentPath??null),visible.nodes,visible.edges,focusId):undefined,[correctScope,stale,visible,state.agentPath,focusId]);
   const selection = correctScope && visible ? selectionFromInspector(visible, inspectorRef) : null;
 
   // Inspector is the canonical primary identity. A valid selection persists
@@ -76,6 +79,7 @@ export function StructureWorkspace({ state, nodeTypeFilter, relationshipFilter, 
 
   const select = (item: GraphSelection) => {
     if (!visible || stale || !correctScope) return;
+    if(state.agentPath)onClearAgentPath?.();
     const context = { graphFocusId: focusId, graphDepth: state.depth };
     if (item.kind === "node") {
       const node = visible.nodes.find(n => n.id === item.id);
@@ -134,7 +138,8 @@ export function StructureWorkspace({ state, nodeTypeFilter, relationshipFilter, 
           onClick={() => { onNodeTypeFilter("ALL"); onRelationshipFilter("ALL"); }}>Clear Filters</button>
         <span>Visible / unique returned counts</span>
       </div>
-      <GraphCanvas key={focusId} projection={projection} visible={visible} selection={selection} resetVersion={resetVersion}
+      {state.agentPath&&<div className="structure-notice" role="status" data-testid="agent-path-status">{emphasis?"Exact requested Agent path matched current directed graph records.":"Requested Agent path unavailable in the current visible neighborhood; no substitute highlighted."} <button type="button" onClick={onClearAgentPath}>Clear Agent path</button></div>}
+      <GraphCanvas emphasisIds={emphasis} key={focusId} projection={projection} visible={visible} selection={selection} resetVersion={resetVersion}
         stale={stale} onSelect={select} onClear={() => useUiStore.getState().clearSelection()} />
       <div className="structure-notice">Depth is structural distance, not risk hop. Arrows retain backend direction.
         The backend neighborhood is capped at 500 returned paths and does not report completeness.

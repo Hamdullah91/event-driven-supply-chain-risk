@@ -1,3 +1,4 @@
+import { validEntity,validPath } from "../graph/agentPath";
 import { safeHttpUrl } from "./safeUrl";
 import type {
   AgentQueryResponseDto,
@@ -160,6 +161,7 @@ export function adaptEvent(dto: EventDetailDto): SupplyChainEvent {
     source: dto.source,
     ...(safeHttpUrl(dto.source_url) ? { sourceUrl: safeHttpUrl(dto.source_url) } : {}),
     affectedEntities: affectedEntitiesFromPayload(dto.payload ?? {}),
+    ...(Array.isArray(dto.graph_associations)?{graphAssociations:dto.graph_associations.filter(a=>a&&validEntity(a.entity)&&["AFFECTS","OCCURS_AT"].includes(a.linkage)&&typeof a.relationship_id==="string"&&a.evidence?.id===a.relationship_id&&a.evidence.source==="event:"+dto.event_id&&a.evidence.target===a.entity.type.toLowerCase()+":"+a.entity.id&&a.evidence.type===a.linkage)}:{}),
     evidence: {
       availability: dto.evidence_status,
       source: dto.source,
@@ -309,7 +311,8 @@ export function adaptAgentAnswer(dto: AgentQueryResponseDto): AgentAnswer {
     answer: dto.answer,
     evidenceStatus: dto.evidence_status,
     entities: dto.affected_entities.map((name) => ({ name })),
-    paths: dto.dependency_paths.map((names, index) => ({ names, ...(dto.path_ids[index] ? { pathId: dto.path_ids[index] } : {}) })),
+    entityRefs: Array.isArray(dto.entity_refs)?dto.entity_refs.filter(validEntity):[],
+    paths: dto.dependency_paths.map((names, index) => {const id=dto.path_ids[index];const matches=Array.isArray(dto.canonical_paths)?dto.canonical_paths.filter(p=>validPath(p)&&p.path_id===id):[];return {names,...(id?{pathId:id}:{}),...(matches.length===1?{canonical:matches[0]}:{})};}),
     hopCounts: dto.hop_counts,
     eventRefs: dto.event_refs,
     warnings: dto.warnings,

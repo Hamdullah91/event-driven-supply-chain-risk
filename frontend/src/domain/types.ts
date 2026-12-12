@@ -75,6 +75,7 @@ export type SupplyChainEvent = {
   source: string;
   sourceUrl?: string;
   affectedEntities: EntityRef[];
+  graphAssociations?: {entity:EntityRef;linkage:"AFFECTS"|"OCCURS_AT";relationship_id:string;evidence:import("../graph/agentPath").CanonicalAgentEdge}[];
   evidence: EvidenceRef;
 };
 
@@ -210,12 +211,13 @@ export type SearchResult = {
 };
 
 export type AgentEntity = { name: string; id?: string; type?: EntityType };
-export type AgentPath = { names: string[]; pathId?: string };
+export type AgentPath = { names: string[]; pathId?: string; canonical?: import("../graph/agentPath").CanonicalAgentPath };
 
 export type AgentAnswer = {
   answer: string;
   evidenceStatus: string;
   entities: AgentEntity[];
+  entityRefs?: EntityRef[];
   paths: AgentPath[];
   hopCounts: number[];
   eventRefs: string[];

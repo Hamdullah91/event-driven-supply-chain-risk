@@ -131,6 +131,7 @@ export function useCytoscape({ projection, visibleIds, selectedRendererId, reset
       if (previousLayouts !== lifecycle.current.layoutCount) host.dataset.layoutMs = String(performance.now() - started);
       queueMicrotask(() => { if (!cancelled) setFailure(null); });
       host.dataset.graphReady = "true";
+      host.dataset.emphasisCount=String(core.elements(".graph-emphasis").length);
       host.dataset.layoutCount = String(lifecycle.current.layoutCount);
       host.dataset.graphNodes = String(core.nodes().filter(n => !n.hasClass("graph-hidden")).length);
       host.dataset.graphEdges = String(core.edges().filter(e => !e.hasClass("graph-hidden")).length);

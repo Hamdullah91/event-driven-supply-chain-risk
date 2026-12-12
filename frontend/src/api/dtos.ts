@@ -44,6 +44,7 @@ export type GraphRelationshipDto = {
 export type CompanyNetworkDto = { company_id: string; depth: 1 | 2 | 3; nodes: GraphNodeDto[]; relationships: GraphRelationshipDto[] };
 
 export type EventDetailDto = {
+  graph_associations?: import("../domain/types").SupplyChainEvent["graphAssociations"] | null;
   event_id: string;
   event_type: string;
   source: string;
@@ -147,6 +148,8 @@ export type EvidenceProvenanceDto = {
   availability: EvidenceAvailabilityDto;
 };
 export type AgentQueryResponseDto = {
+  entity_refs?: import("../domain/types").EntityRef[];
+  canonical_paths?: import("../graph/agentPath").CanonicalAgentPath[];
   answer: string;
   evidence_status: string;
   affected_entities: string[];
