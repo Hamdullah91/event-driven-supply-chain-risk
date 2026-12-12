@@ -67,7 +67,7 @@ Generation rules:
 - Use Cypher parameters for dynamic entity values; never interpolate user text into the query.
 - Maximum traversal depth is 3 hops.
 - Never generate an unbounded variable-length traversal.
-- Include a bounded LIMIT for result-producing queries.
+- End the single retrieval query with a literal integer LIMIT from 1 to 100. Do not use UNION, dynamic labels, untyped relationships, quantified path syntax or LIMIT expressions.
 - For dependency, exposure, supply-chain, blast-radius, or risk-path questions, bind the traversal to a path variable and RETURN that path (for example, RETURN p AS path) whenever a path exists. Downstream graph inspection requires the explicit path for explainability.
 - Return only structured JSON matching CypherProposal: cypher, parameters, expected_fields.
 - Do not invent risk mathematics. Risk calculations belong to the deterministic risk engine.

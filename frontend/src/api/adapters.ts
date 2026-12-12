@@ -207,7 +207,7 @@ function impactEdges(edges: ImpactPathEdgeDto[] | null | undefined): ImpactPathE
     id: edge.id, sourceCompanyId: edge.source_company_id, targetCompanyId: edge.target_company_id,
     dependencyWeight: edge.dependency_weight, weightSource: edge.weight_source,
     evidence: { availability: edge.evidence_status, source: edge.source ?? undefined,
-      sourceUrl: edge.source_url ?? undefined, confidence: edge.confidence ?? undefined },
+      sourceUrl: safeHttpUrl(edge.source_url), confidence: edge.confidence ?? undefined },
   }));
 }
 

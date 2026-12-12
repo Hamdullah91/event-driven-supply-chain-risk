@@ -72,9 +72,8 @@ class CypherValidator:
         if not query or not query.strip():
             return ValidationResult(valid=False, errors=("Cypher query is empty.",))
 
-        without_comments = self._strip_comments(query)
-        masked = self._mask_string_literals(without_comments)
-        masked = self._mask_parameters(masked)
+        masked = self._mask_parameters(self._mask_lexical_tokens(query, errors))
+        self._validate_bounded_syntax(masked, errors)
 
         self._validate_single_statement(masked, errors)
         self._validate_read_only(masked, errors)
@@ -98,16 +97,45 @@ class CypherValidator:
         return result
 
     @staticmethod
-    def _strip_comments(query: str) -> str:
-        query = re.sub(r"/\*.*?\*/", " ", query, flags=re.DOTALL)
-        return re.sub(r"//.*?$", " ", query, flags=re.MULTILINE).strip()
+    def _mask_lexical_tokens(query: str, errors: list[str]) -> str:
+        # Process literals and comments in one lexical pass so delimiters
+        # inside data cannot mask executable syntax.
+        if re.search(r"\\[uU][0-9a-fA-F]", query):
+            errors.append("Unicode escape syntax is not supported in generated queries.")
+        tokens = re.compile(r"""//[^\r\n]*|/\*[\s\S]*?\*/|'(?:\\.|''|[^'\\])*'|"(?:\\.|""|[^"\\])*"|\x60[A-Za-z_][A-Za-z0-9_]*\x60""")
+        pieces = []
+        cursor = 0
+        for token in tokens.finditer(query):
+            plain = query[cursor:token.start()]
+            if re.search(r"""['"\x60]|/\*|\*/""", plain):
+                errors.append("Malformed or unsupported quoted/comment syntax.")
+            pieces.append(plain)
+            value = token.group()
+            if value.startswith(("'", '"')):
+                pieces.append(value[0] * 2)
+            elif value.startswith("\x60"):
+                pieces.append(value)
+            else:
+                if value.startswith("/*") and "/*" in value[2:]:
+                    errors.append("Nested comments are not supported.")
+                pieces.append(" ")
+            cursor = token.end()
+        tail = query[cursor:]
+        if re.search(r"""['"\x60]|/\*|\*/""", tail):
+            errors.append("Malformed or unsupported quoted/comment syntax.")
+        pieces.append(tail)
+        return "".join(pieces).strip()
 
     @staticmethod
-    def _mask_string_literals(query: str) -> str:
-        # Preserve query structure while preventing keywords/semicolons inside
-        # parameter-like string values from being treated as Cypher syntax.
-        query = re.sub(r"'(?:\\.|''|[^'])*'", "''", query)
-        return re.sub(r'"(?:\\.|""|[^"])*"', '""', query)
+    def _validate_bounded_syntax(query: str, errors: list[str]) -> None:
+        if re.search(r"\b(?:UNION|FINISH|SHOW|EXPLAIN|PROFILE)\b", query, re.IGNORECASE):
+            errors.append("Only a single bounded retrieval query is supported.")
+        if re.search(r":\s*\$|\bIS\s+\$", query, re.IGNORECASE):
+            errors.append("Dynamic labels or relationship types are forbidden.")
+        if re.search(r"(?:<\s*)?-\s*-\s*>?", query):
+            errors.append("Relationship patterns must declare an allowed relationship type.")
+        if re.search(r"(?:\)|->|<-)\s*(?:[+*?]|\{\s*\d+\s*(?:,\s*\d*)?\s*\})", query):
+            errors.append("Quantified path patterns are not supported; use bounded relationship syntax.")
 
     @staticmethod
     def _mask_parameters(query: str) -> str:
@@ -212,12 +240,12 @@ class CypherValidator:
                     )
 
     def _validate_limit(self, query: str, errors: list[str]) -> None:
-        matches = re.findall(r"\bLIMIT\s+(\d+)\b", query, flags=re.IGNORECASE)
-        if not matches:
+        match = re.search(r"\bLIMIT\s+(\d+)\s*;?\s*$", query, flags=re.IGNORECASE)
+        if not match:
             errors.append("LLM-generated Cypher must contain a numeric LIMIT.")
             return
 
-        limit = int(matches[-1])
+        limit = int(match.group(1))
         if limit < 1:
             errors.append("LIMIT must be positive.")
         elif limit > self.max_limit:

@@ -119,6 +119,8 @@ jobs:
       - name: Disposable Neo4j
         run: docker run -d --name phase4c-isolated -p 127.0.0.1:7687:7687 -e NEO4J_AUTH=neo4j/phase4c-isolated-ci-only neo4j:5-community
       - run: python -m pip install -r requirements.txt
+      - name: Legacy actual database integration tests (disposable database only)
+        run: python -m pytest -q tests/test_neo4j.py tests/test_risk_api_neo4j_integration.py tests/test_risk_neo4j_integration.py
       - name: Seed isolated synthetic scenario
         run: python -m scripts.seed_phase4c_isolated
       - name: Start actual FastAPI (no poller)
