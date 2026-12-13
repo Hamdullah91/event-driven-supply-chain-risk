@@ -1,6 +1,6 @@
 """Targeted Phase 4K credential remediation. Run locally, never send passwords.
 
-Requires explicit --rotate and confirmation of a new password through getpass.
+Requires explicit --rotate. Optional --generate creates a random password locally; otherwise use hidden input.
 Only the local Neo4j user's authentication changes; no graph data writes.
 """
 from __future__ import annotations
@@ -9,6 +9,7 @@ import argparse
 from getpass import getpass, GetPassWarning
 import warnings
 import hashlib
+from io import StringIO
 import json
 import os
 from pathlib import Path
@@ -55,12 +56,23 @@ def changed_dotenv(raw: bytes, new: str) -> bytes:
     # Restrict new credentials to a long URL-safe alphabet. No shell or
     # dotenv escaping/interpolation, and preserve all unrelated bytes.
     if not re.fullmatch(r"[A-Za-z0-9_-]{24,128}", new):
-        raise ValueError("Use 24–128 URL-safe random characters (letters, digits, underscore, hyphen).")
-    pattern = rb"(?m)^([ \t]*(?:export[ \t]+)?NEO4J_PASSWORD[ \t]*=)[^\r\n]*"
+        raise LocalCheckError("Use 24–128 URL-safe random characters (letters, digits, underscore, hyphen).")
+    pattern = rb"(?m)^((?:\xef\xbb\xbf)?[ \t]*(?:export[ \t]+)?NEO4J_PASSWORD[ \t]*=)[^\r\n]*"
     result, count = re.subn(pattern, lambda m: m[1] + b'"' + new.encode("ascii") + b'"', raw)
     if count != 1:
-        raise ValueError("Expected exactly one single-line NEO4J_PASSWORD in .env.")
+        raise LocalCheckError("Expected exactly one single-line NEO4J_PASSWORD in .env; no credential changed.")
+    parsed = dotenv_values(stream=StringIO(result.decode("utf-8-sig")), interpolate=False)
+    if parsed.get("NEO4J_PASSWORD") != new:
+        raise LocalCheckError("Updated configuration did not parse as expected; no credential changed.")
     return result
+
+
+def generate_password(old, probe):
+    for _ in range(10):
+        candidate = secrets.token_urlsafe(32)
+        if candidate != old and not match_counts(probe, candidate):
+            return candidate
+    raise LocalCheckError("Could not generate a unique random password; no credential changed.")
 
 
 def change_password(uri, user, old, new):
@@ -124,7 +136,7 @@ def secret_settings():
         raise LocalCheckError("Expected an existing ignored local .env, not a tracked credential file.")
     if subprocess.run(["git", "check-ignore", "-q", ".env"], cwd=ROOT).returncode:
         raise LocalCheckError(".env is not ignored")
-    conf = dotenv_values(root_env)
+    conf = dotenv_values(root_env, encoding="utf-8-sig")
     values = dict(os.environ)
     values.update({k: v for k, v in conf.items() if v is not None})
     for p in (ROOT/"frontend").glob(".env*"):
@@ -147,6 +159,7 @@ def secret_settings():
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--rotate", action="store_true", required=True)
+    parser.add_argument("--generate", action="store_true", help="Generate a random password locally and save it only in the ignored .env.")
     args = parser.parse_args()
     if git("branch", "--show-current") != "feat/frontend-phase4" or git("status", "--porcelain"):
         raise LocalCheckError("Use the clean Phase 4 feature branch.")
@@ -192,16 +205,24 @@ def main():
             raise LocalCheckError("Canary leaked into production assets; do not rotate or deploy until source is fixed.")
         print("Canary matches:", report["canary_matches"])
         print("Original and independent build identical:", report["original_and_probe_asset_digests_equal"])
-        print("The old credential will be invalidated. Save your NEW password privately.")
-        with warnings.catch_warnings():
-            warnings.simplefilter("error", GetPassWarning)
-            new = getpass("New random Neo4j password (24+ URL-safe characters, hidden): ")
-            confirmation = getpass("Confirm new password (hidden): ")
-        if new != confirmation or new == old:
-            raise ValueError("Passwords did not match or new credential equals old credential.")
+        if args.generate:
+            new = generate_password(old, probe)
+            report["password_input_mode"] = "locally_generated"
+            print("Generated a strong random credential locally. It will be saved only in the ignored .env.")
+        else:
+            print("The old credential will be invalidated. Save your NEW password privately.")
+            with warnings.catch_warnings():
+                warnings.simplefilter("error", GetPassWarning)
+                new = getpass("New random Neo4j password (24+ URL-safe characters, hidden): ")
+                confirmation = getpass("Confirm new password (hidden): ")
+            if new != confirmation:
+                raise LocalCheckError("Password entries did not match; no credential changed.")
+            if new == old:
+                raise LocalCheckError("New password equals the existing password; no credential changed.")
+            report["password_input_mode"] = "hidden_manual"
         updated = changed_dotenv(raw, new)
         if match_counts(probe, new):
-            raise ValueError("New password matches public build text; use a different random password.")
+            raise LocalCheckError("New password matches public build text; no credential changed.")
         # Stage in the ignored .env namespace, and atomically replace .env
         # after changing the authenticated user's password. Never log values.
         staged = ROOT/(".env.phase4k-" + uuid4().hex)
@@ -212,6 +233,7 @@ def main():
         staged.write_bytes(updated)
         changed = False
         installed = False
+        preserve_staged = False
         try:
             change_password(uri, user, old, new)
             changed = True
@@ -225,10 +247,13 @@ def main():
                     verify(uri, user, old)
                     print("Credential change rolled back; original .env retained.")
                 except Exception:
-                    print("Rollback could not be confirmed. Keep your new password and update .env privately if required.")
+                    preserve_staged = True
+                    print("Rollback could not be confirmed. Recovery configuration retained locally at:", staged)
+                    print("Do not share this file. Do not rerun rotation until the local configuration is recovered.")
             raise
         finally:
-            staged.unlink(missing_ok=True)
+            if not preserve_staged:
+                staged.unlink(missing_ok=True)
         report["credential_rotated"] = True
         report["new_authentication_verified"] = True
         # A clean new session must reject the previous credential.
@@ -240,6 +265,7 @@ def main():
         else:
             raise LocalCheckError("Old credential unexpectedly still authenticates")
         print("Credential rotated; local .env updated and old credential rejected.")
+        print("Restart existing application processes with the new .env; clear stale parent-shell Neo4j overrides.")
         # Build deployable assets with no real credentials in process env.
         build(env, None)
         report["final_matches_for_canaries"] = sum(match_counts(dist, value) for value in canaries.values())

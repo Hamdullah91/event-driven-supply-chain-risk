@@ -1,15 +1,15 @@
 import pytest
 
-from scripts.finalize_phase4k_security import changed_dotenv, canary_environment, match_counts
+from scripts.finalize_phase4k_security import LocalCheckError, changed_dotenv, canary_environment, match_counts, generate_password
 
 
 def test_rotate_preserves_unrelated_env_bytes():
     raw = b"NEO4J_USERNAME=neo4j\r\nNEO4J_PASSWORD=old\r\nOTHER=unchanged\r\n"
     new = "A" * 30
     assert changed_dotenv(raw, new) == raw.replace(b"=old", b'="' + new.encode() + b'"')
-    with pytest.raises(ValueError):
+    with pytest.raises(LocalCheckError):
         changed_dotenv(raw, "short")
-    with pytest.raises(ValueError):
+    with pytest.raises(LocalCheckError):
         changed_dotenv(raw + b"NEO4J_PASSWORD=duplicate\n", new)
 
 
@@ -46,3 +46,24 @@ def test_conflicting_parent_settings_fail_without_mutation(monkeypatch):
         normalize_parent_settings({"NEO4J_URI": "bolt://localhost:7687", "NEO4J_PASSWORD": "fake-other"})
     assert os.environ["NEO4J_URI"] == "bolt://localhost:7687"
     assert os.environ["NEO4J_PASSWORD"] == "fake-conflict"
+
+
+def test_generated_password_is_valid_and_not_printed_or_reused(tmp_path, monkeypatch):
+    import re
+    import scripts.finalize_phase4k_security as module
+    public = "A" * 43
+    old = "B" * 43
+    fresh = "C" * 43
+    (tmp_path / "public.js").write_text(public)
+    candidates = iter([old, public, fresh])
+    monkeypatch.setattr(module.secrets, "token_urlsafe", lambda _: next(candidates))
+    new = generate_password(old, tmp_path)
+    assert new == fresh and re.fullmatch(r"[A-Za-z0-9_-]{24,128}", new)
+
+
+def test_password_update_supports_windows_utf8_bom_and_rejects_missing_key():
+    new = "A" * 30
+    raw = b"\xef\xbb\xbfNEO4J_PASSWORD=old\r\nOTHER=unchanged\r\n"
+    assert changed_dotenv(raw, new) == raw.replace(b"=old", b'="' + new.encode() + b'"')
+    with pytest.raises(LocalCheckError, match="exactly one"):
+        changed_dotenv(b"OTHER=unchanged\n", new)
