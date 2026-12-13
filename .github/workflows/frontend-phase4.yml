@@ -2,7 +2,7 @@ name: Frontend Phase 4 validation
 
 on:
   push:
-    branches: [feat/frontend-phase4]
+    branches: [feat/frontend-phase4, main]
   workflow_dispatch:
 
 permissions:
@@ -281,3 +281,55 @@ jobs:
           retention-days: 7
       - if: always()
         run: docker rm -f phase4g-disposable || true
+
+  merged-main-visual:
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/frontend-phase4j.yml
+
+  freeze-approved-phase4:
+    # The owner authorized this specific PR and release only. Do not tag
+    # feature branches, other merges, manual dispatches or failed suites.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && startsWith(github.event.head_commit.message, 'release: freeze frontend Phase 4')
+    needs: [backend-reproducible, frontend, impact-live-isolated, phase4g-controlled, merged-main-visual]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Verify authorized PR 6, merged tree and exact main before annotating freeze
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_BASE: adb1a2c2cd8822c77a6292416d667cd94cfdda98
+          TAG: frontend-phase4-freeze
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^1)" = "$EXPECTED_BASE"
+          test -z "$(git status --porcelain)"
+          PR=$(gh api "repos/$GITHUB_REPOSITORY/pulls/6")
+          jq -e --arg sha "$GITHUB_SHA" --arg repo "$GITHUB_REPOSITORY" '.merged == true and .merge_commit_sha == $sha and .base.ref == "main" and .head.ref == "feat/frontend-phase4" and .head.repo.full_name == $repo' <<< "$PR" >/dev/null
+          HEAD_SHA=$(jq -r '.head.sha' <<< "$PR")
+          test "$(git rev-parse HEAD^2)" = "$HEAD_SHA"
+          git diff --exit-code HEAD^2 HEAD
+          grep -Fx 'PHASE 4 FINAL ACCEPTANCE: PASS WITH APPROVED NON-BLOCKING DEFERRALS — READY TO MERGE AND FREEZE' docs/frontend/PHASE_4_FINAL_AUDIT.md
+          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$GITHUB_SHA"
+          EXISTING=$(git ls-remote origin "refs/tags/$TAG")
+          if [ -n "$EXISTING" ]; then
+            git fetch origin "refs/tags/$TAG:refs/tags/$TAG"
+            test "$(git cat-file -t "$TAG")" = tag
+            test "$(git rev-parse "$TAG^{commit}")" = "$GITHUB_SHA"
+          else
+            git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' tag -a "$TAG" "$GITHUB_SHA" -m 'Freeze frontend Phase 4: verified integration and owner-approved non-blocking deferrals'
+            git push origin "refs/tags/$TAG:refs/tags/$TAG"
+          fi
+          test "$(git ls-remote origin "refs/tags/$TAG^{}" | cut -f1)" = "$GITHUB_SHA"
+          jq -n --arg sha "$GITHUB_SHA" --arg head "$HEAD_SHA" --arg tag "$TAG" --arg run "https://github.com/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" '{status:"PASS",pr:6,main_sha:$sha,verified_feature_sha:$head,annotated_tag:$tag,merged_main_ci:$run,all_five_validation_jobs:"success",C40:"PASS"}' > "$RUNNER_TEMP/phase4-freeze-attestation.json"
+          cat "$RUNNER_TEMP/phase4-freeze-attestation.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: phase4-freeze-attestation
+          path: ${{ runner.temp }}/phase4-freeze-attestation.json
+          retention-days: 90

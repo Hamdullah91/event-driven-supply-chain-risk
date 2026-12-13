@@ -125,3 +125,6 @@ Owner responded “continue” to the explicit request for approval to accept th
 ## Final reference-machine acceptance — af20afb
 
 Exact owner actual performance: Overview693.2ms; depth1/2/3 median cold1264.7/1570.5/1761.9ms, selection40.9/68.7/91.8ms. Depth2 p95 cold2661.4ms. Synthetic 100/200 and300/600 cold1761.8/2408.6ms, selection105.1/256ms, combined sync373/929.1ms, layout.run209.1/489.6ms. Both lifecycle runs 12/12 disposed, no measured settled DOM/listener growth, actual peak one native socket. Measurements retained as goals/misses, not waived; actual median goals met, dense synthetic performance and variability residual require explicit final owner disposition. Original 4I limitations and final measured regressions recorded; no threshold changes or universal performance claims. Original evidence ZIP verified and full details in final audit. Final security-only local checks passed 14afd8f without graph change. No further local benchmark requested.
+
+
+Owner explicitly approved the recorded dense synthetic P1 timing residuals at final release; no target lowered or raw metric pass asserted. Actual median targets and lifecycle achieved on tested research graph; stress goals remain missed as documented. Non-blocking, not a waiver of mandatory correctness or resource cleanup.
