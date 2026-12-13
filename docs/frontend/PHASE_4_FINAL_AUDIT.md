@@ -1,8 +1,8 @@
-# Phase 4 final audit — PRE-RELEASE, not frozen
+# Phase 4 final audit — owner-approved release candidate
 
 ## 1. Executive verdict and Git state
 
-Owner authorized 4K after 4J closure f4395f6; closure CI 49036398026 succeeded. Base: main adb1a2c2cd8822c77a6292416d667cd94cfdda98, Phase 3 annotated tag frontend-phase3-freeze object 493d0d074cec7642c440c08100345f4b60b267e9 resolving to base. Branch feat/frontend-phase4; 10/11 milestones closed by count. No main merge/tag. 4K code and hosted evidence ready; final actual environment acceptance and approval outstanding. Not a finished FYP claim.
+Owner authorized 4K after 4J closure f4395f6; closure CI 49036398026 succeeded. Base: main adb1a2c2cd8822c77a6292416d667cd94cfdda98, Phase 3 annotated tag frontend-phase3-freeze object 493d0d074cec7642c440c08100345f4b60b267e9 resolving to base. Branch feat/frontend-phase4; all 11 milestone engineering/evaluation scopes complete, with approved non-blocking deferrals. PR #6 authorized; exact closure-head CI and merged-main attestation are required before freeze. No assertion that thesis submission or university approval is complete.
 
 4K changes: 6d58bdf tightened generated Cypher and restored legacy DB tests on disposable Neo4j; 5b6e2d3 added release browser cases, pointer directory context fix, safe links and evaluation harness; 0f4a8ce resolved five false-positive validator failures and viewport-sensitive pointer setup; 19c1ed2 added configured-secret asset audit, final local runner, model/graph evaluation enrichment and provider path checks. No risk formula, trained model, research records, or frozen demo source changed. Conservative lexical Cypher guard rejects unsupported forms, enforces terminal bounded LIMIT and combined traversal budget; not a complete parser or database least-privilege proof. See tests/test_cypher_validator.py. Directory hidden selection now clears consistently for pointer and keyboard. Unsafe links rejected at adapter/display boundaries.
 
@@ -12,11 +12,11 @@ Individual 4A-01–4A-08 and 4B-01–4J-04 mappings: [implementation report](PHA
 
 | ID | Files/action | Status |
 |---|---|---|
-| 4K-01 | pytest/Vitest/Playwright, real Neo4j/HTTP/native WS; frontend-phase4 workflow and actual isolated legacy DB tests | PASS hosted; local trained model required |
-| 4K-02 | PHASE_4_E2E_ACCEPTANCE.md individual T01–T25, phase4k-release and inherited browser suites | PARTIAL; final actual provider/research/reference checks |
-| 4K-03 | phase4j-visual and release screenshots, before/candidate/demo comparison and reviewed 4J baselines | PARTIAL; final actual review |
-| 4K-04 | scripts/evaluate_phase4k.py, controlled pipeline and performance outputs, historical classifier evaluation | PARTIAL; final local model/graph/provider/latency |
-| 4K-05 | run_phase4k_acceptance.ps1, audit_phase4k_build.py, exact CI and manifest | PARTIAL; exact owner evidence and release approval |
+| 4K-01 | pytest/Vitest/Playwright, isolated real Neo4j/HTTP/native WS, local trained-model and provider checks | PASS — hosted and actual owner evidence |
+| 4K-02 | T01–T25 in browser register; actual/local/isolated layers plus supplemental T13 | PASS mandatory behavior; approved non-blocking timing misses |
+| 4K-03 | phase4j-visual, actual archive and hosted before/candidate/demo captures | PASS measured visual scope |
+| 4K-04 | evaluate_phase4k.py, actual model/graph/provider, controlled pipeline/math, performance outputs | PASS research evaluation within documented limits |
+| 4K-05 | exact revision CI, owner manifest/security, approval and guarded release workflow | PASS evidence/approval; closure-head and merged-main checks enforced before tag |
 
 Graph/Impact: Cytoscape isolated renderer identity and canonical directed edges; Structure traversals not risk exposures; radial hops derive from backend and do not count AFFECTS as supply hop; separate Event propagated risk, Company transmission and aggregate risk. Charts consume authoritative values, history reconstructed, contributions not additive attribution. Geographic city points/table only; aggregate deferred with owner approval (4E-03). Six existing pages, canonical Inspector and explicit demo only. Controlled provider planner actual graph proof differs from external inference. See T01–25 for evidence and limits.
 
@@ -37,7 +37,7 @@ Independent expected severity × product(weights) × 0.7^(hop-1) for hop 1–3, 
 
 Controlled real pipeline separately checks strongest paths, directed supply, default weights, multi-event aggregation, native publication and exclusions; 4G report records D=.147 then .230594 after second Event, unknown Event adds zero. This proves controlled mathematical/operational behavior, not prediction of actual losses/disruption accuracy.
 
-### Trained classifier — historical, final local rerun pending
+### Trained classifier — reproduced by final local rerun (see evidence below)
 
 Stored evaluation: 437 raw samples (312 synthetic,120 manual,5 Reuters); held-out 44 (35 synthetic,8 manual,1 Reuters). 37/44 correct, accuracy 84.09%, macro precision 88.19%, recall 84.52%, F1 84.10%, weighted F1 83.61%. Rows true and columns predicted in class order SUPPLY_DISRUPTION, REGULATION_CHANGE, FACILITY_OUTAGE, TECHNOLOGY_EMBARGO, TRADE_POLICY_CHANGE, QUOTA_CHANGE:
 ```
@@ -50,7 +50,7 @@ Stored evaluation: 437 raw samples (312 synthetic,120 manual,5 Reuters); held-ou
 ```
 Supports 7/7/7/7/8/8. Trade policy recall 50%; three misclassified quota. Historical model SHA c3510fc72a38f91289226ba87926f2b1bd36fbd75ebd87b476ae947cad696486; tokenizer SHA d241a60d5e8f04cc1b2b3e9ef7a4921b27bf526d9f6050ab90f9267a1f9e5c66. Previously confidence .20959–.44704, median .27505, none >=.70. Owner approved .25 for demonstration; not calibrated probability, not severity, not reliable natural-news filtering. Earlier news evaluation accepted irrelevant/misclassified articles; no credible natural-news detection accuracy established. Final local runner repeats stored token inference and runtime text inference, hashes weights/split/tokenizer, reports actual threshold, support and confidence acceptance. No downloading/retraining or synthetic substitution.
 
-### Research graph — historical, final snapshot pending
+### Research graph — final snapshot verified (see evidence below)
 
 4H actual owner audit: 101 nodes /119 relationships, 51 Company,13 Facility,11 Location,6 Country,6 Event,3 Industry,3 Material,6 Product,2 Technology; only 2 SUPPLIES edges vs 11 DEPENDS_ON. 49 Company origins have no downstream reachable shortest path, one H1, one H2, none H3. Both SUPPLIES lack stored weight (engine default 1). Five of six Events unknown, four unlinked, five without occurrence. Evidence availability 116 available/3 partial; see 4H report for missing-property counts. 4E map context 13 facilities, 11 locations, six companies with facilities; not point-level fact validation. Final read-only audit includes canonical duplicate rejection, orphan and outside-rule counts, industry/cross-industry coverage, provenance and graph fingerprint before/after. Parallel relationships not inherently duplicate factual claims. No graph expansion or artificial links to improve statistics.
 
@@ -91,17 +91,17 @@ Exact verified 0f4a8ce: 462 reproducible backend tests/1 warning, four additiona
 | C27 | Isolation, errors, security | PASS (tested boundary) | Owner targeted rotation 14afd8f, old auth rejected; 3 canaries zero hits, final 94/36 asset scan zero findings; error and demo isolation verified |
 | C28 | Responsive | PASS | Actual six-width visual matrix, 71 live captures; hosted demo regression |
 | C29 | Accessibility | PASS (tested scope) | 13,762 text and 4,394 accessible control observations, no measured failures; not certification |
-| C30 | Performance/stress | PARTIAL — owner disposition required | Final local benchmarks and lifecycle recorded; dense timing goals missed; not a failed core graph behavior |
+| C30 | Performance/stress | PASS — benchmarks recorded; approved non-blocking timing residual | Actual median goals met; dense timing goals not met, owner accepted; no threshold change |
 | C31 | Bundle/dependency/request bounds | PASS (tested scope) | JS382.38/117.08 kB gzip, CSS52.45/9.20, audit0, bounded requests and disposal |
 | C32 | Existing regression suite | PASS hosted | 33 integrity, 86 frontend tests |
-| C33 | New Phase 4 tests | PASS at 14afd8f; added T13 check pending | 469 reproducible backend, four isolated legacy DB, frontend and browser suites |
-| C34 | Mandatory browser/visual | PARTIAL — final supplemental T13 hosted browser case pending | Final owner actual matrix, provider and all measured visual checks passed; separate component transition coverage; explicit combined browser case added |
+| C33 | New Phase 4 tests | PASS at 2aa9ec7 | 469 backend plus four actual isolated DB tests, frontend and all supplemental T13 assertions green |
+| C34 | Mandatory browser/visual | PASS mandatory tested scope | Final owner actual matrix, configured provider, measured visual and supplemental real-browser T13; T25 goal residual approved |
 | C35 | Actual pipeline/WS proof | PASS controlled | T18/T19; native socket |
 | C36 | Runtime dependencies/full tests | PASS (documented split) | Hosted 469+4, local trained model/evaluation and real provider, build/lint/audit passed; warning/exclusions recorded |
-| C37 | Exact-head CI/clean tree | PASS at 14afd8f; new test/docs CI pending | Run 49044782511 all four jobs, owner clean tree; af20afb runtime visual CI and actual acceptance |
+| C37 | Exact-head CI/clean tree | PASS at 2aa9ec7; closure-head CI enforced before merge | Runs 49045724195 and 49045724200 all five jobs successful; owner clean tree at targeted security revision; frontend clean-tree gate |
 | C38 | Final system evaluation | PASS | Actual model/graph/Agent/latency and controlled NLP/math/WS results recorded; research limitations explicit |
 | C39 | Documentation/demo/thesis evidence | PASS (evidence package) | Final audit, acceptance register, milestone reports and reproducible evaluation/defense instructions |
-| C40 | Independent approval/merge/freeze | BLOCKED | Final supplemental exact-head CI, owner disposition and independent audit approval before merge; verify merged main before tag |
+| C40 | Independent approval/merge/freeze | APPROVED — final merged-main attestation required | Owner approved final evidence audit and release, PR #6; merged-main five jobs and annotated tag verification required; do not infer PASS before attestation |
 
 ## 5. Reproduction and final defense
 
@@ -114,7 +114,7 @@ Dedicated ports 18000/15173, process-scoped environment, disabled poller, read-o
 
 Defense order: Overview health → canonical Event confidence vs severity → Structure direction/depth/evidence → labeled controlled H0–H3 Impact and trace → Company history/contributions/ranking → geography limitations → real Agent query and canonical navigation when supported → controlled live EventPipeline/WS, stale notice and explicit Refresh → evaluation and limitations. Use actual services, not a demo screenshot as real evidence. Architecture flow in README and graph architecture report.
 
-## 6. Open gates and decisions
+## 6. Historical pre-closure gates and decisions (superseded by final disposition below)
 
 4E-03 geographic aggregate is explicitly deferred; no fake map aggregate. Optional P2 export/minimap enhancements not included and no separate approval of non-inclusion recorded; confirm optional scope at release approval. Source accuracy, sparse graph, uncalibrated confidence, unknown severity, configured external service availability, historical dense timing misses and measured-only accessibility remain documented. No claim of real-world loss prediction, universal performance, or WCAG certification. C40 remains blocked until final evidence, independent review, owner approval, merge and post-merge verification. No freeze on any unproven mandatory criterion.
 
@@ -144,9 +144,20 @@ Owner terminal output verified 13 December 2026 (PKT). Original acceptance SHA a
 
 All owner-environment technical checks now pass at the measured functional/security scope. T02/T16/T17/T23 and C23/C24/C27/C28/C29/C36/C38/C39 updated using recovered actual evidence. Final local performance is measured and recorded, not silently passed: actual Overview 693.2ms; depths 1/2/3 median readiness 1264.7/1570.5/1761.9ms, selection 40.9/68.7/91.8ms. Depth2 p95 readiness2661.4ms; synthetic A/B selection105.1/256ms, readiness1761.8/2408.6ms, combined layout sync373/929.1ms (actual layout.run209.1/489.6ms). Residual P1 performance goals not hard correctness guarantees; no thresholds lowered. Compare 4I measured actual and synthetic results; regression causes not independently established. Optional P2 exports and minimap not implemented; approval to defer needed, geographic aggregate already approved. T13 was covered by layered evidence; supplemental hosted real browser route-history/focus/reload test added to close the explicit subcase enumeration, no local rerun or runtime code change. Final CI and explicit approval of residuals/deferrals and independent final audit required before merge/freeze. 4K-01/03/04 tested scope passes; 4K-02/05 await supplemental CI and release disposition. Main and Phase3 tag unchanged.
 
-PHASE 4 FINAL ACCEPTANCE: INCOMPLETE — REQUIRED VERIFICATION REMAINS
+Historical pre-approval verdict: required verification remained at that checkpoint.
 
 
 ## Owner release authorization — 13 December 2026
 
 In response to the explicit three release decisions (performance residual acceptance, optional PNG/CSV export and minimap deferral, and final audit/merge/freeze approval conditional on CI), the owner replied: “So what are you waiting for? Complete it.” Interpreted as authorization of all three stated decisions. P1 timing goal misses recorded unchanged; approved non-blocking residuals because actual research-graph medians meet goals, controlled correctness and lifecycle pass, and dense synthetic timing is a proposed optimization goal, not a mandatory correctness guarantee. P2 PNG/CSV export and minimap deferred: optional presentation conveniences outside core analytical acceptance. 4E geographic aggregate previously approved deferred because no justified authoritative metric. No mandatory P0 test or security condition waived. PR #6 opened, no main divergence. Final release workflow now runs the complete inherited and visual suite on merged main and creates the annotated freeze tag only after all five jobs pass, exact PR #6/merge/tree/main checks succeed and prior tag is absent or already points to that exact SHA. The tag job has narrowly scoped write access and never force-pushes/moves a tag. No local reruns. Supplemental T13 and exact-head CI still required before merge; C40 is proven only by the actual merged-main release attestation. This entry is approval, not a claim that merge or freeze occurred.
+
+
+## Final acceptance decision and release gate
+
+Supplemental exact revision 2aa9ec7e611b33011dc74bc3243bcb87fd736b75 passed [inherited validation](https://github.com/Hamdullah91/event-driven-supply-chain-risk/actions/runs/49045724195) and [visual acceptance](https://github.com/Hamdullah91/event-driven-supply-chain-risk/actions/runs/49045724200), all five jobs, including the explicit T13 real-browser route transitions. All 25 scenario IDs now accounted for, with P4-T15 optional geographic aggregate deferred and P4-T25 dense performance goal misses explicitly retained and approved. All 11 milestone implementation and evaluation scopes closed; C40 release attestation remains the final mechanical gate, not an untested application function. Verified comparison to actual local runtime head af20afb: only workflows, test coverage, security/recovery/evaluation helper scripts, Compose required credential configuration, and documentation changed; no application frontend/backend runtime source, model or graph mutation. No secrets, trained weights or generated bundles included in changed-file list. Audit review was a separate evidence/contract review within this assistant-led project workflow, not a separately commissioned human security review. Owner approved release and scope decisions; no claim of formal third-party certification. The exact closure revision must pass both hosted workflows before PR #6 merge. Merged main then runs inherited and visual jobs and creates the annotated frontend-phase4-freeze tag only after all five validation jobs succeed and exact commit/tree/PR checks pass. The resulting phase4-freeze-attestation artifact and remote tag prove C40; the pre-merge document intentionally does not claim those future results. No further local acceptance commands requested. Research limitations include sparse 2 SUPPLIES edges, four orphan Events, five unknown severity Events, missing provenance/weights, synthetic-majority classifier test data, low confidence, modest NLP recall and controlled rather than natural-news predictive validation. Measured accessibility is not formal WCAG certification; one Starlette warning and previously observed teardown proxy reset remain recorded. University thesis submission and defense are separate from this measured system evaluation.
+
+PHASE 4 FINAL ACCEPTANCE: PASS WITH APPROVED NON-BLOCKING DEFERRALS — READY TO MERGE AND FREEZE
+
+MERGE: YES (conditional on exact closure-head CI)
+FREEZE: YES (conditional on merged-main CI and attestation)
+FINAL FYP EVALUATION COMPLETE: YES (documented implementation/research evaluation scope only; thesis/defense separate)

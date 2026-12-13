@@ -82,11 +82,11 @@ Date: 2026-12-12 PKT. Scope: 4A baseline and 4B Structure milestone closed; fina
 | 4J-02 | Visual audit | COMPLETE — before/after and explicit demo captures reviewed |
 | 4J-03 | Responsive acceptance | COMPLETE — six viewport matrix; desktop/phone Inspector checks |
 | 4J-04 | Accessibility | COMPLETE — tested critical flows; no formal WCAG certification |
-| 4K-01 | Test layers/evidence | PARTIAL BASELINE ONLY |
-| 4K-02 | Mandatory browser acceptance | NOT RUN |
-| 4K-03 | Visual regression | NOT RUN |
-| 4K-04 | Full-stack evaluation/research claims | NOT RUN |
-| 4K-05 | Verification/status rules | NOT RUN |
+| 4K-01 | Test layers/evidence | PASS — hosted and owner actual tests |
+| 4K-02 | Mandatory browser acceptance | PASS — 25 scenarios, approved performance residual |
+| 4K-03 | Visual regression | PASS — measured visual evidence |
+| 4K-04 | Full-stack evaluation/research claims | PASS — documented research evaluation |
+| 4K-05 | Verification/status rules | PASS evidence/approval — final exact-head and merged-main attestation required |
 
 P4-T01, T02, T03, T04, T05, T06, T07, T08, T09, T10, T11, T12, T13, T14, T15, T16, T17, T18, T19, T20, T21, T22, T23, T24, T25: final acceptance NOT RUN. Initial Phase 4A browser smoke/benchmark is not a substitute. C01/C02 verified; C03/C04 partially evidenced; C05–C40 remain open for final-head audit (including retesting inherited invariants). No scope deferrals approved. Sequence 4A -> 4B -> 4C -> 4D -> 4E (conditional) -> 4F -> 4G -> 4I -> 4J -> 4K, with 4H extensions only when required by dependent milestones and early tests throughout. Owner authorized 4B after 4A, 4C after 4B, 4D after 4C, 4E after 4D; 4F subsequently authorized after 4E closure; 4G subsequently authorized after 4F closure; remaining 4H work not authorized.
 
@@ -200,3 +200,8 @@ Owner terminal output verified 13 December 2026 (PKT). Original acceptance SHA a
 ## 4K final owner-evidence checkpoint
 
 4K-01/03/04 passed at documented layered scope (actual local model/provider/graph, visual, pipeline and evaluation). 4K-02 supplemental T13 hosted test added; final 4K-05 exact-head test/docs CI and approval remain. See updated 25-scenario register and 40 completion criteria in final audit. No merge or freeze. Main unchanged. All local actions complete; final disposition only.
+
+
+## Final acceptance decision and release gate
+
+Supplemental exact revision 2aa9ec7e611b33011dc74bc3243bcb87fd736b75 passed [inherited validation](https://github.com/Hamdullah91/event-driven-supply-chain-risk/actions/runs/49045724195) and [visual acceptance](https://github.com/Hamdullah91/event-driven-supply-chain-risk/actions/runs/49045724200), all five jobs, including the explicit T13 real-browser route transitions. All 25 scenario IDs now accounted for, with P4-T15 optional geographic aggregate deferred and P4-T25 dense performance goal misses explicitly retained and approved. All 11 milestone implementation and evaluation scopes closed; C40 release attestation remains the final mechanical gate, not an untested application function. Verified comparison to actual local runtime head af20afb: only workflows, test coverage, security/recovery/evaluation helper scripts, Compose required credential configuration, and documentation changed; no application frontend/backend runtime source, model or graph mutation. No secrets, trained weights or generated bundles included in changed-file list. Audit review was a separate evidence/contract review within this assistant-led project workflow, not a separately commissioned human security review. Owner approved release and scope decisions; no claim of formal third-party certification. The exact closure revision must pass both hosted workflows before PR #6 merge. Merged main then runs inherited and visual jobs and creates the annotated frontend-phase4-freeze tag only after all five validation jobs succeed and exact commit/tree/PR checks pass. The resulting phase4-freeze-attestation artifact and remote tag prove C40; the pre-merge document intentionally does not claim those future results. No further local acceptance commands requested. Research limitations include sparse 2 SUPPLIES edges, four orphan Events, five unknown severity Events, missing provenance/weights, synthetic-majority classifier test data, low confidence, modest NLP recall and controlled rather than natural-news predictive validation. Measured accessibility is not formal WCAG certification; one Starlette warning and previously observed teardown proxy reset remain recorded. University thesis submission and defense are separate from this measured system evaluation.
