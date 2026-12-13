@@ -398,7 +398,8 @@ jobs:
   freeze-approved-phase4:
     # The owner authorized this specific PR and release only. Do not tag
     # feature branches, other merges, manual dispatches or failed suites.
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && startsWith(github.event.head_commit.message, 'release: freeze frontend Phase 4')
+    if: >-
+      github.event_name == 'push' && github.ref == 'refs/heads/main' && startsWith(github.event.head_commit.message, 'release: freeze frontend Phase 4')
     needs: [backend-reproducible, frontend, impact-live-isolated, phase4g-controlled, merged-main-visual]
     runs-on: ubuntu-latest
     permissions:

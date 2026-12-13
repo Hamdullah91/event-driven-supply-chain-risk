@@ -165,3 +165,5 @@ FINAL FYP EVALUATION COMPLETE: YES (documented implementation/research evaluatio
 ### Release workflow configuration correction
 
 GitHub rejected the reusable-workflow configuration at ff78d03 and 82f655c before job creation (no application test ran in those failed workflow runs; exact parser reason not available through connector). Replace the reusable call with the already-proven explicit visual job in the main validation workflow, so the same five ordinary jobs run on the feature branch and merged main. The guarded tag job still depends on all five and remains main-only. Standalone visual workflow retained for its historical and scoped reruns. No test disabled; latest full workflow must be green before merge.
+
+The explicit visual job alone did not resolve the pre-job rejection at aa24cc4. Identified the YAML plain-scalar hazard in the freeze guard: the literal colon followed by a space in `release: freeze frontend Phase 4` is unsafe inside an unquoted YAML scalar, even with expression-internal quotes. Use a folded YAML scalar for the complete guard; retain its semantics and all required dependencies. Exact-head CI remains required.
