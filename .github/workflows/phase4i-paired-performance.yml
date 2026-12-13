@@ -1,0 +1,77 @@
+name: Phase 4I paired dense graph performance comparison
+on:
+  push:
+    branches: [feat/frontend-phase4]
+    paths: ['.github/workflows/phase4i-paired-performance.yml']
+permissions:
+  contents: read
+jobs:
+  paired:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      PHASE4_FIXTURE_CI: "1"
+      PHASE4_BROWSER_CHANNEL: chromium
+      PHASE4I_REAL: "0"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20.19.6
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Prepare parent worktree with the same pinned dependencies
+        run: |
+          git worktree add --detach "$RUNNER_TEMP/phase4i-parent" 2670fc6a96a939b357aa306ff39492d1cf8efdbf
+          cd "$RUNNER_TEMP/phase4i-parent/frontend"
+          npm ci
+          npm run build
+          npx playwright install --with-deps chromium || npx playwright install --with-deps chromium
+      - name: Parent benchmark on same runner
+        working-directory: ${{ runner.temp }}/phase4i-parent/frontend
+        env:
+          PHASE4_PLAYWRIGHT_OUTPUT: ${{ runner.temp }}/paired-parent
+        run: npx --no-install playwright test e2e/phase4i-performance.pw.mjs --grep "synthetic production renderer baseline"
+      - name: Candidate build and same benchmark
+        working-directory: frontend
+        env:
+          PHASE4_PLAYWRIGHT_OUTPUT: ${{ runner.temp }}/paired-candidate
+        run: |
+          npm ci
+          npm run build
+          npx --no-install playwright test e2e/phase4i-performance.pw.mjs --grep "synthetic production renderer baseline"
+      - name: Compare original measurement fields
+        run: |
+          python - <<'PY'
+          import json, os, pathlib
+          root=pathlib.Path(os.environ['RUNNER_TEMP'])
+          def load(name):
+              p=next((root/name).rglob('phase4i-synthetic-performance.json'))
+              return json.loads(p.read_text())
+          a,b=load('paired-parent'),load('paired-candidate')
+          assert a['environment']['cpu']==b['environment']['cpu']
+          assert a['environment']['browser']==b['environment']['browser']
+          assert a['environment']['node']==b['environment']['node']
+          rows=[]
+          for x,y in zip(a['sizes'],b['sizes']):
+              assert (x['nodes'],x['edges'])==(y['nodes'],y['edges'])
+              row={'nodes':x['nodes'],'edges':x['edges']}
+              for k in x['summary']:
+                  row[k]={'before':x['summary'][k]['median'],'after':y['summary'][k]['median'],
+                          'beforeP95':x['summary'][k]['p95'],'afterP95':y['summary'][k]['p95']}
+              rows.append(row)
+          report={'before':a['environment']['head'],'after':b['environment']['head'],'order':'parent then candidate; same runner, sequential not randomized','rows':rows}
+          print('PHASE4I_PAIRED='+json.dumps(report))
+          (root/'paired-comparison.json').write_text(json.dumps(report,indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: phase4i-paired-comparison
+          path: |
+            ${{ runner.temp }}/paired-parent
+            ${{ runner.temp }}/paired-candidate
+            ${{ runner.temp }}/paired-comparison.json
+          retention-days: 30

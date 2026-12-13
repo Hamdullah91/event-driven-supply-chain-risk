@@ -44,6 +44,7 @@ class EventEvidence(BaseModel):
     confidence: float | None = None
     description: str | None = None
     source: str | None = None
+    source_url: str | None = None
     linked_entity_ref: str | None = None
     linked_entity_id: str | None = None
     linked_entity_name: str | None = None

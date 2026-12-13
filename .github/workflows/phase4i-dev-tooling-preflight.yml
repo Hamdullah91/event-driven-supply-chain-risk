@@ -1,0 +1,48 @@
+name: Phase 4I development tooling preflight
+on:
+  push:
+    branches: [feat/frontend-phase4]
+    paths: ['.github/workflows/phase4i-dev-tooling-preflight.yml']
+permissions:
+  contents: read
+jobs:
+  bounded-tooling:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20.19.6
+      - name: Resolve only targeted toolchain patches within supported ranges
+        run: |
+          npm update --package-lock-only --ignore-scripts cross-spawn source-map-js ws zod vite eslint @eslint/js typescript-eslint
+          npm ci
+      - name: Capture npm lock and audit
+        run: |
+          node --input-type=module - <<'JS'
+          import fs from 'node:fs';
+          import {execFileSync} from 'node:child_process';
+          const old=JSON.parse(execFileSync('git',['show','HEAD:frontend/package-lock.json'],{encoding:'utf8'}));
+          const next=JSON.parse(fs.readFileSync('package-lock.json','utf8'));
+          console.log('LOCK_DELTA_JSON='+JSON.stringify(Object.fromEntries(Object.entries(next.packages).filter(([k,v])=>k&&JSON.stringify(v)!==JSON.stringify(old.packages[k])))));
+          console.log('LOCK_REMOVED_JSON='+JSON.stringify(Object.keys(old.packages).filter(k=>!(k in next.packages))));
+          console.log('ROOT_PACKAGE_JSON='+JSON.stringify(next.packages['']));
+          JS
+          npm audit --json > "$RUNNER_TEMP/phase4i-dev-audit.json" || test "$?" -eq 1
+          node -e "const a=require(process.env.RUNNER_TEMP+'/phase4i-dev-audit.json');console.log('AUDIT_JSON='+JSON.stringify({metadata:a.metadata,vulnerabilities:a.vulnerabilities}));"
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: phase4i-dev-tooling-preflight
+          path: |
+            frontend/package.json
+            frontend/package-lock.json
+            ${{ runner.temp }}/phase4i-dev-audit.json
+          retention-days: 30

@@ -12,6 +12,7 @@ function riskUpdateQueryPrefixes(update: RiskUpdateIdentity): readonly (readonly
     ["company-exposure", update.companyId],
     ["company-blast-radius", update.companyId],
     ["risk-history", update.companyId],
+    ["risk-ranking"],
   ];
 
   if (update.eventId) {
@@ -19,6 +20,7 @@ function riskUpdateQueryPrefixes(update: RiskUpdateIdentity): readonly (readonly
       ["event", update.eventId],
       ["event-blast-radius", update.eventId],
       ["events"],
+      ["geography"],
     );
   }
 
@@ -40,6 +42,15 @@ export async function refetchForRiskUpdate(queryClient: QueryClient, update: Ris
     for (const key of riskUpdateQueryPrefixes(item)) prefixes.set(JSON.stringify(key), key);
   }
   await Promise.all(
-    [...prefixes.values()].map((queryKey) => queryClient.refetchQueries({ queryKey, type: "active" })),
+    [...prefixes.values()].map((queryKey) => queryClient.refetchQueries({ queryKey, type: "active" }, {throwOnError:true})),
   );
+}
+
+const riskFamilies = new Set(["company-risk","company-exposure","company-blast-radius","risk-history","risk-ranking","event","event-blast-radius","events","geography"]);
+const riskFamily = (query:{queryKey:readonly unknown[]})=>typeof query.queryKey[0]==="string"&&riskFamilies.has(query.queryKey[0]);
+export function invalidateAfterDeliveryGap(client:QueryClient){
+  return client.invalidateQueries({predicate:riskFamily,refetchType:"none"});
+}
+export function reconcileDeliveryGap(client:QueryClient){
+  return client.refetchQueries({predicate:riskFamily,type:"active"},{throwOnError:true});
 }

@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -13,6 +13,8 @@ const { useEventsMock, useEventMock } = vi.hoisted(() => ({
 vi.mock("../../query/hooks", () => ({
   useEvents: useEventsMock,
   useEvent: useEventMock,
+  useGeography:()=>({isPending:true}),
+  useEventImpact:()=>({isPending:true}),
 }));
 
 const event: SupplyChainEvent = {
@@ -73,6 +75,14 @@ describe("Live Events page presentation contract", () => {
     expect(row).toHaveClass("event-row");
     expect(within(row).getByText("UNKNOWN")).toHaveClass("event-severity-badge");
     expect(within(row).getByText(event.description!)).toBeInTheDocument();
+  });
+
+  it("clears a selected Event hidden by a filter and does not resurrect it",()=>{
+    renderEventsPage("/events/event-visual-1");
+    fireEvent.change(screen.getByLabelText("Severity"),{target:{value:"HIGH"}});
+    expect(screen.getByText("Select an Event to inspect live classification, evidence, and impact context.")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button",{name:"Clear Filters"}));
+    expect(screen.queryByRole("region",{name:"Event classification metadata"})).not.toBeInTheDocument();
   });
 
   it("renders event metadata in a four-cell detail grid", () => {

@@ -182,3 +182,17 @@ def test_a10_existing_direct_company_publication_remains_functional() -> None:
     assert messages[0]["company_id"] == "tsmc"
     assert messages[0]["event_id"] == "evt-direct"
     assert messages[0]["trigger_event_type"] == "SUPPLY_DISRUPTION"
+
+
+def test_company_publication_failure_does_not_claim_message_or_block_other_targets():
+    class FailingRisk(FakeRiskService):
+        def get_company_risk(self, company_id, *, max_hops=3):
+            if company_id == "b":
+                raise RuntimeError("controlled read failure")
+            return super().get_company_risk(company_id, max_hops=max_hops)
+
+    manager = CapturingManager()
+    service = RiskStreamService(FailingRisk([company("a",0),company("b",1),company("c",2)]), manager=manager)
+    messages = asyncio.run(service.publish_event_risk(event_id="e"))
+    assert [m["company_id"] for m in messages] == ["a","c"]
+    assert manager.messages == messages

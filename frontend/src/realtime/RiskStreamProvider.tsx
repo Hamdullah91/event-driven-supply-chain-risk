@@ -1,102 +1,73 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-
 import { adaptRiskStreamMessage } from "../api/adapters";
 import { environment } from "../config/environment";
 import { useUiStore } from "../state/uiStore";
 import { reconnectDelayForAttempt, STABLE_CONNECTION_RESET_MS } from "./riskStreamBackoff";
 import { RiskStreamContext, type RiskStreamConnectionState } from "./riskStreamContext";
-import { invalidateForRiskUpdate } from "./riskStreamInvalidation";
+import { invalidateAfterDeliveryGap, invalidateForRiskUpdate } from "./riskStreamInvalidation";
 import { parseRiskStreamPayload } from "./riskStreamPayload";
 
-export function RiskStreamProvider({ children }: { children: ReactNode }) {
-  const queryClient = useQueryClient();
-  const [connectionState, setConnectionState] = useState<RiskStreamConnectionState>("CONNECTING");
-  const [lastUpdated, setLastUpdated] = useState<string>();
-  const reconnectAttempt = useRef(0);
-  const reconnectTimer = useRef<number | null>(null);
-  const stableConnectionTimer = useRef<number | null>(null);
-  const stopped = useRef(false);
-
-  useEffect(() => {
-    stopped.current = false;
-    let socket: WebSocket | null = null;
-
-    const clearStableReset = () => {
-      if (stableConnectionTimer.current !== null) {
-        window.clearTimeout(stableConnectionTimer.current);
-        stableConnectionTimer.current = null;
-      }
-    };
-
-    const connect = () => {
-      if (stopped.current) return;
-      const base = environment.wsBaseUrl.replace(/\/+$/, "");
-      if (!base) {
-        setConnectionState("DISCONNECTED");
-        return;
-      }
-
-      setConnectionState(reconnectAttempt.current > 0 ? "RECONNECTING" : "CONNECTING");
-      socket = new WebSocket(`${base}/risk-stream`);
-
-      socket.onopen = () => {
-        clearStableReset();
+export const MAX_RECONNECT_ATTEMPTS=8;
+export function RiskStreamProvider({children}:{children:ReactNode}){
+  const client=useQueryClient();
+  const [connectionState,setConnectionState]=useState<RiskStreamConnectionState>("CONNECTING");
+  const [lastUpdated,setLastUpdated]=useState<string>();
+  const [deliveryGap,setDeliveryGap]=useState<number>();
+  const [generation,setGeneration]=useState(0);
+  const revision=useRef(0);
+  useEffect(()=>{
+    let disposed=false, socket:WebSocket|null=null, retryTimer:number|undefined, stableTimer:number|undefined, attempts=0;
+    const clearStable=()=>{if(stableTimer!==undefined)window.clearTimeout(stableTimer);stableTimer=undefined;};
+    const gap=()=>{setDeliveryGap(++revision.current);void invalidateAfterDeliveryGap(client);};
+    const connect=()=>{
+      retryTimer=undefined;
+      if(disposed)return;
+      const base=environment.wsBaseUrl.replace(/\/+$/,"");
+      if(!base){setConnectionState("DISCONNECTED");return;}
+      setConnectionState(attempts?"RECONNECTING":"CONNECTING");
+      let current:WebSocket;
+      try { current=new WebSocket(base+"/risk-stream"); }
+      catch { setConnectionState("DISCONNECTED"); return; }
+      socket=current;
+      const active=()=>!disposed&&socket===current;
+      current.onopen=()=>{
+        if(!active())return;
+        clearStable();
+        if(revision.current>0)gap(); // reconcile the full disconnected interval, not only its start
         setConnectionState("CONNECTED");
-        stableConnectionTimer.current = window.setTimeout(() => {
-          reconnectAttempt.current = 0;
-          stableConnectionTimer.current = null;
-        }, STABLE_CONNECTION_RESET_MS);
+        stableTimer=window.setTimeout(()=>{if(active())attempts=0;},STABLE_CONNECTION_RESET_MS);
       };
-
-      socket.onmessage = (event) => {
-        if (typeof event.data !== "string") return;
-        const dto = parseRiskStreamPayload(event.data);
-        if (!dto) return;
-        const message = adaptRiskStreamMessage(dto);
-        if (message.type === "connection.established") {
-          setConnectionState("CONNECTED");
-          return;
-        }
-
+      current.onmessage=event=>{
+        if(!active()||typeof event.data!=="string")return;
+        const dto=parseRiskStreamPayload(event.data);
+        if(!dto)return;
+        const message=adaptRiskStreamMessage(dto);
+        if(message.type==="connection.established"){setConnectionState("CONNECTED");return;}
         setLastUpdated(message.timestamp);
-        useUiStore.getState().setNewRiskNotification({
-          companyId: message.companyId,
-          ...(message.eventId ? { eventId: message.eventId } : {}),
-          timestamp: message.timestamp,
-        });
-        void invalidateForRiskUpdate(queryClient, message);
+        useUiStore.getState().setNewRiskNotification({companyId:message.companyId,...(message.eventId?{eventId:message.eventId}:{}),timestamp:message.timestamp});
+        void invalidateForRiskUpdate(client,message);
       };
-
-      socket.onerror = () => {
-        if (!stopped.current) setConnectionState("ERROR");
-      };
-
-      socket.onclose = () => {
-        clearStableReset();
-        if (stopped.current) {
-          setConnectionState("DISCONNECTED");
-          return;
-        }
-        reconnectAttempt.current += 1;
-        setConnectionState("RECONNECTING");
-        reconnectTimer.current = window.setTimeout(connect, reconnectDelayForAttempt(reconnectAttempt.current));
+      current.onerror=()=>{if(active())setConnectionState("ERROR");};
+      current.onclose=()=>{
+        if(!active())return;
+        socket=null;clearStable();gap();
+        if(attempts>=MAX_RECONNECT_ATTEMPTS){setConnectionState("DISCONNECTED");return;}
+        attempts+=1;setConnectionState("RECONNECTING");
+        retryTimer=window.setTimeout(connect,reconnectDelayForAttempt(attempts));
       };
     };
-
-    connect();
-    return () => {
-      stopped.current = true;
-      clearStableReset();
-      if (reconnectTimer.current !== null) window.clearTimeout(reconnectTimer.current);
-      socket?.close();
+    // Defer the initial handshake until after the current effect setup/cleanup.
+    // StrictMode development replay cancels the discarded setup before it opens a socket.
+    retryTimer=window.setTimeout(connect,0);
+    return ()=>{
+      disposed=true;clearStable();
+      if(retryTimer!==undefined)window.clearTimeout(retryTimer);
+      if(socket){socket.onopen=null;socket.onmessage=null;socket.onerror=null;socket.onclose=null;socket.close();}
     };
-  }, [queryClient]);
-
-  const value = useMemo(
-    () => ({ connectionState, ...(lastUpdated ? { lastUpdated } : {}) }),
-    [connectionState, lastUpdated],
-  );
-
+  },[client,generation]);
+  const value=useMemo(()=>({connectionState,lastUpdated,deliveryGap,
+    acknowledgeGap:(seen:number)=>setDeliveryGap(current=>current===seen?undefined:current),
+    reconnect:()=>setGeneration(n=>n+1)}),[connectionState,lastUpdated,deliveryGap]);
   return <RiskStreamContext.Provider value={value}>{children}</RiskStreamContext.Provider>;
 }

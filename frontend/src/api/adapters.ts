@@ -1,3 +1,5 @@
+import { validEntity,validPath,validEventAssociations } from "../graph/agentPath";
+import { safeHttpUrl } from "./safeUrl";
 import type {
   AgentQueryResponseDto,
   BlastRadiusResponseDto,
@@ -8,8 +10,10 @@ import type {
   DetailedHealthResponseDto,
   EntitySearchResultDto,
   EventBlastRadiusResponseDto,
+  ImpactPathEdgeDto,
   EventDetailDto,
   RiskHistoryResponseDto,
+  RiskRankingDto,
   RiskSummaryDto,
   RiskUpdatedDto,
   ConnectionEstablishedDto,
@@ -24,8 +28,10 @@ import type {
   EventType,
   ExposureContribution,
   ImpactAnalysis,
+  ImpactPathEdge,
   PathEntity,
   RiskHistory,
+  RiskRanking,
   RiskLevel,
   RiskStreamMessage,
   SearchResult,
@@ -125,6 +131,7 @@ export function adaptCompanySummary(dto: CompanySummaryDto): CompanySummary {
     ...(dto.legal_name ? { legalName: dto.legal_name } : {}),
     ...(dto.entity_type ? { entityType: dto.entity_type } : {}),
     ...(dto.industry_id ? { industryId: dto.industry_id } : {}),
+    ...(Array.isArray(dto.industry_ids) ? {industryIds:dto.industry_ids} : dto.industry_id ? {industryIds:[dto.industry_id]} : {}),
   };
 }
 
@@ -152,12 +159,13 @@ export function adaptEvent(dto: EventDetailDto): SupplyChainEvent {
     ...(dto.confidence === null || dto.confidence === undefined ? {} : { confidence: dto.confidence }),
     ...(dto.description ? { description: dto.description } : {}),
     source: dto.source,
-    ...(dto.source_url ? { sourceUrl: dto.source_url } : {}),
+    ...(safeHttpUrl(dto.source_url) ? { sourceUrl: safeHttpUrl(dto.source_url) } : {}),
     affectedEntities: affectedEntitiesFromPayload(dto.payload ?? {}),
+    ...(dto.graph_associations!=null?{graphAssociations:validEventAssociations(dto.graph_associations,dto.event_id)}:{}),
     evidence: {
       availability: dto.evidence_status,
       source: dto.source,
-      ...(dto.source_url ? { sourceUrl: dto.source_url } : {}),
+      ...(safeHttpUrl(dto.source_url) ? { sourceUrl: safeHttpUrl(dto.source_url) } : {}),
       ...(dto.confidence === null || dto.confidence === undefined ? {} : { confidence: dto.confidence }),
       eventId: dto.event_id,
     },
@@ -194,16 +202,26 @@ export function adaptCompanyRisk(dto: RiskSummaryDto): CompanyRiskSummary {
   return { companyId: dto.company_id, currentRisk: dto.risk_score, riskLevel: normalizeRiskLevel(dto.risk_level), contributingEventCount: dto.contributing_event_count, maxHops: dto.max_hops };
 }
 
+function impactEdges(edges: ImpactPathEdgeDto[] | null | undefined): ImpactPathEdge[] | undefined {
+  return edges?.map(edge => ({
+    id: edge.id, sourceCompanyId: edge.source_company_id, targetCompanyId: edge.target_company_id,
+    dependencyWeight: edge.dependency_weight, weightSource: edge.weight_source,
+    evidence: { availability: edge.evidence_status, source: edge.source ?? undefined,
+      sourceUrl: safeHttpUrl(edge.source_url), confidence: edge.confidence ?? undefined },
+  }));
+}
+
 export function adaptCompanyBlastRadius(dto: BlastRadiusResponseDto): ImpactAnalysis {
   const paths = dto.companies.map((company) => {
     const nodes = pathEntities(company.path);
-    const id = pathId(`company:${dto.company_id}:${company.company_id}`, nodes);
-    return { pathId: id, nodes, trace: { hop: company.hop_distance } };
+    const id = pathId(`company:${dto.company_id}:${company.company_id}`, nodes) + (company.path_edges ? ':edges:' + JSON.stringify(company.path_edges.map(edge => edge.id)) : '');
+    return { pathId: id, nodes, edges: impactEdges(company.path_edges), trace: { hop: company.hop_distance, combinedPathDependency: company.path_dependency ?? undefined, distanceDecay: company.distance_decay ?? undefined } };
   });
   return {
     origin: { kind: "Company", id: dto.company_id, name: dto.company_id },
     maxHops: dto.max_hops,
     metricType: "TRANSMISSION_FACTOR",
+    hopCounts: dto.hop_counts,
     paths,
     targets: dto.companies.map((company, index) => ({
       company: { id: company.company_id, type: "Company", name: company.company_name },
@@ -218,8 +236,9 @@ export function adaptEventBlastRadius(dto: EventBlastRadiusResponseDto): ImpactA
   const paths = dto.companies.map((company) => {
     const nodes = pathEntities(company.path);
     return {
-      pathId: pathId(`event:${dto.event_id}:${company.company_id}`, nodes),
+      pathId: pathId(`event:${dto.event_id}:${company.company_id}`, nodes) + (company.path_edges ? ':edges:' + JSON.stringify(company.path_edges.map(edge => edge.id)) : ''),
       nodes,
+      edges: impactEdges(company.path_edges),
       trace: {
         hop: company.hop_distance,
         initialRisk: company.initial_risk,
@@ -233,11 +252,15 @@ export function adaptEventBlastRadius(dto: EventBlastRadiusResponseDto): ImpactA
     origin: { kind: "Event", id: dto.event_id, name: normalizeEventType(dto.event_type ?? "Event") },
     maxHops: dto.max_hops,
     metricType: "PROPAGATED_RISK",
+    hopCounts: dto.hop_counts,
+    severity: dto.severity ?? undefined,
+    directCompanies: dto.direct_companies?.map(company => ({ id: company.company_id, type: "Company", name: company.name })),
     paths,
     targets: dto.companies.map((company, index) => ({
       company: { id: company.company_id, type: "Company", name: company.company_name },
       hop: company.hop_distance,
       propagatedRisk: company.propagated_risk,
+      riskLevel: RISK_LEVELS.includes(company.risk_level as RiskLevel) ? company.risk_level as RiskLevel : undefined,
       pathId: paths[index].pathId,
     })),
   };
@@ -276,6 +299,9 @@ export function adaptRiskHistory(dto: RiskHistoryResponseDto): RiskHistory {
     maxHops: dto.max_hops,
     count: dto.count,
     semantics: "EVENT_DERIVED_RECONSTRUCTION",
+    totalPoints: dto.total_points ?? undefined,
+    limit: dto.limit ?? undefined,
+    truncated: dto.truncated ?? undefined,
     points: dto.points.map((point) => ({ timestamp: toTimestamp(point.timestamp), currentRisk: point.risk_score, riskLevel: normalizeRiskLevel(point.risk_level), eventId: point.event_id })),
   };
 }
@@ -285,13 +311,16 @@ export function adaptAgentAnswer(dto: AgentQueryResponseDto): AgentAnswer {
     answer: dto.answer,
     evidenceStatus: dto.evidence_status,
     entities: dto.affected_entities.map((name) => ({ name })),
-    paths: dto.dependency_paths.map((names, index) => ({ names, ...(dto.path_ids[index] ? { pathId: dto.path_ids[index] } : {}) })),
+    entityRefs: Array.isArray(dto.entity_refs)?dto.entity_refs.filter(validEntity):[],
+    paths: dto.dependency_paths.map((names, index) => {const id=dto.path_ids[index];const matches=Array.isArray(dto.canonical_paths)?dto.canonical_paths.filter(p=>validPath(p)&&p.path_id===id):[];return {names,...(id?{pathId:id}:{}),...(matches.length===1?{canonical:matches[0]}:{})};}),
     hopCounts: dto.hop_counts,
     eventRefs: dto.event_refs,
     warnings: dto.warnings,
     provenance: dto.provenance.map((item) => ({
       availability: item.availability,
       ...(item.source ? { source: item.source } : {}),
+      ...(safeHttpUrl(item.source_url)?{sourceUrl:safeHttpUrl(item.source_url)}:{}),
+      ...(item.description?{description:item.description}:{}),
       ...(item.timestamp ? { timestamp: item.timestamp } : {}),
       ...(item.confidence === null || item.confidence === undefined ? {} : { confidence: item.confidence }),
       ...(item.event_id ? { eventId: item.event_id } : {}),
@@ -316,4 +345,25 @@ export function adaptRiskStreamMessage(dto: ConnectionEstablishedDto | RiskUpdat
     ...(dto.trigger_event_type ? { triggerEventType: normalizeEventType(dto.trigger_event_type) } : {}),
     timestamp: dto.timestamp,
   };
+}
+
+export function adaptRiskRanking(dto: RiskRankingDto): RiskRanking {
+  const integer = (n: number) => Number.isInteger(n) && n >= 0;
+  const requireValid = (condition: boolean) => { if (!condition) throw new Error("Malformed ranking response. Complete population unavailable."); };
+  requireValid([1,2,3].includes(dto.max_hops) && [dto.limit,dto.offset,dto.population_count,dto.total,dto.zero_event_count,dto.multi_industry_count].every(integer)
+    && dto.limit >= 1 && dto.limit <= 100 && dto.total <= dto.population_count && dto.zero_event_count <= dto.population_count && dto.multi_industry_count <= dto.population_count
+    && dto.rows.length === Math.min(dto.limit, Math.max(0,dto.total-dto.offset))
+    && new Set(dto.rows.map(row=>row.company_id)).size === dto.rows.length);
+  for (const row of dto.rows) requireValid(Boolean(row.company_id && row.name) && RISK_LEVELS.includes(row.risk_level as RiskLevel)
+    && Number.isFinite(row.risk_score) && row.risk_score >= 0 && row.risk_score <= 1 && integer(row.contributing_event_count)
+    && row.industries.every(i=>Boolean(i.id && i.name)) && new Set(row.industries.map(i=>i.id)).size===row.industries.length);
+  requireValid(new Set(dto.matrix.map(row=>row.industry_id)).size===dto.matrix.length);
+  for (const row of dto.matrix) requireValid(Boolean(row.name) && integer(row.company_count) && row.company_count <= dto.population_count
+    && RISK_LEVELS.every(level=>integer(row.counts[level])) && RISK_LEVELS.reduce((sum,level)=>sum+row.counts[level],0)===row.company_count);
+  const membershipCount = dto.matrix.reduce((sum,row)=>sum+row.company_count,0);
+  requireValid(dto.matrix.some(row=>row.industry_id===null) && membershipCount>=dto.population_count+dto.multi_industry_count && (dto.multi_industry_count>0 || membershipCount===dto.population_count));
+  return {maxHops:dto.max_hops,limit:dto.limit,offset:dto.offset,populationCount:dto.population_count,total:dto.total,
+    zeroEventCount:dto.zero_event_count,multiIndustryCount:dto.multi_industry_count,
+    rows:dto.rows.map(row=>({...adaptCompanyRisk({...row,max_hops:dto.max_hops}),name:row.name,industries:row.industries})),
+    matrix:dto.matrix.map(row=>({industryId:row.industry_id,name:row.name,counts:row.counts as Record<RiskLevel,number>,companyCount:row.company_count}))};
 }

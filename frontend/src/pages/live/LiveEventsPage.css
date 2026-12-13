@@ -417,3 +417,7 @@
     border-bottom: 0;
   }
 }
+
+.events-page--live .event-canonical-id{font-size:11px;overflow-wrap:anywhere;color:var(--color-text-secondary)}
+.events-page--live .event-detail-section a{color:#93C5FD;overflow-wrap:anywhere;font-size:12px}
+.events-page--live .event-detail-section strong{overflow-wrap:anywhere}

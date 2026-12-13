@@ -1,6 +1,6 @@
 import { QueryClient } from "@tanstack/react-query";
 import { describe, expect, it, vi } from "vitest";
-import { invalidateForRiskUpdate, refetchForRiskUpdate } from "./riskStreamInvalidation";
+import { invalidateForRiskUpdate, refetchForRiskUpdate,invalidateAfterDeliveryGap,reconcileDeliveryGap } from "./riskStreamInvalidation";
 
 describe("risk stream targeted invalidation", () => {
   it("marks only the affected company and Event query families stale without refetching active analysis", async () => {
@@ -26,9 +26,11 @@ describe("risk stream targeted invalidation", () => {
       ["company-exposure", "nvidia"],
       ["company-blast-radius", "nvidia"],
       ["risk-history", "nvidia"],
+      ["risk-ranking"],
       ["event", "evt-1"],
       ["event-blast-radius", "evt-1"],
       ["events"],
+      ["geography"],
     ]));
     expect(filters.every((value) => value?.refetchType === "none")).toBe(true);
     expect(keys).not.toContainEqual(["companies"]);
@@ -50,7 +52,7 @@ describe("risk stream targeted invalidation", () => {
     });
 
     const keys = invalidate.mock.calls.map(([filters]) => filters?.queryKey);
-    expect(keys).toHaveLength(4);
+    expect(keys).toHaveLength(5);
     expect(keys.some((key) => key?.[0] === "event" || key?.[0] === "events")).toBe(false);
   });
 
@@ -60,7 +62,7 @@ describe("risk stream targeted invalidation", () => {
 
     await refetchForRiskUpdate(client, { companyId: "nvidia", eventId: "evt-1" });
 
-    expect(refetch).toHaveBeenCalledTimes(7);
+    expect(refetch).toHaveBeenCalledTimes(9);
     expect(refetch.mock.calls.every(([filters]) => filters?.type === "active")).toBe(true);
     expect(refetch.mock.calls.map(([filters]) => filters?.queryKey)).toContainEqual(["company-risk", "nvidia"]);
     expect(refetch.mock.calls.map(([filters]) => filters?.queryKey)).toContainEqual(["events"]);
@@ -79,4 +81,23 @@ it("refreshes every company in a multi-company Event notification without unrela
   expect(keys).toContainEqual(["company-risk", "tsmc"]);
   expect(keys.filter((key) => key?.[0] === "events")).toHaveLength(1);
   expect(keys).not.toContainEqual(["company-risk", "asml"]);
+});
+
+it("delivery gap marks risk/Event families stale but never refetches unrelated topology",async()=>{
+  const client=new QueryClient();
+  client.setQueryData(["company-risk","a",3],1);
+  client.setQueryData(["company-risk","u",3],0);
+  client.setQueryData(["company-network","a",3],{});
+  await invalidateAfterDeliveryGap(client);
+  expect(client.getQueryState(["company-risk","a",3])?.isInvalidated).toBe(true);
+  expect(client.getQueryState(["company-network","a",3])?.isInvalidated).toBe(false);
+  const refetch=vi.spyOn(client,"refetchQueries").mockResolvedValue(undefined);
+  await reconcileDeliveryGap(client);
+  expect(refetch.mock.calls[0][0]?.type).toBe("active");
+  expect(refetch.mock.calls[0][1]).toEqual({throwOnError:true});
+});
+it("explicit refresh propagates failures rather than clearing stale notice",async()=>{
+  const client=new QueryClient();
+  vi.spyOn(client,"refetchQueries").mockRejectedValue(new Error("503"));
+  await expect(refetchForRiskUpdate(client,{companyId:"a"})).rejects.toThrow("503");
 });

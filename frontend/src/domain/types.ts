@@ -38,7 +38,7 @@ export type EvidenceRef = {
   eventId?: string;
 };
 
-export type ProvenanceRef = EvidenceRef;
+export type ProvenanceRef = EvidenceRef & {description?:string};
 
 export type CompanySummary = {
   companyId: string;
@@ -46,6 +46,7 @@ export type CompanySummary = {
   legalName?: string;
   entityType?: string;
   industryId?: string;
+  industryIds?: string[];
 };
 
 export type Company = CompanySummary & {
@@ -74,6 +75,7 @@ export type SupplyChainEvent = {
   source: string;
   sourceUrl?: string;
   affectedEntities: EntityRef[];
+  graphAssociations?: {entity:EntityRef;linkage:"AFFECTS"|"OCCURS_AT";relationship_id:string;evidence:import("../graph/agentPath").CanonicalAgentEdge}[];
   evidence: EvidenceRef;
 };
 
@@ -125,9 +127,15 @@ export type RiskTrace = {
   propagatedRisk?: number;
 };
 
+export type ImpactPathEdge = {
+  id: string; sourceCompanyId: string; targetCompanyId: string;
+  dependencyWeight: number; weightSource: string; evidence: EvidenceRef;
+};
+
 export type ImpactPath = {
   pathId: string;
   nodes: PathEntity[];
+  edges?: ImpactPathEdge[];
   trace: RiskTrace;
 };
 
@@ -146,6 +154,9 @@ export type ImpactAnalysis = {
   targets: ImpactTarget[];
   paths: ImpactPath[];
   metricType: "PROPAGATED_RISK" | "TRANSMISSION_FACTOR";
+  directCompanies?: EntityRef[];
+  severity?: EventSeverity;
+  hopCounts?: Record<string, number>;
 };
 
 export type CompanyRiskSummary = {
@@ -189,6 +200,9 @@ export type RiskHistory = {
   points: RiskHistoryPoint[];
   count: number;
   semantics: "EVENT_DERIVED_RECONSTRUCTION";
+  totalPoints?: number;
+  limit?: number;
+  truncated?: boolean;
 };
 
 export type SearchResult = {
@@ -197,12 +211,13 @@ export type SearchResult = {
 };
 
 export type AgentEntity = { name: string; id?: string; type?: EntityType };
-export type AgentPath = { names: string[]; pathId?: string };
+export type AgentPath = { names: string[]; pathId?: string; canonical?: import("../graph/agentPath").CanonicalAgentPath };
 
 export type AgentAnswer = {
   answer: string;
   evidenceStatus: string;
   entities: AgentEntity[];
+  entityRefs?: EntityRef[];
   paths: AgentPath[];
   hopCounts: number[];
   eventRefs: string[];
@@ -226,3 +241,25 @@ export type RiskStreamMessage =
       triggerEventType?: string;
       timestamp: string;
     };
+
+export type RankingCompany = CompanyRiskSummary & {
+  name: string;
+  industries: { id: string; name: string }[];
+};
+export type IndustryRiskCounts = {
+  industryId: string | null;
+  name: string;
+  counts: Record<RiskLevel, number>;
+  companyCount: number;
+};
+export type RiskRanking = {
+  maxHops: HopDepth;
+  limit: number;
+  offset: number;
+  populationCount: number;
+  total: number;
+  zeroEventCount: number;
+  multiIndustryCount: number;
+  rows: RankingCompany[];
+  matrix: IndustryRiskCounts[];
+};

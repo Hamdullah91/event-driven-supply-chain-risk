@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import json
+from neo4j import READ_ACCESS, Query
+from src.graph.evidence_contract import entity_reference, relationship_reference, EventAssociation
 from typing import Any
 
 from src.graph.connection import Neo4jConnection
@@ -53,8 +55,25 @@ class EventReadRepository:
         MATCH (event:Event {event_id: $event_id})
         RETURN properties(event) AS event
         """
-        with self.connection.driver.session() as session:
+        with self.connection.driver.session(default_access_mode=READ_ACCESS) as session:
             record = session.run(query, event_id=event_id).single()
-        if record is None:
-            return None
-        return self._normalize_event(dict(record["event"]))
+            if record is None:
+                return None
+            event=self._normalize_event(dict(record["event"]))
+            origin=entity_reference(["Event"],event)
+            rows=list(session.run(Query("""
+                MATCH (e:Event {event_id:$event_id})-[r:AFFECTS|OCCURS_AT]->(n)
+                RETURN n,r ORDER BY elementId(r) LIMIT 201
+            """,timeout=10),event_id=event_id))
+            if len(rows)>200 or origin is None:
+                raise ValueError("Event association scope or identity unavailable")
+            associations=[]
+            for row in rows:
+                node,rel=row["n"],row["r"]
+                entity=entity_reference(node.labels,dict(node))
+                if entity is None:
+                    raise ValueError("Event association lacks canonical identity")
+                evidence=relationship_reference(rel.element_id,rel.type,origin,entity,"FORWARD",dict(rel))
+                associations.append(EventAssociation(entity=entity,linkage=rel.type,relationship_id=evidence.id,evidence=evidence).model_dump())
+            event["graph_associations"]=associations
+            return event

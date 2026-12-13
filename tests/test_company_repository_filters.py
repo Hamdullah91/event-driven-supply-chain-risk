@@ -61,7 +61,7 @@ def assert_company_filter_precedes_optional_industry(query: str) -> None:
         "OPTIONAL MATCH (c)-[:OPERATES_IN]->(i:Industry)"
     )
     assert "AND ($entity_type IS NULL OR c.entity_type = $entity_type)" in normalized
-    assert "WITH c, i WHERE ($industry_id IS NULL OR i.industry_id = $industry_id)" in normalized
+    assert "WITH c, collect(DISTINCT i.industry_id) AS industry_ids WHERE ($industry_id IS NULL OR $industry_id IN industry_ids)" in normalized
 
 
 def test_list_companies_filters_company_before_optional_industry_match() -> None:
@@ -94,3 +94,20 @@ def test_count_companies_uses_the_same_filter_order() -> None:
     query, params = session.calls[0]
     assert_company_filter_precedes_optional_industry(query)
     assert params["search"] == "missing"
+
+def test_directory_groups_memberships_before_pagination_and_keeps_stable_ties() -> None:
+    session = FakeSession()
+    repository = CompanyGraphRepository(FakeConnection(session))  # type: ignore[arg-type]
+    repository.list_companies(limit=2, offset=1)
+    normalized = compact(session.calls[0][0])
+    assert normalized.index("collect(DISTINCT i.industry_id)") < normalized.index("SKIP $offset")
+    assert "ORDER BY toLower(coalesce(name, company_id)), company_id" in normalized
+    assert "CASE WHEN size(industry_ids) = 1" in normalized
+    assert "RETURN DISTINCT c.company_id" not in normalized
+
+
+def test_company_record_preserves_sorted_distinct_memberships_without_invented_primary() -> None:
+    record = FakeRecord({"company_id":"b","industry_ids":["z","a","z"],"industry_id":None})
+    value = CompanyGraphRepository._company_record(record)
+    assert value["industry_ids"] == ["a","z"]
+    assert value["industry_id"] is None

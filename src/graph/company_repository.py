@@ -25,6 +25,13 @@ class CompanyGraphRepository:
         return value
 
     @staticmethod
+    def _company_record(record) -> dict[str, Any]:
+        result = CompanyGraphRepository._json_safe(record.data())
+        if "industry_ids" in result:
+            result["industry_ids"] = sorted(set(result["industry_ids"]))
+        return result
+
+    @staticmethod
     def _company_filter_params(*, search: str | None, industry_id: str | None, entity_type: str | None) -> dict[str, Any]:
         return {
             "search": search.strip() if search and search.strip() else None,
@@ -41,17 +48,18 @@ class CompanyGraphRepository:
                toLower(coalesce(c.company_id, '')) CONTAINS toLower($search))
           AND ($entity_type IS NULL OR c.entity_type = $entity_type)
         OPTIONAL MATCH (c)-[:OPERATES_IN]->(i:Industry)
-        WITH c, i
-        WHERE ($industry_id IS NULL OR i.industry_id = $industry_id)
-        RETURN DISTINCT c.company_id AS company_id, c.name AS name, c.legal_name AS legal_name,
-               c.entity_type AS entity_type, i.industry_id AS industry_id
-        ORDER BY toLower(coalesce(c.name, c.company_id))
+        WITH c, collect(DISTINCT i.industry_id) AS industry_ids
+        WHERE ($industry_id IS NULL OR $industry_id IN industry_ids)
+        RETURN c.company_id AS company_id, c.name AS name, c.legal_name AS legal_name,
+               c.entity_type AS entity_type, industry_ids,
+               CASE WHEN size(industry_ids) = 1 THEN head(industry_ids) ELSE null END AS industry_id
+        ORDER BY toLower(coalesce(name, company_id)), company_id
         SKIP $offset LIMIT $limit
         """
         params = self._company_filter_params(search=search, industry_id=industry_id, entity_type=entity_type)
         params.update({"limit": limit, "offset": offset})
         with self.connection.driver.session() as session:
-            return [self._json_safe(record.data()) for record in session.run(query, **params)]
+            return [self._company_record(record) for record in session.run(query, **params)]
 
     def count_companies(self, *, search: str | None = None, industry_id: str | None = None, entity_type: str | None = None) -> int:
         query = """
@@ -62,8 +70,8 @@ class CompanyGraphRepository:
                toLower(coalesce(c.company_id, '')) CONTAINS toLower($search))
           AND ($entity_type IS NULL OR c.entity_type = $entity_type)
         OPTIONAL MATCH (c)-[:OPERATES_IN]->(i:Industry)
-        WITH c, i
-        WHERE ($industry_id IS NULL OR i.industry_id = $industry_id)
+        WITH c, collect(DISTINCT i.industry_id) AS industry_ids
+        WHERE ($industry_id IS NULL OR $industry_id IN industry_ids)
         RETURN count(DISTINCT c) AS count
         """
         params = self._company_filter_params(search=search, industry_id=industry_id, entity_type=entity_type)
@@ -112,22 +120,24 @@ class CompanyGraphRepository:
         query = """
         MATCH (c:Company {company_id: $company_id})
         OPTIONAL MATCH (c)-[:OPERATES_IN]->(i:Industry)
+        WITH c, collect(DISTINCT i.industry_id) AS industry_ids
         OPTIONAL MATCH (c)-[:OPERATES]->(f:Facility)
-        WITH c, i, collect(DISTINCT f.name) AS facilities
+        WITH c, industry_ids, collect(DISTINCT f.name) AS facilities
         OPTIONAL MATCH (c)-[:PRODUCES]->(p:Product)
-        WITH c, i, facilities, collect(DISTINCT p.name) AS products
+        WITH c, industry_ids, facilities, collect(DISTINCT p.name) AS products
         OPTIONAL MATCH (c)-[:USES]->(m:Material)
-        WITH c, i, facilities, products, collect(DISTINCT m.name) AS materials
+        WITH c, industry_ids, facilities, products, collect(DISTINCT m.name) AS materials
         OPTIONAL MATCH (c)-[:USES]->(t:Technology)
         RETURN c.company_id AS company_id, c.name AS name, c.legal_name AS legal_name,
                c.entity_type AS entity_type, c.seed_source AS seed_source,
-               i.industry_id AS industry_id, facilities, products, materials,
+               industry_ids, CASE WHEN size(industry_ids) = 1 THEN head(industry_ids) ELSE null END AS industry_id,
+               facilities, products, materials,
                collect(DISTINCT t.name) AS technologies
         LIMIT 1
         """
         with self.connection.driver.session() as session:
             record = session.run(query, company_id=company_id).single()
-            return self._json_safe(record.data()) if record else None
+            return self._company_record(record) if record else None
 
     def get_company_network(self, company_id: str, *, depth: int = 2) -> dict[str, Any] | None:
         existence_query = "MATCH (c:Company {company_id: $company_id}) RETURN c LIMIT 1"

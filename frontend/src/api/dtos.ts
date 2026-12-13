@@ -6,6 +6,7 @@ export type CompanySummaryDto = {
   legal_name?: string | null;
   entity_type?: string | null;
   industry_id?: string | null;
+  industry_ids?: string[] | null;
 };
 
 export type CompanyListResponseDto = {
@@ -43,6 +44,7 @@ export type GraphRelationshipDto = {
 export type CompanyNetworkDto = { company_id: string; depth: 1 | 2 | 3; nodes: GraphNodeDto[]; relationships: GraphRelationshipDto[] };
 
 export type EventDetailDto = {
+  graph_associations?: import("../domain/types").SupplyChainEvent["graphAssociations"] | null;
   event_id: string;
   event_type: string;
   source: string;
@@ -67,13 +69,22 @@ export type RiskSummaryDto = {
 };
 
 export type RiskHistoryPointDto = { timestamp: unknown; risk_score: number; risk_level: string; event_id: string };
-export type RiskHistoryResponseDto = { company_id: string; max_hops: 1 | 2 | 3; points: RiskHistoryPointDto[]; count: number };
+export type RiskHistoryResponseDto = { company_id: string; max_hops: 1 | 2 | 3; points: RiskHistoryPointDto[]; count: number; total_points?: number | null; limit?: number | null; truncated?: boolean | null };
+
+export type ImpactPathEdgeDto = {
+  id: string; source_company_id: string; target_company_id: string;
+  dependency_weight: number; weight_source: string; evidence_status: EvidenceAvailabilityDto;
+  source?: string | null; source_url?: string | null; confidence?: number | null;
+};
 
 export type BlastRadiusCompanyDto = {
   company_id: string;
   company_name: string;
   hop_distance: 1 | 2 | 3;
   transmission_factor: number;
+  path_dependency?: number | null;
+  distance_decay?: number | null;
+  path_edges?: ImpactPathEdgeDto[] | null;
   path: Record<string, unknown>[];
 };
 export type BlastRadiusResponseDto = {
@@ -94,10 +105,13 @@ export type EventBlastRadiusCompanyDto = {
   path_dependency: number;
   distance_decay: number;
   propagated_risk: number;
+  risk_level?: string | null;
+  path_edges?: ImpactPathEdgeDto[] | null;
   path: Record<string, unknown>[];
 };
 export type EventBlastRadiusResponseDto = {
   event_id: string;
+  direct_companies?: { company_id: string; name: string }[] | null;
   event_type?: string | null;
   severity?: "unknown" | "low" | "medium" | "high" | "critical" | null;
   max_hops: 1 | 2 | 3;
@@ -128,12 +142,16 @@ export type CompanyExposureResponseDto = { company_id: string; event_count: numb
 
 export type EvidenceProvenanceDto = {
   source?: string | null;
+  source_url?: string | null;
+  description?: string | null;
   timestamp?: string | null;
   confidence?: number | null;
   event_id?: string | null;
   availability: EvidenceAvailabilityDto;
 };
 export type AgentQueryResponseDto = {
+  entity_refs?: import("../domain/types").EntityRef[];
+  canonical_paths?: import("../graph/agentPath").CanonicalAgentPath[];
   answer: string;
   evidence_status: string;
   affected_entities: string[];
@@ -159,4 +177,16 @@ export type RiskUpdatedDto = {
   max_hops: 1 | 2 | 3;
   trigger_event_type?: string | null;
   timestamp: string;
+};
+
+export type RiskRankingDto = {
+  max_hops: 1 | 2 | 3;
+  limit: number;
+  offset: number;
+  population_count: number;
+  total: number;
+  zero_event_count: number;
+  multi_industry_count: number;
+  rows: { company_id: string; name: string; industries: {id:string;name:string}[]; risk_score:number; risk_level:string; contributing_event_count:number }[];
+  matrix: {industry_id:string|null; name:string; counts:Record<string,number>; company_count:number}[];
 };

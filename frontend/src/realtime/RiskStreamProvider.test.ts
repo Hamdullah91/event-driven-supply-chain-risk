@@ -13,3 +13,9 @@ describe("risk stream schema boundary", () => {
     expect(parseRiskStreamPayload("not-json")).toBeNull();
   });
 });
+
+it("rejects invalid numeric ranges, identities, bands, timestamps and optional fields",()=>{
+  const good={type:"risk.updated",company_id:"a",event_id:"e",risk_score:0,risk_level:"NONE",contributing_event_count:0,max_hops:3,timestamp:"2026-12-12T00:00:00Z"};
+  expect(parseRiskStreamPayload(JSON.stringify(good))).not.toBeNull();
+  for(const bad of [{company_id:" "},{risk_score:-1},{risk_score:1.01},{risk_level:"bogus"},{contributing_event_count:1.5},{contributing_event_count:-1},{timestamp:"invalid"},{event_id:123},{event_id:""},{max_hops:4}])expect(parseRiskStreamPayload(JSON.stringify({...good,...bad}))).toBeNull();
+});

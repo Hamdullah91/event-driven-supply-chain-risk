@@ -1,6 +1,8 @@
 from __future__ import annotations
 
-from src.provenance import event_evidence_availability
+from datetime import datetime, timezone
+
+from src.provenance import event_evidence_availability, relationship_evidence_availability
 from src.risk.aggregation import RiskContribution, aggregate_company_risk
 from src.risk.mathematics import calculate_path_risk
 from src.risk.repository import RiskRepository
@@ -39,6 +41,29 @@ class RiskAnalyticsService:
             result.propagated_risk,
         )
 
+    @staticmethod
+    def _path_edges(row: dict) -> list[dict] | None:
+        relationships = row.get("path_relationships")
+        if relationships is None or len(relationships) != int(row["hop_distance"]):
+            return None
+        result = []
+        for edge in relationships:
+            if not all(edge.get(key) for key in ("id", "source_company_id", "target_company_id")):
+                return None
+            props = edge.get("properties") or {}
+            result.append({
+                "id": edge["id"],
+                "source_company_id": edge["source_company_id"],
+                "target_company_id": edge["target_company_id"],
+                "dependency_weight": edge["dependency_weight"],
+                "weight_source": edge["weight_source"],
+                "evidence_status": relationship_evidence_availability(props),
+                "source": props.get("source") or props.get("source_type"),
+                "source_url": props.get("source_url"),
+                "confidence": props.get("confidence"),
+            })
+        return result
+
     def get_event_blast_radius(
         self,
         event_id: str,
@@ -50,6 +75,7 @@ class RiskAnalyticsService:
             max_hops=max_hops,
         )
         strongest_by_company: dict[str, dict] = {}
+        direct_companies: dict[str, dict] = {}
         event_type = None
         severity = None
         for row in rows:
@@ -66,6 +92,8 @@ class RiskAnalyticsService:
                 weights,
             )
             target = str(row["target_company_id"])
+            if hop == 0:
+                direct_companies[target] = {"company_id": target, "name": str(row["target_company_name"])}
             candidate = {
                 "company_id": target,
                 "company_name": str(row["target_company_name"]),
@@ -76,6 +104,8 @@ class RiskAnalyticsService:
                 "path_dependency": dependency,
                 "distance_decay": decay,
                 "propagated_risk": risk,
+                "risk_level": self._risk_level(risk),
+                "path_edges": self._path_edges(row),
                 "path": list(row.get("path_nodes") or []),
             }
             if (
@@ -100,6 +130,7 @@ class RiskAnalyticsService:
         }
         return {
             "event_id": event_id,
+            "direct_companies": [direct_companies[key] for key in sorted(direct_companies)],
             "event_type": event_type,
             "severity": severity,
             "max_hops": max_hops,
@@ -134,6 +165,9 @@ class RiskAnalyticsService:
                 "company_name": str(row["target_company_name"]),
                 "hop_distance": int(row["hop_distance"]),
                 "transmission_factor": result.propagated_risk,
+                "path_dependency": result.path_dependency,
+                "distance_decay": result.distance_decay,
+                "path_edges": self._path_edges(row),
                 "path": list(row["path_nodes"] or []),
             }
             if (
@@ -312,15 +346,24 @@ class RiskAnalyticsService:
             if existing is None or risk > float(existing["risk"]):
                 strongest_by_event[event_id] = candidate
 
-        ordered_events = sorted(
-            strongest_by_event.items(),
-            key=lambda item: (str(item[1]["timestamp"]), item[0]),
-        )
+        def time_key(item):
+            raw = item[1]["timestamp"]
+            if hasattr(raw, "to_native"):
+                raw = raw.to_native()
+            if not isinstance(raw, datetime):
+                raw = datetime.fromisoformat(str(raw).replace("Z", "+00:00"))
+            if raw.tzinfo is None:
+                raw = raw.replace(tzinfo=timezone.utc)
+            return raw.astimezone(timezone.utc), item[0]
+
+        ordered_events = sorted(strongest_by_event.items(), key=time_key)
 
         active: dict[str, float] = {}
         points: list[dict] = []
-        for event_id, item in ordered_events:
+        for index, (event_id, item) in enumerate(ordered_events):
             active[event_id] = float(item["risk"])
+            if index < len(ordered_events) - limit:
+                continue
             aggregate = aggregate_company_risk(
                 company_id=company_id,
                 contributions=[
@@ -340,6 +383,73 @@ class RiskAnalyticsService:
         return {
             "company_id": company_id,
             "max_hops": max_hops,
-            "points": points,
-            "count": len(points),
+            "points": points[-limit:],
+            "count": min(len(points), limit),
+            "total_points": len(ordered_events),
+            "limit": limit,
+            "truncated": len(ordered_events) > limit,
+        }
+
+    def get_ranking(self, *, max_hops=3, limit=25, offset=0, industry_id=None,
+                    unassigned=False, risk_level=None) -> dict:
+        population, paths = self.repository.get_ranking_inputs(max_hops=max_hops)
+        companies = {}
+        strongest = {}
+        industry_names = {}
+        levels = ("NONE", "LOW", "MEDIUM", "HIGH", "CRITICAL")
+        for row in population:
+            key = row.get("company_id")
+            if not isinstance(key, str) or not key.strip() or key in companies or not row.get("name"):
+                raise ValueError("Ranking unavailable: missing or duplicate canonical company identity.")
+            industries = {}
+            for item in row["industries"]:
+                iid = item.get("id")
+                if not iid:
+                    if item.get("present"):
+                        raise ValueError("Ranking unavailable: missing canonical industry identity.")
+                    continue
+                name = item.get("name") or iid
+                if iid in industry_names and industry_names[iid] != name:
+                    raise ValueError("Ranking unavailable: inconsistent industry identity.")
+                industry_names[iid] = name
+                industries[iid] = name
+            companies[key] = {"company_id": key, "name": row["name"],
+                              "industries": [{"id": iid, "name": industries[iid]} for iid in sorted(industries)]}
+            strongest[key] = {}
+        for row in paths:
+            target, eid = row["target_company_id"], row["event_id"]
+            if target not in companies or not isinstance(eid, str) or not eid.strip():
+                raise ValueError("Ranking unavailable: invalid path identity.")
+            _, _, _, score = self._path_risk(str(row["severity"]), int(row["hop_distance"]),
+                                               [float(w) for w in row["dependency_weights"]])
+            strongest[target][eid] = max(strongest[target].get(eid, 0.0), score)
+        matrix = {iid: {level: 0 for level in levels} for iid in industry_names}
+        matrix[None] = {level: 0 for level in levels}
+        rows = []
+        for key, row in companies.items():
+            aggregate = aggregate_company_risk(company_id=key, contributions=[
+                RiskContribution(event_id=eid, propagated_risk=score)
+                for eid, score in sorted(strongest[key].items())
+            ])
+            score = aggregate.aggregate_risk
+            level = self._risk_level(score)
+            row.update(risk_score=score, risk_level=level, contributing_event_count=aggregate.event_count)
+            memberships = [i["id"] for i in row["industries"]] or [None]
+            for iid in memberships:
+                matrix[iid][level] += 1
+            rows.append(row)
+        eligible = [row for row in rows if
+                    (not unassigned or not row["industries"]) and
+                    (industry_id is None or any(i["id"] == industry_id for i in row["industries"])) and
+                    (risk_level is None or row["risk_level"] == risk_level)]
+        eligible.sort(key=lambda row: (-row["risk_score"], row["company_id"]))
+        return {
+            "max_hops": max_hops, "limit": limit, "offset": offset,
+            "population_count": len(rows), "total": len(eligible),
+            "zero_event_count": sum(row["contributing_event_count"] == 0 for row in rows),
+            "multi_industry_count": sum(len(row["industries"]) > 1 for row in rows),
+            "rows": eligible[offset:offset + limit],
+            "matrix": [{"industry_id": iid, "name": industry_names.get(iid, "Unassigned industry"),
+                        "counts": matrix[iid], "company_count": sum(matrix[iid].values())}
+                       for iid in sorted(industry_names) + [None]],
         }

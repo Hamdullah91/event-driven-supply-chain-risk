@@ -1,0 +1,8 @@
+.route-loading {
+  min-height: 120px;
+  padding: 24px;
+  display: grid;
+  align-content: start;
+  gap: 12px;
+}
+.route-loading button { justify-self: start; }

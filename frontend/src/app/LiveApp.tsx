@@ -1,14 +1,17 @@
+import { lazy, Suspense } from "react";
+import { RouteLoadBoundary, RouteLoading } from "./RouteLoadBoundary";
 import { Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import type { NavigationSection } from "../components/layout/PrimaryNavigation";
 import { LiveAppShell, type LiveInspectorAction } from "../components/live/LiveAppShell";
-import { LiveCompaniesPage } from "../pages/live/LiveCompaniesPage";
-import { LiveEventsPage } from "../pages/live/LiveEventsPage";
-import { LiveIntelligencePage } from "../pages/live/LiveIntelligencePage";
-import { LiveNetworkPage } from "../pages/live/LiveNetworkPage";
-import { LiveOverviewPage } from "../pages/live/LiveOverviewPage";
-import { LiveRiskAnalysisPage } from "../pages/live/LiveRiskAnalysisPage";
 import { InspectorRouteReconciler } from "../router/InspectorRouteReconciler";
 import { useUiStore, type InspectorRef } from "../state/uiStore";
+
+const LiveCompaniesPage = lazy(() => import("../pages/live/LiveCompaniesPage").then(module => ({ default: module.LiveCompaniesPage })));
+const LiveEventsPage = lazy(() => import("../pages/live/LiveEventsPage").then(module => ({ default: module.LiveEventsPage })));
+const LiveIntelligencePage = lazy(() => import("../pages/live/LiveIntelligencePage").then(module => ({ default: module.LiveIntelligencePage })));
+const LiveNetworkPage = lazy(() => import("../pages/live/LiveNetworkPage").then(module => ({ default: module.LiveNetworkPage })));
+const LiveOverviewPage = lazy(() => import("../pages/live/LiveOverviewPage").then(module => ({ default: module.LiveOverviewPage })));
+const LiveRiskAnalysisPage = lazy(() => import("../pages/live/LiveRiskAnalysisPage").then(module => ({ default: module.LiveRiskAnalysisPage })));
 
 function sectionFromPath(pathname: string): NavigationSection { if (pathname.startsWith("/events")) return "events"; if (pathname.startsWith("/network")) return "network"; if (pathname.startsWith("/companies")) return "companies"; if (pathname.startsWith("/risk-analysis")) return "risk"; if (pathname.startsWith("/intelligence")) return "intelligence"; return "overview"; }
 const sectionRoutes: Record<NavigationSection, string> = { overview: "/overview", events: "/events", network: "/network", companies: "/companies", risk: "/risk-analysis", intelligence: "/intelligence" };
@@ -39,6 +42,6 @@ export function LiveApp() {
 
   return <>
     <InspectorRouteReconciler />
-    <LiveAppShell activeSection={sectionFromPath(location.pathname)} onSectionChange={onSectionChange} inspectorRef={inspectorRef} onInspect={setInspectorRef} onCloseInspector={() => setInspectorRef(null)} onInspectorAction={inspectorAction}><Routes><Route path="/overview" element={<LiveOverviewPage />} /><Route path="/events" element={<LiveEventsPage />} /><Route path="/events/:eventId" element={<LiveEventsPage />} /><Route path="/network" element={<LiveNetworkPage />} /><Route path="/companies" element={<LiveCompaniesPage />} /><Route path="/companies/:companyId" element={<LiveCompaniesPage />} /><Route path="/risk-analysis" element={<LiveRiskAnalysisPage />} /><Route path="/intelligence" element={<LiveIntelligencePage />} /><Route path="/" element={<Navigate to="/overview" replace />} /><Route path="*" element={<Navigate to="/overview" replace />} /></Routes></LiveAppShell>
+    <LiveAppShell activeSection={sectionFromPath(location.pathname)} onSectionChange={onSectionChange} inspectorRef={inspectorRef} onInspect={(ref) => { const params = new URLSearchParams(location.search); if (location.pathname === '/network' && params.get('mode') === 'impact' && params.has('targetId')) { params.delete('targetId'); params.delete('pathId'); navigate({ pathname: location.pathname, search: params.toString() }, { replace: true }); useUiStore.setState({ inspectorRef: ref, highlightedPathId: null, selectedGraphObjectId: null }); } else setInspectorRef(ref); }} onCloseInspector={() => { if (location.pathname === "/network") { const params = new URLSearchParams(location.search); if (params.get("mode") === "impact" && params.has("targetId")) { params.delete("targetId"); params.delete("pathId"); navigate({ pathname: location.pathname, search: params.toString() }, { replace: true }); } clearSelection(); } else setInspectorRef(null); }} onInspectorAction={inspectorAction}><RouteLoadBoundary key={sectionFromPath(location.pathname)}><Suspense fallback={<RouteLoading />}><Routes><Route path="/overview" element={<LiveOverviewPage />} /><Route path="/events" element={<LiveEventsPage />} /><Route path="/events/:eventId" element={<LiveEventsPage />} /><Route path="/network" element={<LiveNetworkPage />} /><Route path="/companies" element={<LiveCompaniesPage />} /><Route path="/companies/:companyId" element={<LiveCompaniesPage />} /><Route path="/risk-analysis" element={<LiveRiskAnalysisPage />} /><Route path="/intelligence" element={<LiveIntelligencePage />} /><Route path="/" element={<Navigate to="/overview" replace />} /><Route path="*" element={<Navigate to="/overview" replace />} /></Routes></Suspense></RouteLoadBoundary></LiveAppShell>
   </>;
 }

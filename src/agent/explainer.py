@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 from pydantic import BaseModel, Field
+from src.graph.evidence_contract import CanonicalEntity, CanonicalPath, canonical_path, entity_reference, finite_fraction
+from src.provenance import event_evidence_availability
 
 from src.agent.evidence import (
     EvidenceAssessment,
@@ -43,6 +45,9 @@ class GroundedExplanation(BaseModel):
     event_refs: list[str] = Field(default_factory=list)
     path_ids: list[str] = Field(default_factory=list)
     warnings: list[str] = Field(default_factory=list)
+    entity_refs: list[CanonicalEntity] = Field(default_factory=list)
+    canonical_paths: list[CanonicalPath] = Field(default_factory=list)
+    event_provenance: list[dict] = Field(default_factory=list)
 
 
 class GroundedExplainer:
@@ -97,7 +102,7 @@ class GroundedExplainer:
                 if event_sentence:
                     sentences.append(event_sentence)
                     described_event_refs.add(event_ref)
-                if event.linked_entity_name and event.linked_entity_name not in affected_entities:
+                if event.linkage_type=="AFFECTS" and event.linked_entity_name and event.linked_entity_name not in affected_entities:
                     affected_entities.append(event.linked_entity_name)
 
         if assessment.status is EvidenceStatus.PARTIAL:
@@ -115,8 +120,29 @@ class GroundedExplainer:
             for ref in assessment.relevant_events
             if ref in event_by_ref and event_by_ref[ref].event_id
         ))
+        canonical_paths=[]
+        refs={}
+        for finding in assessment.relevant_paths:
+            path=path_by_id.get(finding.path_id)
+            if path is None:
+                continue
+            typed=canonical_path(path, [event_by_ref[ref].event_id for ref in finding.linked_events if ref in event_by_ref and event_by_ref[ref].event_id])
+            if typed:
+                canonical_paths.append(typed)
+            for node in path.nodes:
+                entity=entity_reference(node.labels,node.properties)
+                if entity:
+                    refs[(entity.type,entity.id)]=entity
+        provenance=[]
+        for event_id in event_ids:
+            event=next(event for event in bundle.events if event.event_id==event_id)
+            props={"source":event.source,"timestamp":event.timestamp,"confidence":finite_fraction(event.confidence),"source_url":event.source_url,"description":event.description}
+            provenance.append({"event_id":event_id,**props,"availability":event_evidence_availability(props)})
         return GroundedExplanation(
             answer=self._join_sentences(sentences),
+            entity_refs=list(refs.values()),
+            canonical_paths=canonical_paths,
+            event_provenance=provenance,
             evidence_status=assessment.status,
             affected_entities=affected_entities,
             dependency_paths=dependency_paths,

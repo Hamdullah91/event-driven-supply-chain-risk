@@ -5,6 +5,7 @@ export type InspectorRouteContext = {
   companyId?: string;
   eventId?: string;
   riskCompanyId?: string;
+  riskLens?: string;
   networkMode?: "structure" | "impact";
   networkFocusId?: string;
   networkFocusType?: string;
@@ -43,6 +44,7 @@ export function inspectorRouteContextFromLocation(
   if (parts[0] === "risk-analysis") {
     return {
       section: "risk",
+      riskLens: params.get("lens") ?? "network",
       ...(params.get("companyId") ? { riskCompanyId: params.get("companyId")! } : {}),
     };
   }
@@ -54,16 +56,17 @@ export function isInspectorCompatibleWithRoute(
   inspector: InspectorRef,
   route: InspectorRouteContext,
 ): boolean {
+  if (inspector.context?.geography) return route.section === "risk" && route.riskLens === "geography";
   if (route.section === "events") {
     if (!route.eventId) return false;
     if ((inspector.kind === "event" || inspector.entityType === "Event") && inspector.id === route.eventId) return true;
-    return inspector.kind === "exposure" && inspector.context?.eventId === route.eventId;
+    return inspector.context?.eventId === route.eventId;
   }
 
   if (route.section === "companies") {
     if (!route.companyId) return false;
     if (inspector.entityType === "Company" && inspector.id === route.companyId) return true;
-    return inspector.kind === "exposure" && inspector.context?.relatedCompanyId === route.companyId;
+    return (inspector.kind === "exposure" || inspector.entityType==="Facility" || inspector.kind==="event") && inspector.context?.relatedCompanyId === route.companyId;
   }
 
   if (route.section === "network") {
@@ -89,6 +92,8 @@ export function isInspectorCompatibleWithTransition(
   previous: InspectorRouteContext,
   next: InspectorRouteContext,
 ): boolean {
+  if (inspector.context?.geography) return next.section === "risk" && next.riskLens === "geography";
+  if(previous.section==="risk"&&next.section==="risk"&&previous.riskLens!==next.riskLens){return inspector.entityType==="Company"&&inspector.id===next.riskCompanyId&&!inspector.context?.impactPathId;}
   if (previous.section === next.section) {
     if (next.section === "network") {
       const sameFocus = previous.networkFocusId === next.networkFocusId

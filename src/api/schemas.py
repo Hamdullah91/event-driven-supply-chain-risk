@@ -4,6 +4,7 @@ from typing import Any
 from pydantic import BaseModel, Field
 
 from src.provenance import EvidenceAvailability
+from src.graph.evidence_contract import CanonicalEntity, CanonicalPath, EventAssociation
 
 
 class EventType(str, Enum):
@@ -42,6 +43,7 @@ class EventDetail(BaseModel):
     description: str | None = None
     source_url: str | None = None
     evidence_status: EvidenceAvailability = EvidenceAvailability.UNAVAILABLE
+    graph_associations: list[EventAssociation] | None = None
 
 
 class EventListResponse(BaseModel):
@@ -57,6 +59,7 @@ class CompanySummary(BaseModel):
     legal_name: str | None = None
     entity_type: str | None = None
     industry_id: str | None = None
+    industry_ids: list[str] | None = None
 
 
 class CompanyListResponse(BaseModel):
@@ -130,6 +133,22 @@ class RiskHistoryResponse(BaseModel):
     max_hops: int = Field(ge=1, le=3)
     points: list[RiskHistoryPoint] = Field(default_factory=list)
     count: int = Field(ge=0)
+    total_points: int | None = Field(default=None, ge=0)
+    limit: int | None = Field(default=None, ge=1, le=500)
+    truncated: bool | None = None
+
+
+class ImpactPathEdge(BaseModel):
+    """Exact selected SUPPLIES relationship; identity is graph-snapshot scoped."""
+    id: str
+    source_company_id: str
+    target_company_id: str
+    dependency_weight: float = Field(ge=0, le=1)
+    weight_source: str
+    evidence_status: EvidenceAvailability = EvidenceAvailability.UNAVAILABLE
+    source: str | None = None
+    source_url: str | None = None
+    confidence: float | None = None
 
 
 class BlastRadiusCompany(BaseModel):
@@ -137,6 +156,9 @@ class BlastRadiusCompany(BaseModel):
     company_name: str
     hop_distance: int = Field(ge=1, le=3)
     transmission_factor: float = Field(ge=0, le=1)
+    path_dependency: float | None = Field(default=None, ge=0, le=1)
+    distance_decay: float | None = Field(default=None, ge=0, le=1)
+    path_edges: list[ImpactPathEdge] | None = None
     path: list[dict[str, Any]] = Field(default_factory=list)
 
 
@@ -158,11 +180,14 @@ class EventBlastRadiusCompany(BaseModel):
     path_dependency: float = Field(ge=0, le=1)
     distance_decay: float = Field(ge=0, le=1)
     propagated_risk: float = Field(ge=0, le=1)
+    risk_level: str | None = None
+    path_edges: list[ImpactPathEdge] | None = None
     path: list[dict[str, Any]] = Field(default_factory=list)
 
 
 class EventBlastRadiusResponse(BaseModel):
     event_id: str
+    direct_companies: list[dict[str, str]] | None = None
     event_type: str | None = None
     severity: EventSeverity | None = None
     max_hops: int = Field(ge=1, le=3)
@@ -198,6 +223,8 @@ class CompanyExposureResponse(BaseModel):
 
 class EvidenceProvenance(BaseModel):
     source: str | None = None
+    source_url: str | None = None
+    description: str | None = None
     timestamp: str | None = None
     confidence: float | None = None
     event_id: str | None = None
@@ -218,6 +245,8 @@ class AgentQueryResponse(BaseModel):
     path_ids: list[str] = Field(default_factory=list)
     warnings: list[str] = Field(default_factory=list)
     provenance: list[EvidenceProvenance] = Field(default_factory=list)
+    entity_refs: list[CanonicalEntity] = Field(default_factory=list)
+    canonical_paths: list[CanonicalPath] = Field(default_factory=list)
 
 
 class ServiceHealth(BaseModel):
@@ -228,3 +257,35 @@ class ServiceHealth(BaseModel):
 class DetailedHealthResponse(BaseModel):
     status: str
     services: dict[str, ServiceHealth]
+
+class RankingIndustry(BaseModel):
+    id: str
+    name: str
+
+
+class RankingCompany(BaseModel):
+    company_id: str
+    name: str
+    industries: list[RankingIndustry]
+    risk_score: float = Field(ge=0, le=1)
+    risk_level: str
+    contributing_event_count: int = Field(ge=0)
+
+
+class RankingMatrixRow(BaseModel):
+    industry_id: str | None
+    name: str
+    counts: dict[str, int]
+    company_count: int = Field(ge=0)
+
+
+class RiskRankingResponse(BaseModel):
+    max_hops: int = Field(ge=1, le=3)
+    limit: int = Field(ge=1, le=100)
+    offset: int = Field(ge=0)
+    population_count: int = Field(ge=0)
+    total: int = Field(ge=0)
+    zero_event_count: int = Field(ge=0)
+    multi_industry_count: int = Field(ge=0)
+    rows: list[RankingCompany]
+    matrix: list[RankingMatrixRow]

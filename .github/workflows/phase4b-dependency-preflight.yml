@@ -1,0 +1,35 @@
+name: Phase 4B dependency preflight
+on:
+  push:
+    branches: [feat/frontend-phase4]
+    paths:
+      - '.github/workflows/phase4b-dependency-preflight.yml'
+permissions:
+  contents: read
+jobs:
+  lock:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --package-lock-only --ignore-scripts --save-exact cytoscape@3.34.5
+      - name: Print exact lock delta
+        run: |
+          node --input-type=module - <<'JS'
+          import fs from 'node:fs';
+          import { execFileSync } from 'node:child_process';
+          const old = JSON.parse(execFileSync('git', ['show', 'HEAD:frontend/package-lock.json'], { encoding: 'utf8' }));
+          const next = JSON.parse(fs.readFileSync('package-lock.json', 'utf8'));
+          const changed = Object.keys(old.packages).filter(k => k && JSON.stringify(old.packages[k]) !== JSON.stringify(next.packages[k]));
+          if (changed.length) throw Error('Unexpected existing lock changes: ' + changed.join(', '));
+          console.log('LOCK_DELTA_JSON=' + JSON.stringify(Object.fromEntries(Object.entries(next.packages).filter(([k]) => k && !(k in old.packages)))));
+          console.log('ROOT_DEPS_JSON=' + JSON.stringify(next.packages[''].dependencies));
+          JS
+      - run: npm ci
+      - run: npm ls cytoscape
+      - run: node -e "const p=require('./node_modules/cytoscape/package.json'); console.log('CY_PACKAGE='+JSON.stringify({version:p.version,types:p.types,license:p.license,engines:p.engines,dependencies:p.dependencies}))"

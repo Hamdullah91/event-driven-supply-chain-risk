@@ -190,3 +190,27 @@ def test_controller_rejects_unsafe_generated_cypher() -> None:
 
     with pytest.raises(UnsafeCypherError, match="DELETE"):
         asyncio.run(controller.prepare("Find NVIDIA"))
+
+
+@pytest.mark.parametrize("query", [
+    "MATCH (c:Company) RETURN c LIMIT 1 + 1000",
+    "MATCH (c:Company) RETURN c LIMIT 1 UNION MATCH (d:Company) RETURN d LIMIT 1",
+    "MATCH (a:Company)-->(b:Company) RETURN a, b LIMIT 10",
+    "MATCH (a:Company)-[:SUPPLIES]->+(b:Company) RETURN a, b LIMIT 10",
+    "MATCH (a:Company)-[:SUPPLIES]->{1,4}(b:Company) RETURN a, b LIMIT 10",
+    "MATCH (c:$( $label )) RETURN c LIMIT 10",
+    "MATCH (c:Company) WHERE c.name = '/*' DELETE c RETURN c LIMIT 10 // */",
+    "MATCH (c:Company) WHERE c.name = 'broken RETURN c LIMIT 10",
+])
+def test_rejects_unsupported_or_unbounded_query_syntax(validator, query):
+    assert not validator.validate(query).valid
+
+
+def test_comment_delimiters_inside_literal_are_not_comments(validator):
+    assert validator.validate(
+        "MATCH (c:Company) WHERE c.name = 'https://example.test/*name*/' RETURN c LIMIT 10"
+    ).valid
+
+
+def test_rejects_combined_hop_budget(validator):
+    assert not validator.validate("MATCH p=(a:Company)-[:SUPPLIES*1..3]->(b:Company)-[:DEPENDS_ON]->(c:Company) RETURN p LIMIT 10").valid

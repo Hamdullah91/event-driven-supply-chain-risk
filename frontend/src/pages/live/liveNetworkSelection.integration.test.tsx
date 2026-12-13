@@ -12,6 +12,9 @@ const { useEventImpactMock, useCompanyNetworkMock } = vi.hoisted(() => ({
   useCompanyNetworkMock: vi.fn(() => ({ data: undefined as StructureGraph | undefined, isPending: false, isError: false })),
 }));
 
+// jsdom cannot validate a real canvas. The actual renderer is covered in headless and Playwright tests.
+vi.mock("../../graph/GraphCanvas", () => ({ GraphCanvas: () => <div data-testid="mock-graph-canvas" /> }));
+
 vi.mock("../../query/hooks", () => ({
   useEntitySearch: () => ({ data: [], isPending: false, isError: false }),
   useCompanyNetwork: useCompanyNetworkMock,
@@ -204,7 +207,7 @@ it("selects canonical Structure relationship IDs by pointer and keyboard", async
 
     for (const edge of edges) {
       const button = screen.getByRole("button", { name: `Inspect ${edge.type} ${edge.sourceId} to ${edge.targetId}` });
-      expect(button).toHaveClass("live-relationship-label--placed");
+      expect(button).toHaveClass("structure-item");
       await user.click(button);
       expect(useUiStore.getState().inspectorRef).toMatchObject({ kind: "relationship", id: edge.id });
       expect(button).toHaveAttribute("aria-pressed", "true");

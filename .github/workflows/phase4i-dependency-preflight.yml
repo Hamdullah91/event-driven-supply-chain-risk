@@ -1,0 +1,54 @@
+name: Phase 4I targeted dependency preflight
+on:
+  push:
+    branches: [feat/frontend-phase4]
+    paths: ['.github/workflows/phase4i-dependency-preflight.yml']
+permissions:
+  contents: read
+jobs:
+  audit-router:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Capture baseline audit
+        run: |
+          npm audit --json > "$RUNNER_TEMP/phase4i-audit-before.json" || test "$?" -eq 1
+          node -e "const a=require(process.env.RUNNER_TEMP+'/phase4i-audit-before.json'); console.log('AUDIT_BEFORE_JSON='+JSON.stringify({metadata:a.metadata,vulnerabilities:a.vulnerabilities}))"
+      - name: Resolve narrowly scoped router patch
+        run: |
+          npm view react-router-dom@7.18.5 version
+          npm install --package-lock-only --ignore-scripts --save-exact react-router-dom@7.18.5
+          node --input-type=module - <<'JS'
+          import fs from 'node:fs';
+          import {execFileSync} from 'node:child_process';
+          const old=JSON.parse(execFileSync('git',['show','HEAD:frontend/package-lock.json'],{encoding:'utf8'}));
+          const next=JSON.parse(fs.readFileSync('package-lock.json','utf8'));
+          console.log('LOCK_DELTA_JSON='+JSON.stringify(Object.fromEntries(Object.entries(next.packages).filter(([k,v])=>k&&JSON.stringify(v)!==JSON.stringify(old.packages[k])))));
+          console.log('LOCK_REMOVED_JSON='+JSON.stringify(Object.keys(old.packages).filter(k=>!(k in next.packages))));
+          console.log('ROOT_DEPS_JSON='+JSON.stringify(next.packages[''].dependencies));
+          JS
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+      - name: Capture resolved audits
+        run: |
+          npm audit --json > "$RUNNER_TEMP/phase4i-audit-after.json" || test "$?" -eq 1
+          npm audit --omit=dev --json > "$RUNNER_TEMP/phase4i-audit-production.json" || test "$?" -eq 1
+          node -e "for(const name of ['after','production']){const a=require(process.env.RUNNER_TEMP+'/phase4i-audit-'+name+'.json'); console.log('AUDIT_'+name.toUpperCase()+'_JSON='+JSON.stringify({metadata:a.metadata,vulnerabilities:a.vulnerabilities}));}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: phase4i-router-preflight
+          path: |
+            frontend/package.json
+            frontend/package-lock.json
+            ${{ runner.temp }}/phase4i-audit-*.json
+          retention-days: 30

@@ -9,11 +9,11 @@ Final Year Project for detecting supply-chain disruption events, maintaining a d
 ```text
 SEC 10-K → Async Crawler → Parser → spaCy → Entity Resolution → Neo4j Baseline KG
 News API → Deduplication → DistilBERT → spaCy → Validation → Dynamic Neo4j Events
-Dynamic KG → 3-Hop Distance-Decay Risk Engine → FastAPI REST / WebSockets
+Dynamic KG → 3-Hop Distance-Decay Risk Engine → FastAPI REST / WebSockets → React analytical workspace
 User Query → Agentic RAG → Cypher Generator → Safety Validator → Neo4j → Grounded Explanation
 ```
 
-The backend/frontend contract readiness audit (Phase 0) is complete. React frontend implementation has not started yet.
+The backend/frontend contract readiness audit (Phase 0) is complete. The live React frontend is implemented on the Phase 4 feature branch; final owner-environment acceptance remains open.
 
 ## Scope
 
@@ -106,7 +106,7 @@ Natural-language graph questions pass through structured query generation, Cyphe
 
 ## Technology Stack
 
-Python, asyncio, httpx, Pydantic, spaCy, Transformers/DistilBERT, PyTorch, scikit-learn, Neo4j/Cypher, FastAPI, WebSockets, Git/GitHub, Docker Compose, pytest. React with vis.js/D3.js is planned for the frontend implementation phase.
+Python, asyncio, httpx, Pydantic, spaCy, Transformers/DistilBERT, PyTorch, scikit-learn, Neo4j/Cypher, FastAPI, WebSockets, Git/GitHub, Docker Compose, pytest. React/TypeScript, Cytoscape.js, Recharts, TanStack Query, Zustand and Playwright power the frontend.
 
 ## Current Implementation Status
 
@@ -126,10 +126,11 @@ Python, asyncio, httpx, Pydantic, spaCy, Transformers/DistilBERT, PyTorch, sciki
 - Phase 0 frontend/repository/API readiness audit, including Priorities A, B and C
 - Live provenance, clean working-tree, and full live integration verification
 
-### Not yet started
+### Frontend and final acceptance
 
-- React frontend implementation
-- Final frontend/backend integration and final system evaluation/documentation
+- Six live React workspaces, explicit demo mode, canonical Inspector, Structure/Impact graphs, scoped analytics, geographic city-context lens, Agent and native WebSocket integration are implemented on the Phase 4 feature branch.
+- Final Phase 4K acceptance and independent release approval remain required; see `docs/frontend/PHASE_4_FINAL_AUDIT.md`.
+- No geographic risk aggregate without an approved metric, no financial-loss prediction, no unsupported automatic fallback.
 
 ## Data Quality Principles
 
@@ -144,11 +145,7 @@ Python, asyncio, httpx, Pydantic, spaCy, Transformers/DistilBERT, PyTorch, sciki
 
 ## Testing
 
-The latest Phase 0 regression gate passed **372 tests**. Run the automated suite with:
-
-```powershell
-pytest -q
-```
+The historical Phase 0 regression gate passed **372 tests**. Current exact-head results and environment-specific exclusions are recorded in the final acceptance report. Run the full automated suite only against a disposable test database; legacy DB integration tests write fixture records. For the existing research database use the guarded read-only final batch documented in the final audit.
 
 Live Neo4j audits/integration checks are performed separately where unit tests alone cannot verify database completeness. The Phase 0 C6 live integration verifier passed after validating the live API/graph integration path.
 

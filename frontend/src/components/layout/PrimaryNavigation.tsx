@@ -78,6 +78,8 @@ export function PrimaryNavigation({
                 type="button"
                 className={`navigation-item${isActive ? " is-active" : ""}`}
                 aria-current={isActive ? "page" : undefined}
+                aria-label={item.label}
+                title={item.label}
                 onClick={() => onSectionChange(item.id)}
               >
                 <span className="navigation-accent" aria-hidden="true" />

@@ -3,7 +3,7 @@ from __future__ import annotations
 from datetime import date, datetime
 from typing import Any
 
-from neo4j import Driver
+from neo4j import Driver, Query, READ_ACCESS
 from neo4j.graph import Node, Path, Relationship
 
 from src.agent.cypher_validator import CypherValidator
@@ -59,9 +59,9 @@ class GraphInspector:
         )
 
     def _execute_query(self, proposal: CypherProposal) -> list[dict[str, Any]]:
-        session_kwargs = {"database": self.database} if self.database else {}
+        session_kwargs = {"default_access_mode": READ_ACCESS, **({"database": self.database} if self.database else {})}
         with self.driver.session(**session_kwargs) as session:
-            result = session.run(proposal.cypher, proposal.parameters)
+            result = session.run(Query(proposal.cypher, timeout=15), proposal.parameters)
             return [dict(record) for record in result]
 
     def _extract_paths(self, records: list[dict[str, Any]]) -> list[GraphPathEvidence]:
@@ -80,6 +80,8 @@ class GraphInspector:
                     hop_count = len(path.relationships)
                     if hop_count > 3:
                         continue
+                    if len(serialized)>=100:
+                        raise ValueError("Explicit graph paths exceed bounded scope")
                     serialized.append(self._serialize_path(path, len(serialized) + 1))
         return serialized
 
@@ -125,18 +127,20 @@ class GraphInspector:
         WHERE elementId(entity) IN $node_refs
         MATCH (event:Event)-[link:AFFECTS|OCCURS_AT]->(entity)
         RETURN DISTINCT event,
-               type(link) AS linkage_type,
+               type(link) AS linkage_type, elementId(link) AS link_ref,
                elementId(entity) AS linked_entity_ref,
                properties(entity) AS linked_entity_properties
+        ORDER BY event.event_id, linked_entity_ref, linkage_type
+        LIMIT 501
         """
         session_kwargs = {"database": self.database} if self.database else {}
         with self.driver.session(**session_kwargs) as session:
-            result = session.run(cypher, node_refs=sorted(node_refs))
+            result = session.run(Query(cypher, timeout=15), node_refs=sorted(node_refs))
             events: list[EventEvidence] = []
-            seen: set[tuple[str, str | None]] = set()
+            seen: set[tuple[str, str | None, str]] = set()
             for record in result:
                 event: Node = record["event"]
-                key = (event.element_id, record["linked_entity_ref"])
+                key = (event.element_id, record["linked_entity_ref"], record["linkage_type"])
                 if key in seen:
                     continue
                 seen.add(key)
@@ -144,7 +148,7 @@ class GraphInspector:
                 entity_props = dict(record["linked_entity_properties"] or {})
                 events.append(
                     EventEvidence(
-                        ref=event.element_id,
+                        ref=event.element_id+"|"+record["link_ref"],
                         event_id=self._optional_str(props.get("event_id")),
                         event_type=self._optional_str(props.get("event_type")),
                         timestamp=self._optional_str(props.get("timestamp")),
@@ -152,6 +156,7 @@ class GraphInspector:
                         confidence=self._optional_float(props.get("confidence")),
                         description=self._optional_str(props.get("description")),
                         source=self._optional_str(props.get("source")),
+                        source_url=self._optional_str(props.get("source_url")),
                         linked_entity_ref=record["linked_entity_ref"],
                         linked_entity_id=self._first_present(
                             entity_props,
@@ -174,6 +179,8 @@ class GraphInspector:
                         linkage_type=record["linkage_type"],
                     )
                 )
+            if len(events)>500:
+                raise ValueError("Linked Event evidence exceeds bounded scope")
             return events
 
     def _serialize_record(self, record: dict[str, Any]) -> dict[str, Any]:
@@ -233,5 +240,5 @@ class GraphInspector:
     def _path_key(path: Path) -> str:
         relationship_ids = [relationship.element_id for relationship in path.relationships]
         if relationship_ids:
-            return "|".join(relationship_ids)
+            return repr(([node.element_id for node in path.nodes], relationship_ids))
         return "nodes:" + "|".join(node.element_id for node in path.nodes)

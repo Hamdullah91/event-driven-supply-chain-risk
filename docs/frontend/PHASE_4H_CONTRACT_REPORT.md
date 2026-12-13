@@ -1,0 +1,73 @@
+# Phase 4H — Targeted contracts (milestone complete)
+
+Owner authorized remaining 4H after 4G closure 3e20d72; CI 49015158163 success. Specification section 13. Reuse existing ranking, geography, real-pipeline fixture; 4E aggregate owner-deferred, persistent snapshots not required (event-derived reconstruction). No ontology, scoring, ingestion or Agent framework redesign.
+
+4H-01: Existing Agent public response drops internal Neo4j relationship IDs/direction, returns display names/P1 and placeholder provenance. Add optional/default-empty entity_refs and canonical_paths from actual inspected path nodes/relationships, not LLM text or name resolution; stable label-specific entity identity, ordered directed edge IDs match Structure within graph snapshot; P1 response-local; reject missing/ambiguous IDs or endpoint mismatch. Structure metric is not propagated risk. Deterministic hypothetical blast radius uses existing exact edges/authoritative transmission factor, no invented Event. Event provenance retains actual returned source/time/confidence/URL/description, legacy PARTIAL fallback retained. Validated Cypher read access and 15s query timeout; linked Event evidence bounded 500; generated query safety validator retained. Event detail additive nullable graph_associations, list remains null (no N+1). Exact outgoing AFFECTS/OCCURS_AT with typed target and link evidence; payload mentions not graph links. 200 association cap, fail closed 503 on malformed/overflow. Relationship evidence preserves actual optional source/date/document/excerpt/confidence/stored weight, no default weight presented as stored. Snapshot IDs not durable across DB recreation. UI integration and acceptance pending.
+
+Frontend: optional typed paths attached only to matching response-local IDs, validate shape, order, exact endpoints/direction/identity, reject ambiguous records. Canonical path link carries bounded ordered IDs in Structure URL, first actual Company as focus, depth=hop_count. Verify current visible graph exact identity/adjacency before emphasis; no substitution when filters/old snapshot hide the path. Existing renderer emphasis, no new dependency or layout engine; explicit clear, reset/focus/mode clears. Name-only responses remain display-only. Event detail uses typed graph associations and explicit separate occurrence, legacy fallback to prior geography context; payload mentions display-only, no false navigation. Optional provenance source URL sanitized. Additive null source_url/description fields deliberately included in legacy response contract assertion (previous exact dictionary regression failed on new null fields only). Real contract acceptance script reads bounded all-node/edge snapshot, audits severity/coverage/weights/evidence/industry overlap and directed shortest-hop reach. Controlled planner selects a fixed validated parameterized real reverse dependency query; actual GraphInspector/Agent service/FastAPI serialization, no provider call. Browser replays that actual response, checks exact current Structure relationship and renderer emphasis, filters/missing path fail closed, compares typed Event HTTP detail to actual graph. This is not new natural-provider inference proof. Dedicated Windows local runner uses existing venv and read-only research graph, no installs. Hosted and local acceptance pending.
+
+
+## Hosted implementation and evidence
+
+Commits 0d207fb backend typed contracts; 673959b frontend integration; cca56c1 real graph audit and tests; fe7f980 additive provenance compatibility and malformed association validation. Existing exact legacy response test failed because source_url/description now appear with null values; updated expected dictionary explicitly includes the new null fields, preserving prior values. No other backend failures observed in prior revision (451 passed, one failed); exact corrected head fe7f980 run 49016645101 backend 452 passed, one warning, 9.44s, frontend 82 tests/20 files, lint/build, 33 integrity checks, 3 Structure browser cases (4.9s). At report snapshot remaining integrated and real-pipeline jobs running. Earlier cca56c1 run 49016462655 inherited 4G controlled case passed; nine actual isolated API/browser cases passed (33.0s), including new 4H case 2.3s. This is not exact corrected-head acceptance until final jobs finish.
+
+4H browser uses actual validated reverse query on two fixture Companies connected by two distinct parallel SUPPLIES edges. Both exact paths returned with REVERSE traversal and stored forward direction. Test verifies real Neo4j edge identity/direction, current live Structure response parity, renderer emphasis count, filter hides path without substitute, clearing filters restores exact match, invalid relationship ID unavailable, explicit Clear Agent path, actual Event detail association parity against direct audit and typed affected/occurrence display. No page errors. Three screenshots captured, not independently visually reviewed. Agent response generated in-process by real FastAPI route with controlled planner/proposal selection; browser replay of this exact response clearly not actual external provider inference. Earlier actual provider 4F evidence remains name-only. Final evaluation should exercise actual provider canonical contract if available.
+
+Synthetic audit: 7 Companies, 6 Facilities, 5 Locations, 2 Countries, 4 Events, 2 Industries; 31 relationships (6 SUPPLIES, 5 OPERATES_IN, 5 OPERATES, 9 LOCATED_IN, 4 AFFECTS, 2 OCCURS_AT); evidence presence AVAILABLE5/PARTIAL6/UNAVAILABLE20; missing source22, missing confidence27, missing source URL31; one missing stored SUPPLIES weight, no invalid weight. Four Event records (high1/medium1/unknown2), one no AFFECTS, four no entity_id, two no occurrence. This does not measure historical NLP failure frequency: unlinked and missing metadata are distinct. 3/5 numeric valid city pairs, 2/5 sourced valid pairs. Three Companies unassigned, membership counts 2 and 3 with overlap; SUPPLIES edge membership overlap four shared, two unknown, no disjoint. Maximum shortest downstream hop up to 3: H0 only2 Companies, H1=1,H2=1,H3=3. These are fixture results only, not research coverage. Read-only script before/after audit summaries equal, not complete database hash. Main confirmed unchanged adb1a2c2cd8822c77a6292416d667cd94cfdda98. No dependencies added.
+
+## Actual local acceptance procedure (subsequently passed)
+
+From project root, activated venv, existing Docker Neo4j running:
+```powershell
+git pull --ff-only origin feat/frontend-phase4
+if ($LASTEXITCODE -ne 0) { throw "Git synchronization failed" }
+powershell -NoProfile -ExecutionPolicy Bypass -File ".\scripts\run_phase4h_acceptance.ps1"
+```
+Uses dedicated FastAPI18000/Vite15173, no new fixture writes, disables its poller, restores environment; no existing services killed or dependency installs. Reads existing research graph, controlled planner + actual FastAPI/Neo4j response; browser checks current real Structure and Event endpoints and screenshots. Archive Desktop phase4h-live-evidence.zip. Actual coverage audit, local browser evidence and independent screenshot review required before 4H closure. Existing security/proxy warnings, final P4-T/C gates, exact provider-dependent answer validation remain open. No 4I started.
+
+### Corrected-head hosted gate — PASS
+
+Exact code/test commit fe7f9809bf64be3e2816ed378f925c61ef2d19f5, run 49016645101 all four jobs success. 452 backend tests (one warning), 82 frontend tests/20 files, 33 integrity checks, lint/build, three Structure cases (4.9s), nine isolated actual API/browser cases (34.8s; new canonical Agent reverse-path/Event association case 2.3s), one inherited controlled real pipeline case (10.9s, 12.1s total; 13 risk updates, no browser errors). Latest actual synthetic audit and exact edge revalidation passed with two parallel paths and zero page errors. No new dependency. Local research-graph read-only audit and screenshot review remain required. Documentation-only commit CI separately tracked; no 4I/main changes. Existing development WebSocket proxy and security warnings remain.
+
+
+## Actual research-graph acceptance and closure — 2026-12-13 PKT
+
+Exact acceptance head `97f8930d0b722984b0ef3698e937d6a700abd4a3`, [workflow 49017138582](https://github.com/Hamdullah91/event-driven-supply-chain-risk/actions/runs/49017138582): all four jobs completed successfully. Job logs independently checked: 452 reproducible backend tests (one warning, 15.81s; existing four environment-dependent files excluded), 82 frontend tests in 20 files, 33 Phase 2 integrity checks, lint/build, three hosted Structure cases (5.7s), nine isolated real API/browser cases (32.5s), one actual controlled EventPipeline/WebSocket case (14.8s). The owner terminal shows fast-forward 3ade3fe -> 97f8930, local Playwright 1 passed (14.8s test; 28.8s overall), clean synchronized feature branch. Archive `.last-run.json` passed, failedTests empty; JSON errors empty. Archive itself does not embed the Git SHA; local head attribution is from terminal.
+
+Independently opened owner-supplied `phase4h-live-evidence.zip`, CRC check clean, five entries: three 1440x900 PNGs, `phase4h-evidence.json`, `.last-run.json`. Archive SHA-256 `6a78328316c265ef37647762d0c047dd9cabfd4facdaa74be470c6df19648ec3`. Retain archive locally; no raw screenshots or graph evidence committed. Read-only script asserts equal before/after audit summaries, not an independent whole-database hash. Local runner used existing research database; controlled planner and real validated Neo4j/GraphInspector/FastAPI response replayed in browser, not a new external LLM call. Existing local test was reviewed, not rerun by reviewing agent.
+
+### Actual contract results
+
+- One canonical path P1, ordered GlobalFoundries -> AMD in REVERSE traversal; stored edge AMD -[:DEPENDS_ON]-> GlobalFoundries, exact snapshot-local ID agrees with Structure. STRUCTURE metric, null metric_value, no linked Event; overall answer PARTIAL. Edge availability AVAILABLE, stored confidence 1, source SEC_EDGAR, filing date 2026-02-04 and document 0000002488-26-000018, source URL returned, excerpt and stored weight absent. Source metadata presence is not independent verification of the filing claim.
+- Browser case verifies exact graph emphasis, filter suppression without substitution, restoration after Clear Filters, invalid edge fail-closed, Clear Agent path and all six Event detail association payloads against the direct read-only audit. Two AFFECTS edges target TSMC; one high test-origin Event (day35-test) also OCCURS_AT TSMC Fab 18. The other linked Event has unknown severity. Three link evidence records PARTIAL; actual confidences .95, .90 and 1.0, missing source URL/name. No inferred occurrence or severity.
+- All earlier targeted extensions retained: exact Blast Radius edge evidence (4C), bounded global ranking/matrix (4D), geographic context (4E), deterministic real pipeline (4G). Conditional geographic risk aggregation owner-deferred; persistent snapshots not required (labeled reconstruction).
+
+### Research data audit
+
+101 nodes: Company51, Facility13, Location11, Country6, Event6, Product6, Industry3, Material3, Technology2. 119 relationships: AFFECTS2, DEPENDS_ON11, LOCATED_IN24, OCCURS_AT1, OPERATES13, OPERATES_IN50, PRODUCES10, SUPPLIES2, USES6.
+
+| Check | Actual |
+|---|---|
+| Industry membership counts | semiconductor20, EV batteries15, aerospace/electronics15; one unassigned Company |
+| Company dependency edge industry overlap | DEPENDS_ON shared10/unknown1; SUPPLIES shared2; no observed disjoint membership edge |
+| Event severity | high1, unknown5 |
+| Event linkage | 4/6 no AFFECTS; 4/6 no entity_id; 5/6 no OCCURS_AT; all six source present |
+| Relationship evidence presence | AVAILABLE116, PARTIAL3 |
+| Missing metadata | source3, confidence87, source URL93 of119 |
+| Stored supply weights | 2/2 missing, zero invalid stored weights |
+| Location coordinates | 11/11 valid sourced coordinate pairs; city-level context, not proof of positional accuracy |
+| Maximum reachable shortest downstream supply hop within 3 | H0 only49, H1=1, H2=1, H3=0 |
+
+Sparse SUPPLIES topology, default effective weights and unknown-severity Events constrain live risk coverage. No AFFECTS is not proof of failed NLP resolution; confidence is not severity; source availability is not factual accuracy. No cross-industry propagation or natural H3 coverage established by this audit; real H3 algorithm/publisher proof comes from isolated 4G scenario. Do not fabricate or reweight graph data. Natural news/classifier limitation and final external-provider canonical-path evaluation remain documented research/acceptance boundaries.
+
+### Independent local screenshot review
+
+- agent-canonical-path.png: PARTIAL grounded response, correct stored direction and REVERSE traversal, explicit Highlight exact path P1, no claim of risk propagation; browser response is replayed controlled contract.
+- agent-exact-structure.png: GlobalFoundries focus, six nodes/five relationships, exact path matched banner, AMD -> GlobalFoundries directed edge emphasized, unrelated elements dimmed. White Clear Agent path button breaks dark token styling; labels small at 62% zoom and graph continues below viewport.
+- event-typed-links.png: selected test-origin high Event; severity HIGH and classifier confidence95% distinct, payload mentions separated from explicit AFFECTS and OCCURS_AT; TSMC Company and TSMC Fab18 Facility shown, PARTIAL link evidence. White affected-entity button and tight unstyled graph-association lines need 4J refinement. H0=1/H1=1/H2=0/H3=0 displayed.
+
+Local Vite ECONNABORTED during run and ECONNRESET near shutdown, no unhandled page errors; cause not isolated and not waived. Existing Starlette deprecation warning, 19 npm advisories including two high production, bundle warning remain. 4H wall-clock test time is not performance benchmark. No changes to production code, dependencies, graph data, main or freeze tag in this closure.
+
+### Milestone verdict
+
+4H-01 targeted compatible contracts COMPLETE at milestone level; 4H-02 measured research data quality COMPLETE at milestone level. Supported implementation and hosted/local acceptance verified. Eight of eleven Phase 4 milestones closed (72.7% by count, not effort), with the previously approved conditional geographic aggregation deferral preserved. Final P4-T01–T25/C01–C40, performance/security, visual/accessibility, unrestricted research evaluation and release acceptance remain open. Closure commit is documentation-only; its own CI status must be verified independently. No 4I implementation or merge/freeze authorized.
