@@ -22,3 +22,27 @@ def test_canaries_replace_real_values_and_public_secrets_rejected(tmp_path):
     assert match_counts(tmp_path, canaries["NEO4J_PASSWORD"]) == 2
     with pytest.raises(RuntimeError):
         canary_environment({"VITE_API_KEY": "fake"})
+
+
+def test_equivalent_parent_neo4j_settings_are_normalized(monkeypatch):
+    import os
+    from scripts.finalize_phase4k_security import normalize_parent_settings
+    conf = {"NEO4J_URI": "bolt://localhost:7687", "NEO4J_USERNAME": "neo4j", "NEO4J_PASSWORD": "fake"}
+    for key, value in conf.items():
+        monkeypatch.setenv(key, value)
+    monkeypatch.delenv("NEO4J_DATABASE", raising=False)
+    assert normalize_parent_settings(conf) == 3
+    assert all(key not in os.environ for key in conf)
+
+
+def test_conflicting_parent_settings_fail_without_mutation(monkeypatch):
+    import os
+    from scripts.finalize_phase4k_security import LocalCheckError, normalize_parent_settings
+    monkeypatch.setenv("NEO4J_URI", "bolt://localhost:7687")
+    monkeypatch.setenv("NEO4J_PASSWORD", "fake-conflict")
+    monkeypatch.delenv("NEO4J_USERNAME", raising=False)
+    monkeypatch.delenv("NEO4J_DATABASE", raising=False)
+    with pytest.raises(LocalCheckError, match="differ from root"):
+        normalize_parent_settings({"NEO4J_URI": "bolt://localhost:7687", "NEO4J_PASSWORD": "fake-other"})
+    assert os.environ["NEO4J_URI"] == "bolt://localhost:7687"
+    assert os.environ["NEO4J_PASSWORD"] == "fake-conflict"

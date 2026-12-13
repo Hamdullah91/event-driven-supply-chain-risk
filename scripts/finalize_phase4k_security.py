@@ -30,6 +30,23 @@ OLD_HEAD = "af20afb913460f88ab180e00742c21c2b1263b1d"
 REFERENCE_GRAPH = "40c5806916c995ecbce0cc0c2c557e16035bb58b66d8d3fbd3b2f3946a4cb16f"
 
 
+class LocalCheckError(RuntimeError):
+    """Static, explicitly shareable diagnostic; never contains a secret."""
+
+
+def normalize_parent_settings(conf):
+    keys = ("NEO4J_URI", "NEO4J_USERNAME", "NEO4J_PASSWORD", "NEO4J_DATABASE")
+    present = [k for k in keys if k in os.environ]
+    conflicts = [k for k in present if os.environ[k] != (conf.get(k) or ("neo4j" if k == "NEO4J_DATABASE" else ""))]
+    if conflicts:
+        raise LocalCheckError("Parent Neo4j settings differ from root .env. Use a fresh terminal with no Neo4j overrides.")
+    # Equivalent inherited settings are safe to normalize inside this Python
+    # process only. Its later subprocesses must read the new .env after rotation.
+    for key in present:
+        os.environ.pop(key)
+    return len(present)
+
+
 def git(*args):
     return subprocess.check_output(["git", *args], cwd=ROOT, text=True).strip()
 
@@ -76,14 +93,14 @@ def build(env, target):
     # plugin debug logging stays out of the user's shareable evidence.
     npm = shutil.which("npm.cmd" if os.name == "nt" else "npm")
     if not npm:
-        raise RuntimeError("npm unavailable")
+        raise LocalCheckError("npm unavailable")
     cmd = [npm, "run", "build"]
     if target is not None:
         cmd += ["--", "--outDir", str(target)]
     r = subprocess.run(cmd, cwd=ROOT / "frontend", env=env,
                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     if r.returncode:
-        raise RuntimeError("Production build failed; run npm run build locally to inspect nonsecret errors.")
+        raise LocalCheckError("Production build failed; run npm run build locally to inspect nonsecret errors.")
 
 
 def canary_environment(values):
@@ -92,7 +109,7 @@ def canary_environment(values):
     for key in values:
         if SENSITIVE.search(key):
             if key.startswith("VITE_") and values[key]:
-                raise RuntimeError("Sensitive VITE_ variable present; remove it from frontend config before continuing.")
+                raise LocalCheckError("Sensitive VITE_ variable present; remove it from frontend config before continuing.")
             if not key.startswith("VITE_"):
                 canaries[key] = "phase4k_canary_" + secrets.token_hex(24)
                 env[key] = canaries[key]
@@ -104,9 +121,9 @@ def canary_environment(values):
 def secret_settings():
     root_env = ROOT / ".env"
     if not root_env.is_file() or git("ls-files", "--", ".env"):
-        raise RuntimeError("Expected an existing ignored local .env, not a tracked credential file.")
+        raise LocalCheckError("Expected an existing ignored local .env, not a tracked credential file.")
     if subprocess.run(["git", "check-ignore", "-q", ".env"], cwd=ROOT).returncode:
-        raise RuntimeError(".env is not ignored")
+        raise LocalCheckError(".env is not ignored")
     conf = dotenv_values(root_env)
     values = dict(os.environ)
     values.update({k: v for k, v in conf.items() if v is not None})
@@ -114,16 +131,16 @@ def secret_settings():
         if p.name in (".env", ".env.local", ".env.production", ".env.production.local"):
             for k, v in dotenv_values(p).items():
                 if v and SENSITIVE.search(k):
-                    raise RuntimeError("Frontend environment contains a sensitive variable; remove it locally first.")
+                    raise LocalCheckError("Frontend environment contains a sensitive variable; remove it locally first.")
     for k in ("NEO4J_URI", "NEO4J_USERNAME", "NEO4J_PASSWORD"):
         if not conf.get(k):
-            raise RuntimeError("Missing required Neo4j setting in root .env")
-        if k in os.environ:
-            raise RuntimeError("Neo4j setting exists in parent process environment; use a fresh terminal with .env only.")
+            raise LocalCheckError("Missing required Neo4j setting in root .env")
     uri = conf["NEO4J_URI"]
     address = urlsplit(uri)
     if address.hostname not in ("127.0.0.1", "localhost", "::1") or address.scheme not in ("bolt", "neo4j", "bolt+s", "neo4j+s", "bolt+ssc", "neo4j+ssc"):
-        raise RuntimeError("Refusing to change credentials on a non-loopback database.")
+        raise LocalCheckError("Refusing to change credentials on a non-loopback database.")
+    normalized = normalize_parent_settings(conf)
+    print("Preflight: local ignored configuration verified; equivalent inherited settings normalized:", normalized)
     return root_env, conf, values
 
 
@@ -132,14 +149,16 @@ def main():
     parser.add_argument("--rotate", action="store_true", required=True)
     args = parser.parse_args()
     if git("branch", "--show-current") != "feat/frontend-phase4" or git("status", "--porcelain"):
-        raise RuntimeError("Use the clean Phase 4 feature branch.")
+        raise LocalCheckError("Use the clean Phase 4 feature branch.")
+    print("Preflight: checking branch, local configuration and production assets.")
     root_env, conf, values = secret_settings()
     old = conf["NEO4J_PASSWORD"]
     uri, user = conf["NEO4J_URI"], conf["NEO4J_USERNAME"]
     dist = ROOT/"frontend"/"dist"
     if not (dist/"index.html").is_file():
-        raise RuntimeError("Original production build is missing.")
+        raise LocalCheckError("Original production build is missing.")
     verify(uri, user, old)
+    print("Preflight: existing local Neo4j authentication verified.")
     raw = root_env.read_bytes()
     env, canaries = canary_environment(values)
     report = {"original_acceptance_sha": OLD_HEAD, "diagnostic_sha": git("rev-parse", "HEAD"),
@@ -150,6 +169,18 @@ def main():
     report_path = output/"phase4k-security.json"
     print("Evidence directory:", output)
     try:
+        # Prove the connection is the accepted research graph before altering
+        # the account. A loopback address alone is not sufficient identity.
+        print("Preflight: verifying accepted research graph fingerprint.")
+        before_dir = output/"graph-before"
+        before = subprocess.run([sys.executable, "-m", "scripts.evaluate_phase4k", "--live", "--output", str(before_dir)],
+                                cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        if before.returncode:
+            raise LocalCheckError("Read-only research graph audit failed; no credential changed.")
+        before_hash = json.loads((before_dir/"graph-evaluation.json").read_text())["graph_sha256"]
+        report["before_graph_sha256"] = before_hash
+        if before_hash != REFERENCE_GRAPH:
+            raise LocalCheckError("Research graph differs from the accepted fingerprint; no credential changed.")
         print("Building an independent production probe with nonsecret canaries...")
         probe = output/"probe-dist"
         build(env, probe)
@@ -158,7 +189,7 @@ def main():
         report["probe_old_value_matches"] = match_counts(probe, old)
         report["original_and_probe_asset_digests_equal"] = digests(dist) == digests(probe)
         if report["canary_matches"]:
-            raise RuntimeError("Canary leaked into production assets; do not rotate or deploy until source is fixed.")
+            raise LocalCheckError("Canary leaked into production assets; do not rotate or deploy until source is fixed.")
         print("Canary matches:", report["canary_matches"])
         print("Original and independent build identical:", report["original_and_probe_asset_digests_equal"])
         print("The old credential will be invalidated. Save your NEW password privately.")
@@ -207,13 +238,13 @@ def main():
         except AuthError:
             report["old_authentication_rejected"] = True
         else:
-            raise RuntimeError("Old credential unexpectedly still authenticates")
+            raise LocalCheckError("Old credential unexpectedly still authenticates")
         print("Credential rotated; local .env updated and old credential rejected.")
         # Build deployable assets with no real credentials in process env.
         build(env, None)
         report["final_matches_for_canaries"] = sum(match_counts(dist, value) for value in canaries.values())
         if report["final_matches_for_canaries"]:
-            raise RuntimeError("Final build contains canary values")
+            raise LocalCheckError("Final build contains canary values")
         audit_path = output/"build-audit.json"
         audit = subprocess.run([sys.executable, str(ROOT/"scripts"/"audit_phase4k_build.py"), str(audit_path)], cwd=ROOT)
         report["build_audit_exit_code"] = audit.returncode
@@ -226,12 +257,12 @@ def main():
             report["reference_graph_unchanged"] = fingerprint == REFERENCE_GRAPH
         report["clean_tree"] = not git("status", "--porcelain")
         if audit.returncode or graph.returncode or not report.get("reference_graph_unchanged") or not report["clean_tree"]:
-            raise RuntimeError("One or more targeted security checks failed")
+            raise LocalCheckError("One or more targeted security checks failed")
         report["status"] = "PASS"
     except Exception as exc:
         # Errors from driver may include query context; do not emit messages.
         report["error_type"] = type(exc).__name__
-        print("Targeted check blocked:", type(exc).__name__)
+        print("Targeted check blocked:", str(exc) if isinstance(exc, LocalCheckError) else type(exc).__name__)
     finally:
         report_path.write_text(json.dumps(report, indent=2), encoding="utf-8")
         shutil.rmtree(output/"probe-dist", ignore_errors=True)
@@ -246,5 +277,5 @@ if __name__ == "__main__":
         main()
     except Exception as exc:
         # Do not print driver exceptions or configuration values.
-        print("Preflight blocked:", type(exc).__name__)
+        print("Preflight blocked:", str(exc) if isinstance(exc, LocalCheckError) else type(exc).__name__)
         raise SystemExit(1) from None
