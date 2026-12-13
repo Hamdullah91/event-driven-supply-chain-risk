@@ -1,34 +1,36 @@
 # Risk Propagation Engine
 
-## Distance-decay convention
+Frozen implementation reference: [final audit](../../docs/frontend/PHASE_4_FINAL_AUDIT.md).
 
-The engine uses the path-level formula:
+## Path-level propagation
+
+The engine uses directed SUPPLIES relationships and supports direct H0 event exposure and downstream H1–H3. For downstream paths:
 
 `R(P) = R0 * product(w_i) * lambda ** (h - 1)`
 
-where:
+- `R0`: event-derived initial risk (unknown 0, low 0.25, medium 0.50, high 0.75, critical 1.00).
+- `w_i`: dependency weight of each supply relationship.
+- `h`: downstream company hop distance, 1..3; AFFECTS is not a supply hop.
+- `lambda`: configurable distance-decay factor in (0, 1], default 0.70.
 
-- `R0` is the event-derived initial risk.
-- `w_i` is the dependency weight of each supply relationship on the path.
-- `h` is the downstream company hop distance, limited to 1..3.
-- `lambda` is the configurable distance-decay factor in `(0, 1]`.
+The attenuation factors are 1.00, 0.70 and 0.49 for H1, H2 and H3. H0 uses direct exposure without a downstream distance penalty. Structural relationships and risk transmission must not be conflated.
 
-The exponent is `h - 1`, not `h`, because hop 1 is the first directly exposed downstream company and receives no additional distance penalty. With the provisional baseline `lambda = 0.70`:
+## Strongest path and multi-event aggregation
 
-- hop 1: `1.00`
-- hop 2: `0.70`
-- hop 3: `0.49`
+For a company and Event, keep the strongest valid propagated path; do not add multiple paths from the same event as independent events. Aggregate distinct event contributions as:
 
-Relationship dependency strength and graph distance are deliberately separate. A strong relationship can preserve more risk along a path, while distance always attenuates indirect exposure.
+`R_company = 1 - product(1 - r_i)`
 
-## Calibration policy
+The bounded union-style formula avoids naive additive saturation. Its independence-style mathematical assumption is not empirical evidence of independent real disruptions. Company transmission factor (dependency product times decay) is distinct from Event propagated risk and current aggregate company risk. Event-derived historical exposure can be reconstructed from graph timestamps. Contributions are not additive financial attributions.
 
-`lambda = 0.70` is a provisional calibration baseline, not a learned or historically proven parameter. Day 42 sensitivity analysis evaluates candidate values `0.50, 0.60, 0.70, 0.75, 0.80, 0.90`. Day 44 scenario evaluation should determine whether the baseline should be revised using plausible downstream rankings and, where labels are available, ranking metrics such as Precision@K, Recall@K, or NDCG@K.
+## Calibration and missing weights
 
-## Missing dependency weights
+The default 0.70 is a provisional baseline, not a learned or historically validated parameter. Day 42 evaluated candidate decay factors; Day 44 and final 4K controlled scenarios tested the expected numerical behavior. No claim of historical predictive accuracy.
 
-The graph repository currently falls back to `1.0` when `dependency_weight` is absent and records `weight_source = "default"`. This preserves Days 39-41 behavior and keeps the assumption auditable. It must not be interpreted as an empirically validated maximum dependency. A later calibration step should compare alternative missing-weight policies before final evaluation.
+When dependency_weight is missing, the repository uses 1.0 and records weight_source = "default". Both SUPPLIES edges in the final research graph lacked stored weights. This auditable fallback is not proof of maximum dependency strength.
 
-## Separation of responsibilities
+## Final evaluation
 
-Day 42 computes risk for an individual path. Multi-path and multi-event aggregation are intentionally deferred to Day 43 so path attenuation and cumulative exposure can be tested independently.
+Four independent controlled scenarios (outage, supplier failure, trade restriction, embargo) tested H1–H3: all 12 mathematical values matched within 1e-12 tolerance. Controlled persistence, strongest paths, multi-event aggregation, exclusions and native WebSocket publication were also verified using a disposable graph.
+
+The actual research graph contained 51 companies and two SUPPLIES edges; 49 company origins had no downstream reach, one reached H1, one reached H2, none reached H3. This limits natural-data coverage; controlled H3 evidence does not establish real-world predictions. See [performance and final evaluation evidence](../../docs/frontend/PHASE_4_FINAL_AUDIT.md).

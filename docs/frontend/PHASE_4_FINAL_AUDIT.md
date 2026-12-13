@@ -1,4 +1,8 @@
-# Phase 4 final audit — owner-approved release candidate
+# Phase 4 final audit — COMPLETE, merged and frozen
+
+
+> **Verified final release (13 December 2026): PASS WITH APPROVED NON-BLOCKING DEFERRALS.**
+> PR #6 merged to main at `a08cbdc46f7955f6fca557618a8519c6d81f79a7`. The annotated `frontend-phase4-freeze` tag (object `e330086033612f10f4a334be11eaccf5c61239a4`) resolves to this exact commit. [Merged-main run 49046919287](https://github.com/Hamdullah91/event-driven-supply-chain-risk/actions/runs/49046919287) passed all five validation jobs and the freeze job. [Attestation artifact 16648360007](https://github.com/Hamdullah91/event-driven-supply-chain-risk/actions/runs/49046919287/artifacts/16648360007) recorded C40 PASS. Final engineering/evaluation scope: 11/11 milestones closed. The historical checkpoints below preserve the original evidence and earlier pending statuses; this verified closure supersedes those pending statements. No further local acceptance or credential rotation is required. Academic submission and university approval are separate.
 
 ## 1. Executive verdict and Git state
 
@@ -98,10 +102,10 @@ Exact verified 0f4a8ce: 462 reproducible backend tests/1 warning, four additiona
 | C34 | Mandatory browser/visual | PASS mandatory tested scope | Final owner actual matrix, configured provider, measured visual and supplemental real-browser T13; T25 goal residual approved |
 | C35 | Actual pipeline/WS proof | PASS controlled | T18/T19; native socket |
 | C36 | Runtime dependencies/full tests | PASS (documented split) | Hosted 469+4, local trained model/evaluation and real provider, build/lint/audit passed; warning/exclusions recorded |
-| C37 | Exact-head CI/clean tree | PASS at 2aa9ec7; closure-head CI enforced before merge | Runs 49045724195 and 49045724200 all five jobs successful; owner clean tree at targeted security revision; frontend clean-tree gate |
+| C37 | Exact-head CI/clean tree | PASS | Candidate 72b7f6c run 49046474163 and merged main a08cbdc run 49046919287 green; local clean acceptance and security manifest, merged tree identical to candidate |
 | C38 | Final system evaluation | PASS | Actual model/graph/Agent/latency and controlled NLP/math/WS results recorded; research limitations explicit |
 | C39 | Documentation/demo/thesis evidence | PASS (evidence package) | Final audit, acceptance register, milestone reports and reproducible evaluation/defense instructions |
-| C40 | Independent approval/merge/freeze | APPROVED — final merged-main attestation required | Owner approved final evidence audit and release, PR #6; merged-main five jobs and annotated tag verification required; do not infer PASS before attestation |
+| C40 | Evidence review, approval, merge and freeze | PASS | Owner-approved scope; PR #6 merged; all five merged-main validation jobs and freeze job passed; annotated tag resolves to exact main release SHA; attestation 16648360007 |
 
 ## 5. Reproduction and final defense
 
@@ -167,3 +171,13 @@ FINAL FYP EVALUATION COMPLETE: YES (documented implementation/research evaluatio
 GitHub rejected the reusable-workflow configuration at ff78d03 and 82f655c before job creation (no application test ran in those failed workflow runs; exact parser reason not available through connector). Replace the reusable call with the already-proven explicit visual job in the main validation workflow, so the same five ordinary jobs run on the feature branch and merged main. The guarded tag job still depends on all five and remains main-only. Standalone visual workflow retained for its historical and scoped reruns. No test disabled; latest full workflow must be green before merge.
 
 The explicit visual job alone did not resolve the pre-job rejection at aa24cc4. Identified the YAML plain-scalar hazard in the freeze guard: the literal colon followed by a space in `release: freeze frontend Phase 4` is unsafe inside an unquoted YAML scalar, even with expression-internal quotes. Use a folded YAML scalar for the complete guard; retain its semantics and all required dependencies. Exact-head CI remains required.
+
+## Verified release closure (post-merge documentation)
+
+- PR: [#6](https://github.com/Hamdullah91/event-driven-supply-chain-risk/pull/6), merged via merge commit `a08cbdc46f7955f6fca557618a8519c6d81f79a7`.
+- Exact feature candidate: `72b7f6c5930356ac6f9e4340d765567918d2a73c`, all five validation jobs passed in [49046474163](https://github.com/Hamdullah91/event-driven-supply-chain-risk/actions/runs/49046474163).
+- Merged-main tree `ebfaeb7c36f0dd11608a7fea66a65fac76b4bfe7` identical to tested feature tree. All six jobs passed in run 49046919287. Backend469 + isolated DB4, frontend86 + integrity33, isolated API/browser12, controlled pipeline and visual suites green; npm audit0 at release; one Starlette deprecation warning retained.
+- Annotated tag `frontend-phase4-freeze`, tag object `e330086033612f10f4a334be11eaccf5c61239a4`, peeled commit equals the frozen main SHA. Freeze attestation recorded C40 PASS; retain a private copy because GitHub artifact retention is limited.
+- No alteration to frozen application code, model or graph in this documentation refresh. No mandatory technical gate outstanding. Approved residuals and deferrals, prototype scope and research limitations remain unchanged. No independent third-party certification or university approval is implied.
+
+FINAL RELEASE: MERGED AND FROZEN — PASS WITH APPROVED NON-BLOCKING DEFERRALS.

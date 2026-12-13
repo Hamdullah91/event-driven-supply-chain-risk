@@ -1,6 +1,6 @@
 # Phase 4 graph architecture — design decision record
 
-Status: proposed implementation design aligned with approved specification v2.0; no renderer installed or implemented. Base adb1a2c2cd8822c77a6292416d667cd94cfdda98.
+**Final status: implemented and frozen on 13 December 2026.** Cytoscape.js and Recharts were integrated, the frontend graph acceptance and dependency audits passed, and Phase 4 was merged and tagged. See [final audit](PHASE_4_FINAL_AUDIT.md) and [implementation report](PHASE_4_IMPLEMENTATION_REPORT.md). The sections below are the original design-decision record from base adb1a2c2cd8822c77a6292416d667cd94cfdda98, not a description of current pending work.
 
 ## Preserve the existing architecture
 

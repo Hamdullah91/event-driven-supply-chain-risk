@@ -1,45 +1,23 @@
-# System Architecture Notes
+# System architecture — frozen FYP implementation
 
-## 1. Purpose
+The completed system is Event-Driven Supply Chain Risk Intelligence Using Dynamic Knowledge Graphs, covering semiconductors, EV batteries, and aerospace/electronics. This page describes the implemented architecture at [frontend-phase4-freeze](https://github.com/Hamdullah91/event-driven-supply-chain-risk/tree/frontend-phase4-freeze). The earlier Draw.io files in this directory are historical design artifacts; the text below and the final implementation evidence take precedence where they differ.
 
-The Semiconductor Market Risk & Prediction Engine models semiconductor supply-chain dependencies using a Knowledge Graph and propagates market and geopolitical risk through multi-hop relationships.
+## Data acquisition and processing
 
-## 2. Data Sources
+The batch disclosure platform uses source-specific SEC 10-K/20-F, OpenDART and official investor-relations providers, content-addressed raw storage, HTML/XML/PDF/JSON normalization, and a shared English NLP and graph-ingestion pipeline. The registry determines source routing; scheduled nightly refresh and comprehensive 10-Q coverage are not claimed.
 
-### SEC Filings
+The event pipeline polls financial news at a configurable interval (900 seconds by default when enabled), deduplicates articles, applies a fine-tuned six-class DistilBERT model, extracts/resolves entities, validates associations and persists timestamped Events. Confidence and severity are separate; unresolved associations are not fabricated.
 
-SEC 10-K and 10-Q filings provide historical and baseline information about companies, suppliers, manufacturing relationships, facilities, materials, and dependencies.
+## Knowledge graph and risk engine
 
-### Financial News
+Neo4j stores typed canonical entities, directed relationships, Events and provenance. Structural traversal supports up to three hops; risk transmission uses only directed SUPPLIES edges. Direct H0 exposure is distinct from downstream H1–H3. For downstream paths the engine multiplies event initial risk, dependency weights and distance decay (0.70^(h-1)), keeps the strongest contribution per event, and aggregates distinct events using 1 - product(1 - r_i). PageRank is not the authoritative propagation algorithm. See [risk formulas](../../src/risk/README.md).
 
-Financial and geopolitical news provides incremental events that may change the risk state of entities already represented in the Knowledge Graph.
+## Application and intelligence
 
-## 3. Data Processing
+FastAPI exposes graph, events, risk, ranking, geography, search and agent APIs. Its optional news poller and WebSocket publisher share a backend process. The custom Agent plans requests, generates and validates bounded read-only Cypher where required, inspects graph evidence and returns grounded explanations and canonical paths where supported; it does not learn from previous queries.
 
-The ingestion layer processes SEC filings in batch and financial news through an event-driven pipeline.
+The React/TypeScript client has six integrated workspaces. Cytoscape handles directed Structure and Impact graphs; Recharts handles scoped analytics; TanStack Query owns server state; Zustand owns transient UI state and canonical Inspector references; routing retains explicit graph focus/path context. Backend values remain authoritative. See the [frontend architecture record](../frontend/PHASE_4_GRAPH_ARCHITECTURE.md).
 
-The NLP and transformation layer performs entity extraction, relationship extraction, event extraction, entity resolution, canonicalization, validation, and provenance tracking.
+## Boundaries and verification
 
-## 4. Knowledge Graph
-
-Neo4j stores the validated entities, relationships, events, and associated metadata required for structural reasoning.
-
-## 5. Risk Engine
-
-The graph risk engine performs multi-hop graph traversal and risk propagation using techniques such as BFS, PageRank, path weighting, and graph-based exposure analysis.
-
-## 6. API Layer
-
-FastAPI provides application interfaces for graph queries, risk analysis, event processing, and analytics consumed by the dashboard.
-
-## 7. Dashboard
-
-The dashboard visualizes the Knowledge Graph, risk levels, event timelines, and supply-chain blast radius.
-
-## 8. Event-Driven Flow
-
-A new financial or geopolitical event enters through the news pipeline, is transformed into a validated event representation, updates the Knowledge Graph, triggers graph-based risk propagation, and produces updated risk information for the dashboard.
-
-## 9. Architectural Principle
-
-The system prioritizes deterministic graph structure and validated relationships for risk propagation rather than relying on probabilistic language-model output as the source of truth.
+Docker Compose runs Neo4j; backend/frontend processes run separately. The application is an academic research prototype, not a public production deployment. Real-world calibration, broad supplier coverage, geographic risk aggregation and historical loss prediction remain outside the verified claims. The [final audit](../frontend/PHASE_4_FINAL_AUDIT.md) records the actual model, graph, controlled propagation, native WebSocket, visual, performance and security evidence. No graph records or model weights were changed during the release freeze.
