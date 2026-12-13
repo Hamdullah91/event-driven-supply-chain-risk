@@ -161,3 +161,7 @@ PHASE 4 FINAL ACCEPTANCE: PASS WITH APPROVED NON-BLOCKING DEFERRALS — READY TO
 MERGE: YES (conditional on exact closure-head CI)
 FREEZE: YES (conditional on merged-main CI and attestation)
 FINAL FYP EVALUATION COMPLETE: YES (documented implementation/research evaluation scope only; thesis/defense separate)
+
+### Release workflow configuration correction
+
+GitHub rejected the reusable-workflow configuration at ff78d03 and 82f655c before job creation (no application test ran in those failed workflow runs; exact parser reason not available through connector). Replace the reusable call with the already-proven explicit visual job in the main validation workflow, so the same five ordinary jobs run on the feature branch and merged main. The guarded tag job still depends on all five and remains main-only. Standalone visual workflow retained for its historical and scoped reruns. No test disabled; latest full workflow must be green before merge.
