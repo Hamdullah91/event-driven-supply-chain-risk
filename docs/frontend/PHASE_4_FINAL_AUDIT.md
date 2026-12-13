@@ -84,24 +84,24 @@ Exact verified 0f4a8ce: 462 reproducible backend tests/1 warning, four additiona
 | C20 | Geography | PASS supported; N/A — APPROVED DEFERRAL aggregate | 4E/T15 |
 | C21 | Six integrated pages | PASS hosted | 4F/T23 |
 | C22 | Events styling and semantics | PASS hosted | T07/T23 |
-| C23 | Company workflow | PARTIAL | T02 final actual pagination |
-| C24 | Actual Intelligence | BLOCKED | T16/T17 actual provider |
+| C23 | Company workflow | PASS | Actual owner T02 directory pagination/search, distinct profiles, network, exposure and evidence; af20afb |
+| C24 | Actual Intelligence | PASS (supported scope) | Actual HTTP200, canonical NVIDIA/Samsung edge verified; PARTIAL evidence is truthful; controlled navigation and error/retry |
 | C25 | Real-time preservation | PASS | T19/T20 |
 | C26 | Controlled scenario harness | PASS | T18 |
-| C27 | Isolation, errors, security | PARTIAL | T21/T22 and hosted build scan pass; actual configured secret scan pending |
-| C28 | Responsive | PASS hosted | T23 |
-| C29 | Accessibility | PASS tested scope | T24 |
-| C30 | Performance/stress | PARTIAL | T25 final local repeats and 4I timing residuals |
-| C31 | Bundle/dependency/request bounds | PASS hosted | npm audit0, build and benchmark; no exhaustive security guarantee |
+| C27 | Isolation, errors, security | PASS (tested boundary) | Owner targeted rotation 14afd8f, old auth rejected; 3 canaries zero hits, final 94/36 asset scan zero findings; error and demo isolation verified |
+| C28 | Responsive | PASS | Actual six-width visual matrix, 71 live captures; hosted demo regression |
+| C29 | Accessibility | PASS (tested scope) | 13,762 text and 4,394 accessible control observations, no measured failures; not certification |
+| C30 | Performance/stress | PARTIAL — owner disposition required | Final local benchmarks and lifecycle recorded; dense timing goals missed; not a failed core graph behavior |
+| C31 | Bundle/dependency/request bounds | PASS (tested scope) | JS382.38/117.08 kB gzip, CSS52.45/9.20, audit0, bounded requests and disposal |
 | C32 | Existing regression suite | PASS hosted | 33 integrity, 86 frontend tests |
-| C33 | New Phase 4 tests | PASS hosted | 462 reproducible backend and 4 isolated legacy DB, frontend and browser suites |
-| C34 | Mandatory browser/visual | PARTIAL | T01–25 register; local/provider and visual review pending |
+| C33 | New Phase 4 tests | PASS at 14afd8f; added T13 check pending | 469 reproducible backend, four isolated legacy DB, frontend and browser suites |
+| C34 | Mandatory browser/visual | PARTIAL — final supplemental T13 hosted browser case pending | Final owner actual matrix, provider and all measured visual checks passed; separate component transition coverage; explicit combined browser case added |
 | C35 | Actual pipeline/WS proof | PASS controlled | T18/T19; native socket |
-| C36 | Runtime dependencies/full tests | PARTIAL | Hosted green, model tests only exclusion, actual local model/provider pending |
-| C37 | Exact-head CI/clean tree | PARTIAL | 0f4a8ce green; later exact-head runs and owner synchronized clean tree required |
-| C38 | Final system evaluation | PARTIAL | Offline evaluation reproduced, actual graph/model/latency pending |
-| C39 | Documentation/demo/thesis | PARTIAL | Reports and reproduction ready, final local evidence to incorporate |
-| C40 | Independent approval/merge/freeze | BLOCKED | No mandatory gate waived; owner approval then merged-main verification and tag |
+| C36 | Runtime dependencies/full tests | PASS (documented split) | Hosted 469+4, local trained model/evaluation and real provider, build/lint/audit passed; warning/exclusions recorded |
+| C37 | Exact-head CI/clean tree | PASS at 14afd8f; new test/docs CI pending | Run 49044782511 all four jobs, owner clean tree; af20afb runtime visual CI and actual acceptance |
+| C38 | Final system evaluation | PASS | Actual model/graph/Agent/latency and controlled NLP/math/WS results recorded; research limitations explicit |
+| C39 | Documentation/demo/thesis evidence | PASS (evidence package) | Final audit, acceptance register, milestone reports and reproducible evaluation/defense instructions |
+| C40 | Independent approval/merge/freeze | BLOCKED | Final supplemental exact-head CI, owner disposition and independent audit approval before merge; verify merged main before tag |
 
 ## 5. Reproduction and final defense
 
@@ -134,3 +134,14 @@ Owner execution at 2259c29 stopped before credential entry with generic RuntimeE
 ### Local canary proof and generated-credential option
 
 Owner's two local attempts at 9e5a574 authenticated successfully, matched the accepted graph fingerprint, and produced byte-identical production assets using three replaced secret canaries. Zero canary occurrences; the original literal appeared three times in both builds. This supports an incidental public string match rather than environment-dependent secret injection in the tested build; it does not make the old credential safe. Both attempts stopped before rotation at manual password/configuration validation with ValueError (precise cause not established). Add explicit --rotate --generate mode to create a cryptographically random local password without typing/confirmation, validate dotenv round trip including UTF-8 BOM, preserve recovery configuration if rollback cannot be confirmed, and report static input errors. Generated value is never printed or uploaded; saved in ignored root .env. Existing PowerShell environment may retain the old value; clear Neo4j overrides in that terminal after a successful targeted check and restart any existing application processes. No further broad acceptance tests required. Exact security gate remains open until successful rotation and final scan/fingerprint evidence. 9e5a574 all four CI jobs passed, including disposable rotation.
+
+
+## Final targeted security remediation — PASS at 14afd8f
+
+Owner terminal output verified 13 December 2026 (PKT). Original acceptance SHA af20afb913460f88ab180e00742c21c2b1263b1d retained; diagnostic SHA 14afd8f7da2f64ae21c5efcd675501f3899df2fc. The script generated the replacement credential locally, saved it in the ignored .env, authenticated with it and rejected the previous credential. The owner cleared the stale PowerShell password override. Three replaced secret canaries had zero matches; original and independent assets byte-identical; previous literal appeared three times in both builds. Final asset audit PASS, 94 total/36 text assets, three configured secret names checked, findings empty, zero canary matches. This supports an incidental public literal match under the tested build; no exhaustive security certification. No old or new credential stored in repository or evidence. Final read-only graph audit exit0, identical before/after SHA40c5806916c995ecbce0cc0c2c557e16035bb58b66d8d3fbd3b2f3946a4cb16f, 101 nodes/119 relationships, clean tree. Security gate C27 passes at tested boundary. Final targeted report supplied via terminal text (not a new evidence ZIP); generated report retained locally. Application runtime source unchanged since af20afb; post-acceptance changes concern tests, documentation, build scan, local security tooling and Compose configuration. Run [49044782511](https://github.com/Hamdullah91/event-driven-supply-chain-risk/actions/runs/49044782511) at 14afd8f all four jobs passed: 469 reproducible backend tests/one Starlette warning, four disposable legacy database tests, isolated password rotation passed, 86 frontend unit/33 integrity, three renderer + four synthetic perf, eleven isolated browser + three benchmark/lifecycle and one controlled Event pipeline. Runtime visual workflow 49039171040 passed on af20afb; 71 actual visual captures in recovered archive. Do not rerun the owner's full suite.
+
+## Remaining release disposition (supersedes earlier open local-evidence statements)
+
+All owner-environment technical checks now pass at the measured functional/security scope. T02/T16/T17/T23 and C23/C24/C27/C28/C29/C36/C38/C39 updated using recovered actual evidence. Final local performance is measured and recorded, not silently passed: actual Overview 693.2ms; depths 1/2/3 median readiness 1264.7/1570.5/1761.9ms, selection 40.9/68.7/91.8ms. Depth2 p95 readiness2661.4ms; synthetic A/B selection105.1/256ms, readiness1761.8/2408.6ms, combined layout sync373/929.1ms (actual layout.run209.1/489.6ms). Residual P1 performance goals not hard correctness guarantees; no thresholds lowered. Compare 4I measured actual and synthetic results; regression causes not independently established. Optional P2 exports and minimap not implemented; approval to defer needed, geographic aggregate already approved. T13 was covered by layered evidence; supplemental hosted real browser route-history/focus/reload test added to close the explicit subcase enumeration, no local rerun or runtime code change. Final CI and explicit approval of residuals/deferrals and independent final audit required before merge/freeze. 4K-01/03/04 tested scope passes; 4K-02/05 await supplemental CI and release disposition. Main and Phase3 tag unchanged.
+
+PHASE 4 FINAL ACCEPTANCE: INCOMPLETE — REQUIRED VERIFICATION REMAINS
