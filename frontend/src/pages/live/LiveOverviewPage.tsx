@@ -15,7 +15,7 @@ const utc=(value:string)=>{const date=new Date(value);return Number.isFinite(dat
 const errorText=(error:unknown)=>error instanceof Error?error.message:"Unknown backend error.";
 function State({text,error=false}:{text:string;error?:boolean}){return <div className="live-overview-state" role={error?"alert":"status"}>{text}</div>;}
 
-export function LiveOverviewPage(){
+export function LiveOverviewPage({ onStartDemo, demoBusy = false, demoError = "" }: { onStartDemo?: (controlled: boolean) => void; demoBusy?: boolean; demoError?: string } = {}){
   const navigate=useNavigate();
   const events=useEvents(5,0),companies=useCompanies({limit:1,offset:0}),ranking=useRiskRanking({maxHops:3,limit:5,offset:0});
   const health=useDetailedHealth(),stream=useRiskStream();
@@ -32,7 +32,7 @@ export function LiveOverviewPage(){
   const impactUrl=(id:string,target?:string,path?:string)=>"/network?mode=impact&focusType=Event&focusId="+encodeURIComponent(id)+"&eventId="+encodeURIComponent(id)+"&maxHops=3"+(target?"&targetId="+encodeURIComponent(target):"")+(path?"&pathId="+encodeURIComponent(path):"");
   const refetch=()=>{void Promise.allSettled([events.refetch(),companies.refetch(),ranking.refetch(),health.refetch(),...(chosen?[spotlight.refetch()]:[]),...(overlapping?[criticalRanking.refetch()]:[])]);};
   return <div className="overview-page">
-    <header className="overview-header"><div><div className="overview-title-row"><span className="metadata-text">SUPPLY CHAIN RISK OVERVIEW</span><span className="demo-badge">LIVE DATA</span></div><h1 className="page-title">Current disruption and exposure intelligence</h1><p className="body-text overview-subtitle">Monitor detected disruptions, current model exposure and graph-backed propagation. Research-graph scope, not financial loss forecasts.</p></div><Button variant="secondary" disabled={events.isFetching||ranking.isFetching||companies.isFetching||health.isFetching} onClick={refetch}>Refresh overview</Button></header>
+    <header className="overview-header"><div><div className="overview-title-row"><span className="metadata-text">SUPPLY CHAIN RISK OVERVIEW</span><span className="demo-badge">LIVE DATA</span></div><h1 className="page-title">Current disruption and exposure intelligence</h1><p className="body-text overview-subtitle">Monitor detected disruptions, current model exposure and graph-backed propagation. Research-graph scope, not financial loss forecasts.</p></div><div className="guided-demo-launch"><Button variant="secondary" disabled={events.isFetching||ranking.isFetching||companies.isFetching||health.isFetching} onClick={refetch}>Refresh overview</Button>{onStartDemo && <><Button variant="primary" disabled={demoBusy} onClick={() => onStartDemo(false)}>Start Guided Demo</Button><Button variant="secondary" disabled={demoBusy} onClick={() => onStartDemo(true)}>Controlled 3-hop demo</Button></>}</div></header>{demoError && <State error text={demoError}/> }
     <section className="overview-metrics" aria-label="Overview metrics">
       <MetricCard label="Known Companies" value={companies.isError?"N/A":companies.data?.count??"—"} detail="Total Company records." status={<Database size={14}/>}/>
       <MetricCard label="Detected Event Records" value={events.isError?"N/A":events.data?.count??"—"} detail="Persisted Events, all time. Active count unavailable." status={<RadioTower size={14}/>}/>

@@ -12,11 +12,11 @@ import { useDetailedHealth,useAgentQuery } from "../../query/hooks";
 import "../IntelligencePage.css";
 import "./LiveIntelligencePage.css";
 
-export function LiveIntelligencePage() {
+export function LiveIntelligencePage({ initialQuestion = "" }: { initialQuestion?: string } = {}) {
   const navigate = useNavigate();
   const agent = useAgentQuery();
   const health=useDetailedHealth();
-  const [question, setQuestion] = useState("");
+  const [question, setQuestion] = useState(initialQuestion);
   const [submittedQuestion, setSubmittedQuestion] = useState<string | null>(null);
   const canSubmit = question.trim().length > 0 && question.trim().length <= 2000 && !agent.isPending;
 
