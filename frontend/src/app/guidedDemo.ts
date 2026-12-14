@@ -20,7 +20,7 @@ export function verifyGuidedScenario(event: SupplyChainEvent, impact: ImpactAnal
   if (!path || path.nodes[0]?.id !== sourceId || path.nodes.at(-1)?.id !== targetId || path.nodes.length !== target.hop + 1) return;
   return { eventId: event.eventId, targetId, pathId: target.pathId, targetName: target.company.name,
     sourceName: origin.company.name, controlled,
-    question: "Why is " + target.company.name + " exposed to risk from the " + origin.company.name + " facility outage?" };
+    question: controlled ? "" : "What supply chain dependencies connect NVIDIA and TSMC?" };
 }
 
 async function resolveCompany(query: string, matches: (name: string) => boolean): Promise<string> {

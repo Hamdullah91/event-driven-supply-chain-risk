@@ -14,7 +14,7 @@ describe("guided demo",()=>{
     const params=new URLSearchParams(steps[1].url.split("?")[1]);
     expect(params.get("targetId")).toBe("nvidia"); expect(params.get("pathId")).toBe("path &1"); expect(params.get("maxHops")).toBe("3");
     expect(steps[2].url).toContain("companyId=nvidia");
-    expect(scenario.question).toContain("NVIDIA");
+    expect(scenario.question).toBe("What supply chain dependencies connect NVIDIA and TSMC?");
   });
   it("rejects mismatched, zero, and controlled data for the stored-event tour",()=>{
     expect(verifyGuidedScenario(event,{...impact,origin:{...impact.origin,id:"other"}},"tsmc","nvidia",false)).toBeUndefined();
