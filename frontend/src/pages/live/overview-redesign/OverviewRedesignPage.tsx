@@ -6,12 +6,17 @@ import { Link } from "react-router-dom";
  */
 export function OverviewRedesignPage() {
   return (
-    <section aria-labelledby="overview-redesign-heading" data-testid="overview-redesign-preview">
-      <p>Experimental preview · No live Overview data</p>
-      <h1 id="overview-redesign-heading">Overview redesign</h1>
-      <p>The isolated workspace is ready for the proposed visual prototype.</p>
-      <p>The existing Overview and all other workspaces remain available.</p>
-      <Link to="/overview">Return to current Overview</Link>
+    <section className="overview-redesign-preview" aria-labelledby="overview-redesign-heading" data-testid="overview-redesign-preview">
+      <header className="redesign-preview-heading">
+        <span className="redesign-preview-label">Experimental preview · No live Overview data</span>
+        <h1 id="overview-redesign-heading">Overview redesign</h1>
+        <p>Precision Light · Research graph workspace</p>
+      </header>
+      <section className="redesign-preview-panel" aria-label="Preview status">
+        <h2>Visual foundation</h2>
+        <p>Horizontal navigation and the scoped Precision Light visual system. Overview analytical components will be added in the next implementation stage.</p>
+        <Link to="/overview">Return to current Overview</Link>
+      </section>
     </section>
   );
 }
