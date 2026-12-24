@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 
 // Synthetic, isolated browser acceptance. No real backend or database writes.
-test("overview redesign is opt-in and the existing Overview remains available", async ({ page }) => {
+test("overview redesign is opt-in and the existing Overview remains available", async ({ page }, testInfo) => {
   await page.routeWebSocket("**/risk-stream", socket => {
     socket.send(JSON.stringify({ type: "connection.established", message: "isolated preview test" }));
   });
@@ -25,11 +25,40 @@ test("overview redesign is opt-in and the existing Overview remains available", 
   await expect(page.getByRole("region", { name: "Overview metrics" })).toHaveCount(0);
   expect(previewRequests.filter(path => path !== "/api/v1/health/detailed")).toEqual([]);
 
+  const shell = page.locator(".overview-redesign-shell");
+  const nav = page.getByRole("navigation", { name: "Primary navigation" });
+  await expect(shell).toBeVisible();
+  await expect(page.locator(".app-sidebar")).toHaveCount(0);
+  await expect(nav.getByRole("button", { name: "Overview", exact: true })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("textbox", { name: "Global entity search" })).toBeVisible();
+  await expect(page.locator(".topbar-status")).toBeVisible();
+  await expect(shell).toHaveCSS("background-color", "rgb(244, 246, 249)");
+  await expect(page.locator(".app-topbar")).toHaveCSS("background-color", "rgb(255, 255, 255)");
+  await expect(nav.getByRole("button", { name: "Overview", exact: true })).toHaveCSS("color", "rgb(29, 78, 216)");
+  for (const name of ["Overview", "Events", "Network", "Companies", "Risk Analysis", "Intelligence"]) {
+    await expect(nav.getByRole("button", { name, exact: true })).toHaveCount(1);
+  }
+  for (const [width, height] of [[1440, 900], [1920, 1080], [1280, 720], [1024, 768], [768, 1024], [390, 844]]) {
+    await page.setViewportSize({ width, height });
+    await expect(page.getByRole("heading", { name: "Overview redesign", exact: true })).toBeVisible();
+    const dimensions = await page.evaluate(() => ({
+      scroll: document.documentElement.scrollWidth,
+      width: document.documentElement.clientWidth,
+    }));
+    expect(dimensions.scroll, `document overflow at ${width}x${height}`).toBeLessThanOrEqual(dimensions.width);
+    await expect(page.getByRole("textbox", { name: "Global entity search" })).toBeVisible();
+    await expect(page.locator(".topbar-status")).toBeVisible();
+    await page.screenshot({ path: testInfo.outputPath(`precision-light-${width}x${height}.png`), fullPage: true });
+  }
+  await page.setViewportSize({ width: 1440, height: 900 });
+
   inPreview = false;
   await page.getByRole("link", { name: "Return to current Overview" }).click();
   await expect(page).toHaveURL(/#\/overview$/);
   await expect(page.getByRole("region", { name: "Overview metrics" })).toBeVisible();
   await expect(page.getByTestId("overview-redesign-preview")).toHaveCount(0);
+  await expect(page.locator(".overview-redesign-shell")).toHaveCount(0);
+  await expect(page.locator(".app-sidebar")).toBeVisible();
 
   await page.goBack();
   await expect(page.getByTestId("overview-redesign-preview")).toBeVisible();
