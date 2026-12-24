@@ -1,0 +1,63 @@
+name: Overview redesign validation
+
+on:
+  push:
+    branches: [feat/frontend-redesign-overview]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  baseline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 77126b5b3ddf8428dce9cb7a33ba213a37765c5c
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+      - run: npx --no-install playwright test --list
+
+  candidate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+      - run: npx --no-install playwright test --list
+      - run: npx playwright install --with-deps chromium
+      - name: Isolated browser verification
+        env:
+          PHASE4_FIXTURE_CI: "1"
+          PHASE4_BROWSER_CHANNEL: chromium
+          PHASE4_PLAYWRIGHT_OUTPUT: ${{ runner.temp }}/overview-redesign-browser
+        run: npx --no-install playwright test e2e/overview-redesign-isolation.pw.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: overview-redesign-browser
+          path: ${{ runner.temp }}/overview-redesign-browser
+          if-no-files-found: ignore
