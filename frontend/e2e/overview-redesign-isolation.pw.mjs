@@ -22,7 +22,7 @@ test("overview redesign is opt-in and the existing Overview remains available", 
   await expect(page.getByTestId("overview-redesign-preview")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Overview redesign", exact: true })).toBeVisible();
   await expect(page.getByText("Experimental preview · No live Overview data")).toBeVisible();
-  await expect(page.getByRole("region", { name: "Overview metrics" })).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Overview metrics", exact: true })).toHaveCount(0);
   expect(previewRequests.filter(path => path !== "/api/v1/health/detailed")).toEqual([]);
 
   const shell = page.locator(".overview-redesign-shell");
@@ -84,7 +84,7 @@ test("overview redesign is opt-in and the existing Overview remains available", 
   inPreview = false;
   await page.getByRole("link", { name: "Return to current Overview" }).click();
   await expect(page).toHaveURL(/#\/overview$/);
-  await expect(page.getByRole("region", { name: "Overview metrics" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Overview metrics", exact: true })).toBeVisible();
   await expect(page.getByTestId("overview-redesign-preview")).toHaveCount(0);
   await expect(page.locator(".overview-redesign-shell")).toHaveCount(0);
   await expect(page.locator(".app-sidebar")).toBeVisible();
