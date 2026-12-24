@@ -24,11 +24,12 @@ export const previewRanking: readonly { id: string; name: string; score: number;
   { id: "fixture-b", name: "Example Chip Design", score: 0.6, band: "HIGH" },
   { id: "fixture-e", name: "Example Materials", score: 0.5, band: "HIGH" },
   { id: "fixture-c", name: "Example Module Assembly", score: 0.336, band: "MEDIUM" },
+  { id: "fixture-f", name: "Example Components", score: 0.25, band: "MEDIUM" },
   { id: "fixture-d", name: "Example Vehicle Systems", score: 0.18816, band: "LOW" },
 ];
 export const previewIndustry = [
   { name: "Semiconductors", counts: [0, 0, 0, 1, 1] },
-  { name: "EV batteries", counts: [1, 1, 0, 1, 0] },
+  { name: "EV batteries", counts: [0, 1, 1, 1, 0] },
   { name: "Aerospace / electronics", counts: [0, 0, 1, 0, 0] },
 ] as const;
 export const previewMetrics = [
