@@ -52,6 +52,35 @@ test("overview redesign is opt-in and the existing Overview remains available", 
   }
   await page.setViewportSize({ width: 1440, height: 900 });
 
+  const metrics = page.getByRole("region", { name: "Fixture overview metrics" });
+  const brief = page.getByRole("region", { name: "Selected disruption" });
+  const queue = page.getByRole("region", { name: "Recent disruptions" });
+  const exposure = page.getByRole("region", { name: "Selected-event exposure" });
+  const aggregate = page.getByRole("region", { name: "Current company risk" });
+  await expect(metrics).toBeVisible();
+  await expect(brief).toContainText("Facility outage");
+  await expect(exposure).toContainText("Example Vehicle Systems");
+  const aggregateText = await aggregate.innerText();
+  await queue.getByRole("button", { name: /Sparse scenario/ }).click();
+  await expect(page).toHaveURL(/eventId=fixture-sparse/);
+  await expect(brief).toContainText("Supply disruption");
+  await expect(exposure).toContainText("Example Materials");
+  await expect(exposure).not.toContainText("Example Vehicle Systems");
+  await expect(aggregate).toHaveText(aggregateText);
+  await page.screenshot({ path: testInfo.outputPath("sparse-fixture.png"), fullPage: true });
+  await queue.getByRole("button", { name: /regulatory report/ }).click();
+  await expect(exposure).toContainText("No fixture targets returned.");
+  await expect(brief).toContainText("N/A");
+  await page.goBack();
+  await expect(brief).toContainText("Supply disruption");
+  await page.goBack();
+  await expect(brief).toContainText("Facility outage");
+  await expect(page.locator(".redesign-system")).not.toHaveAttribute("open", "");
+  await page.getByText("System details", { exact: true }).click();
+  await expect(page.locator(".redesign-system")).toHaveAttribute("open", "");
+  await page.getByText("System details", { exact: true }).click();
+  expect(previewRequests.filter(path => path !== "/api/v1/health/detailed")).toEqual([]);
+
   inPreview = false;
   await page.getByRole("link", { name: "Return to current Overview" }).click();
   await expect(page).toHaveURL(/#\/overview$/);
