@@ -1,6 +1,7 @@
 import { Link, useSearchParams } from "react-router-dom";
 import type { ReactNode } from "react";
 import { PropagationPreview } from "./PropagationPreview";
+import { LiveOverviewRedesign } from "./LiveOverviewRedesign";
 import { previewEvents, previewIndustry, previewMetrics, previewRanking, type PreviewEvent } from "./overviewFixtures";
 
 function Panel({ title, note, children, className = "" }: { title: string; note?: string; children: ReactNode; className?: string }) {
@@ -65,7 +66,7 @@ function IndustryContext() {
     </tbody></table></div>
   </Panel>;
 }
-export function OverviewRedesignPage() {
+function FixtureOverview() {
   const [params, setParams] = useSearchParams();
   const id = params.get("eventId");
   const event = id === null ? previewEvents[0] : previewEvents.find(item => item.id === id);
@@ -84,4 +85,10 @@ export function OverviewRedesignPage() {
     <IndustryContext/>
     <details className="redesign-preview-panel redesign-system"><summary>System details</summary><p>Isolated fixture workspace. No live Overview data or provider health is represented by these components. The shared header reports its own connection state.</p></details>
   </section>;
+}
+
+// Live data is the default. Explicit fixture mode is isolated, never a fallback.
+export function OverviewRedesignPage() {
+  const [params] = useSearchParams();
+  return params.get("fixture") === "1" ? <FixtureOverview/> : <LiveOverviewRedesign/>;
 }
