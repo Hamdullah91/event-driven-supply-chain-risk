@@ -60,13 +60,14 @@ test("overview redesign is opt-in and the existing Overview remains available", 
   await expect(metrics).toBeVisible();
   await expect(brief).toContainText("Facility outage");
   await expect(exposure).toContainText("Example Vehicle Systems");
-  const aggregateText = await aggregate.innerText();
+  const aggregateText = await aggregate.locator(".redesign-rank-row").allTextContents();
+  expect(aggregateText).toHaveLength(5);
   await queue.getByRole("button", { name: /Sparse scenario/ }).click();
   await expect(page).toHaveURL(/eventId=fixture-sparse/);
   await expect(brief).toContainText("Supply disruption");
   await expect(exposure).toContainText("Example Materials");
   await expect(exposure).not.toContainText("Example Vehicle Systems");
-  await expect(aggregate).toHaveText(aggregateText);
+  await expect.poll(() => aggregate.locator(".redesign-rank-row").allTextContents()).toEqual(aggregateText);
   await page.screenshot({ path: testInfo.outputPath("sparse-fixture.png"), fullPage: true });
   await queue.getByRole("button", { name: /regulatory report/ }).click();
   await expect(exposure).toContainText("No fixture targets returned.");
