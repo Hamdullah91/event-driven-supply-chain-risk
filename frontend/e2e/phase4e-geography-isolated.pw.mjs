@@ -97,9 +97,15 @@ test("isolated actual geography: complete bounded data, city markers, canonical 
   await writeFile(testInfo.outputPath("phase4e-isolated.json"),JSON.stringify({mode:"actual isolated Neo4j, synthetic geography",data,errors,external,geoRequests},null,2));
 });
 test("offline map module failure preserves actual geographic tables",async({page})=>{
-  await page.route("**/src/geography/GeoMap.tsx*",r=>r.abort());
+  // Vite serves source modules in dev and hashed chunks in production preview.
+  const blocked=[];
+  await page.route(url=>/\/src\/geography\/GeoMap\.tsx$|\/assets\/GeoMap-[^/]+\.js$/.test(url.pathname),r=>{
+    blocked.push(r.request().url());
+    return r.abort();
+  });
   await page.goto(route);
   await expect(page.getByText("Map renderer unavailable. All geographic context remains available in the tables.")).toBeVisible();
+  expect(blocked.length,"Map module request must actually be intercepted").toBeGreaterThan(0);
   await expect(page.getByRole("table",{name:"Facility geographic context"}).locator("tbody tr")).toHaveCount(6);
   await expect(page.getByRole("table",{name:"Event occurrence geography"}).locator("tbody tr")).toHaveCount(4);
 });
