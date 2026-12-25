@@ -54,7 +54,7 @@ jobs:
           PHASE4_FIXTURE_CI: "1"
           PHASE4_BROWSER_CHANNEL: chromium
           PHASE4_PLAYWRIGHT_OUTPUT: ${{ runner.temp }}/overview-redesign-browser
-        run: npx --no-install playwright test e2e/overview-redesign-isolation.pw.mjs
+        run: npx --no-install playwright test e2e/overview-redesign-isolation.pw.mjs e2e/phase4b-renderer.pw.mjs e2e/phase4i-performance.pw.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -111,7 +111,7 @@ jobs:
         working-directory: frontend
         env:
           PHASE4_PLAYWRIGHT_OUTPUT: ${{ runner.temp }}/overview-live-browser
-        run: npx --no-install playwright test e2e/overview-redesign-live.pw.mjs
+        run: npx --no-install playwright test e2e/overview-redesign-live.pw.mjs e2e/phase4c-isolated.pw.mjs e2e/phase4d-analytics-isolated.pw.mjs e2e/phase4e-geography-isolated.pw.mjs e2e/phase4e-live.pw.mjs e2e/phase4f-product.pw.mjs e2e/phase4h-contracts.pw.mjs e2e/phase4k-release.pw.mjs e2e/phase4j-visual.pw.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
