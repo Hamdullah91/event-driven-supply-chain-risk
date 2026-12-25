@@ -1,5 +1,6 @@
 import { Link, useSearchParams } from "react-router-dom";
 import type { ReactNode } from "react";
+import { PropagationPreview } from "./PropagationPreview";
 import { previewEvents, previewIndustry, previewMetrics, previewRanking, type PreviewEvent } from "./overviewFixtures";
 
 function Panel({ title, note, children, className = "" }: { title: string; note?: string; children: ReactNode; className?: string }) {
@@ -40,20 +41,11 @@ function RecentDisruptions({ event, select }: { event: PreviewEvent | undefined;
     </button>)}</div>
   </Panel>;
 }
-function PropagationPlaceholder({ event }: { event: PreviewEvent | undefined }) {
-  return <Panel title="Propagation preview" note="Fixture hop distribution. Directed paths and interactions are added in Step 5.">
-    <div className="redesign-hop-grid">{([0, 1, 2, 3] as const).map(hop => <div key={hop}>
-      <h3>H{hop} <small>{hop === 0 ? "Direct" : "Potential"}</small></h3>
-      {event?.targets.some(target => target.hop === hop) ? event.targets.filter(target => target.hop === hop).map(target => <div className="redesign-hop-node" key={target.id}>{target.name}<small>{target.score.toFixed(3)}</small></div>) : <p>No returned targets</p>}
-    </div>)}</div>
-    <p className="redesign-panel-note">No live paths or graph evidence are represented in this prototype.</p>
-  </Panel>;
-}
-function EventExposureTable({ event }: { event: PreviewEvent | undefined }) {
+function EventExposureTable({ event, onSelect }: { event: PreviewEvent | undefined; onSelect: (id: string) => void }) {
   const targets = [...(event?.targets ?? [])].sort((a, b) => b.score - a.score || a.id.localeCompare(b.id));
   return <Panel title="Selected-event exposure" note={Math.min(5, targets.length) + " of " + targets.length + " fixture targets · modeled event risk"}>
-    {targets.length ? <div className="redesign-table-wrap"><table><thead><tr><th>Company</th><th>Hop</th><th>Score</th><th>Evidence</th></tr></thead><tbody>
-      {targets.slice(0, 5).map(target => <tr key={target.id}><th scope="row">{target.name}</th><td>H{target.hop}</td><td>{target.score.toFixed(3)}</td><td>Fixture only</td></tr>)}
+    {targets.length ? <div className="redesign-table-wrap"><table><thead><tr><th>Company</th><th>Hop</th><th>Score</th><th>Explain</th></tr></thead><tbody>
+      {targets.slice(0, 5).map(target => <tr key={target.id}><th scope="row">{target.name}</th><td>H{target.hop}</td><td>{target.score.toFixed(3)}</td><td><button type="button" className="redesign-explain" onClick={() => onSelect(target.id)} aria-label={"Explain " + target.name}>Explain</button></td></tr>)}
     </tbody></table></div> : <p>No fixture targets returned.</p>}
   </Panel>;
 }
@@ -77,7 +69,8 @@ export function OverviewRedesignPage() {
   const [params, setParams] = useSearchParams();
   const id = params.get("eventId");
   const event = id === null ? previewEvents[0] : previewEvents.find(item => item.id === id);
-  const select = (eventId: string) => setParams(previous => { const next = new URLSearchParams(previous); next.set("eventId", eventId); return next; });
+  const select = (eventId: string) => setParams(previous => { const next = new URLSearchParams(previous); next.set("eventId", eventId); next.delete("targetId"); return next; });
+  const selectTarget = (targetId: string) => setParams(previous => { const next = new URLSearchParams(previous); next.set("targetId", targetId); return next; }, { replace: true });
   return <section className="overview-redesign-preview" aria-labelledby="overview-redesign-heading" data-testid="overview-redesign-preview">
     <header className="redesign-preview-heading redesign-page-header">
       <div><span className="redesign-preview-label">Experimental preview · No live Overview data</span>
@@ -86,8 +79,8 @@ export function OverviewRedesignPage() {
     </header>
     <OverviewMetrics/>
     <DisruptionBrief event={event}/>
-    <div className="redesign-core-grid"><RecentDisruptions event={event} select={select}/><PropagationPlaceholder event={event}/></div>
-    <div className="redesign-rank-grid"><EventExposureTable event={event}/><CurrentRiskRanking/></div>
+    <div className="redesign-core-grid"><RecentDisruptions event={event} select={select}/><PropagationPreview event={event} targetId={params.get("targetId")} onSelect={selectTarget}/></div>
+    <div className="redesign-rank-grid"><EventExposureTable event={event} onSelect={selectTarget}/><CurrentRiskRanking/></div>
     <IndustryContext/>
     <details className="redesign-preview-panel redesign-system"><summary>System details</summary><p>Isolated fixture workspace. No live Overview data or provider health is represented by these components. The shared header reports its own connection state.</p></details>
   </section>;
