@@ -18,7 +18,7 @@ test("overview redesign is opt-in and the existing Overview remains available", 
     return route.fulfill({ status: 503, json: { detail: "Intentional isolation: no live data" } });
   });
 
-  await page.goto("/#/overview-redesign");
+  await page.goto("/#/overview-redesign?fixture=1");
   await expect(page.getByTestId("overview-redesign-preview")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Overview redesign", exact: true })).toBeVisible();
   await expect(page.getByText("Experimental preview · No live Overview data")).toBeVisible();
