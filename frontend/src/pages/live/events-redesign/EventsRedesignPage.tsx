@@ -49,7 +49,7 @@ export function EventsRedesignPage() {
       <nav className="ov-nav" aria-label="Primary navigation" data-open={menuOpen ? "true":"false"}>
         {HEADER_DESTINATIONS.map(dest=><a key={dest.key} className="ov-nav-link" aria-current={dest.key==="events"?"page":undefined} href={experimentNavHref(dest,context.scenario)}>{dest.label}</a>)}
       </nav>
-      <div className="ov-header-tools"><div className="ov-fixture-pill"><span>Fixture:</span><select className="ov-fixture-select" aria-label="Prototype scenario" value={context.scenario} onChange={e=>chooseScenario(resolveScenarioKey(e.target.value))}><option value="h3-controlled">H3 flow</option><option value="sparse">Sparse</option><option value="empty">Empty</option></select></div></div>
+      <div className="ov-header-tools"><a className="ov-btn" href="#/experiment/live/events">Live data</a><div className="ov-fixture-pill"><span>Fixture:</span><select className="ov-fixture-select" aria-label="Prototype scenario" value={context.scenario} onChange={e=>chooseScenario(resolveScenarioKey(e.target.value))}><option value="h3-controlled">H3 flow</option><option value="sparse">Sparse</option><option value="empty">Empty</option></select></div></div>
     </header>
     <main className="ov-workspace">
       <div className="ov-container ev2-container">
