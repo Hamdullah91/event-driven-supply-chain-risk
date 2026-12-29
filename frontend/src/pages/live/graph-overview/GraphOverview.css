@@ -1,0 +1,764 @@
+/* Full-bleed Cytoscape Network <-> Animated Linear DAG Morph Overview.
+ * Scoped strictly to .go-shell so #/ and #/experiment/overview stay untouched.
+ */
+
+.go-shell {
+  --go-canvas: #f8fafc;
+  --go-surface: #ffffff;
+  --go-glass: rgba(255, 255, 255, 0.88);
+  --go-subtle: #f1f5f9;
+  --go-ink: #0f172a;
+  --go-secondary: #475569;
+  --go-muted: #526277;
+  --go-line: #e2e8f0;
+  --go-line-strong: #cbd5e1;
+  --go-accent: #1d4ed8;
+  --go-accent-soft: #eff6ff;
+
+  --go-critical: #be123c;
+  --go-critical-soft: #fff1f2;
+  --go-high: #c2410c;
+  --go-high-soft: #fff7ed;
+  --go-medium: #a16207;
+  --go-medium-soft: #fefce8;
+  --go-low: #0f766e;
+  --go-low-soft: #f0fdfa;
+
+  /* Strict 5-size type scale */
+  --go-xs: 12px;
+  --go-sm: 13px;
+  --go-base: 15px;
+  --go-lg: 18px;
+  --go-xl: 28px;
+
+  --go-font: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+
+  height: 100svh;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  background: var(--go-canvas);
+  color: var(--go-ink);
+  font-family: var(--go-font);
+  font-size: var(--go-sm);
+  line-height: 1.45;
+  overflow: hidden;
+}
+
+.go-shell *,
+.go-shell *::before,
+.go-shell *::after {
+  box-sizing: border-box;
+}
+
+.go-num {
+  font-variant-numeric: tabular-nums slashed-zero;
+}
+
+.go-shell :is(a, button, input, select):focus-visible {
+  outline: 2px solid var(--go-accent);
+  outline-offset: 2px;
+}
+
+/* ── Top Bar (56px) ──────────────────────────────────────────────────── */
+.go-header {
+  height: 56px;
+  flex-shrink: 0;
+  padding: 0 20px;
+  background: var(--go-surface);
+  border-bottom: 1px solid var(--go-line);
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  z-index: 40;
+}
+
+.go-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font-size: var(--go-base);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--go-ink);
+  text-decoration: none;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.go-brand-mark {
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  background: var(--go-ink);
+  color: #ffffff;
+  font-size: var(--go-xs);
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.go-nav {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.go-nav::-webkit-scrollbar {
+  display: none;
+}
+
+.go-nav-link {
+  padding: 6px 10px;
+  border-radius: 6px;
+  font-size: var(--go-sm);
+  font-weight: 500;
+  color: var(--go-secondary);
+  text-decoration: none;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.go-nav-link:hover {
+  background: var(--go-subtle);
+  color: var(--go-ink);
+}
+
+.go-nav-link[aria-current="page"] {
+  background: var(--go-accent-soft);
+  color: var(--go-accent);
+  font-weight: 600;
+}
+
+.go-header-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.go-search-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.go-search-icon {
+  position: absolute;
+  left: 9px;
+  color: var(--go-muted);
+  pointer-events: none;
+}
+
+.go-search-input {
+  width: 210px;
+  height: 32px;
+  padding: 0 10px 0 30px;
+  border-radius: 7px;
+  border: 1px solid #94a3b8;
+  background: var(--go-subtle);
+  color: var(--go-ink);
+  font-size: var(--go-xs);
+  font-weight: 500;
+  font-family: inherit;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.go-search-input::placeholder {
+  color: var(--go-secondary);
+}
+
+.go-search-input:focus {
+  background: var(--go-surface);
+  border-color: var(--go-accent);
+}
+
+.go-search-menu {
+  position: absolute;
+  top: 38px;
+  right: 0;
+  width: 250px;
+  background: var(--go-surface);
+  border: 1px solid var(--go-line);
+  border-radius: 10px;
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.14);
+  padding: 6px;
+  z-index: 60;
+}
+
+.go-search-row {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 9px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--go-ink);
+  font-size: var(--go-xs);
+  font-weight: 500;
+  font-family: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+
+.go-search-row:hover {
+  background: var(--go-subtle);
+}
+
+.go-mode-pill {
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: var(--go-subtle);
+  border: 1px solid var(--go-line-strong);
+  font-size: var(--go-xs);
+  font-weight: 600;
+  color: var(--go-secondary);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.go-mode-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--go-accent);
+}
+
+/* ── Full-Bleed Graph Stage ───────────────────────────────────────────── */
+.go-stage {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  background-color: var(--go-canvas);
+  background-image: radial-gradient(rgba(100, 116, 139, 0.24) 1px, transparent 1px);
+  background-size: 20px 20px;
+  overflow: hidden;
+}
+
+.go-cy-mount {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 100%;
+  cursor: grab;
+}
+
+.go-cy-mount:active {
+  cursor: grabbing;
+}
+
+/* ── Floating DAG Tier Lane Headers (only visible in Linear DAG mode) ─── */
+.go-dag-lanes {
+  position: absolute;
+  top: 72px;
+  left: 300px;
+  right: 24px;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  pointer-events: none;
+  z-index: 12;
+  transition: opacity 260ms ease;
+}
+
+.go-dag-lanes[data-inspector="true"] {
+  right: 374px;
+}
+
+.go-dag-lane-pill {
+  justify-self: center;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid var(--go-line-strong);
+  font-size: var(--go-xs);
+  font-weight: 600;
+  color: var(--go-secondary);
+  white-space: nowrap;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+}
+
+/* ── Floating Top Center Filter Pills ────────────────────────────────── */
+.go-top-bar-overlay {
+  position: absolute;
+  top: 16px;
+  left: 300px;
+  right: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  pointer-events: none;
+  z-index: 20;
+  flex-wrap: wrap;
+}
+
+.go-top-bar-overlay[data-inspector="true"] {
+  right: 374px;
+}
+
+.go-filter-group {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 10px;
+  background: var(--go-glass);
+  backdrop-filter: blur(10px);
+  border: 1px solid var(--go-line);
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+}
+
+.go-chip {
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 7px;
+  border: none;
+  background: transparent;
+  color: var(--go-secondary);
+  font-size: var(--go-xs);
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.go-chip:hover {
+  background: var(--go-subtle);
+  color: var(--go-ink);
+}
+
+.go-chip[aria-pressed="true"] {
+  background: var(--go-ink);
+  color: #ffffff;
+}
+
+.go-back-btn {
+  pointer-events: auto;
+  height: 34px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--go-accent);
+  background: var(--go-accent);
+  color: #ffffff;
+  font-size: var(--go-xs);
+  font-weight: 600;
+  font-family: inherit;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  box-shadow: 0 4px 14px rgba(29, 78, 216, 0.28);
+  transition: background-color 140ms ease;
+}
+
+.go-back-btn:hover {
+  background: #1e40af;
+}
+
+/* ── Left Floating Rail (KPIs + Disruptions) ─────────────────────────── */
+.go-left-rail {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  width: 268px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  z-index: 22;
+  max-height: calc(100svh - 88px);
+  overflow-y: auto;
+}
+
+.go-glass-card {
+  background: var(--go-glass);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--go-line);
+  border-radius: 12px;
+  padding: 12px 14px;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+}
+
+.go-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 12px;
+}
+
+.go-kpi-item {
+  display: flex;
+  flex-direction: column;
+}
+
+.go-kpi-label {
+  font-size: var(--go-xs);
+  font-weight: 600;
+  color: var(--go-muted);
+}
+
+.go-kpi-val {
+  font-size: var(--go-xl);
+  line-height: 1.15;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  color: var(--go-ink);
+}
+
+.go-rail-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.go-rail-title {
+  margin: 0;
+  font-size: var(--go-sm);
+  font-weight: 700;
+  color: var(--go-ink);
+}
+
+.go-evt-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.go-evt-btn {
+  width: calc(100% + 12px);
+  margin-inline: -6px;
+  padding: 8px 8px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  display: grid;
+  grid-template-columns: 10px minmax(0, 1fr);
+  gap: 9px;
+  align-items: start;
+  text-align: left;
+  cursor: pointer;
+  font-family: inherit;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.go-evt-btn:hover {
+  background: rgba(241, 245, 249, 0.9);
+}
+
+.go-evt-btn[aria-pressed="true"] {
+  background: var(--go-accent-soft);
+  border-color: #bfdbfe;
+}
+
+.go-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  margin-top: 4px;
+}
+
+.go-dot[data-tone="CRITICAL"] { background: var(--go-critical); }
+.go-dot[data-tone="HIGH"] { background: var(--go-high); }
+.go-dot[data-tone="MEDIUM"] { background: var(--go-medium); }
+.go-dot[data-tone="LOW"] { background: var(--go-low); }
+
+.go-evt-name {
+  font-size: var(--go-sm);
+  font-weight: 600;
+  color: var(--go-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.go-evt-meta {
+  font-size: var(--go-xs);
+  font-weight: 500;
+  color: var(--go-muted);
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.go-legend-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  font-size: var(--go-xs);
+  font-weight: 500;
+  color: var(--go-secondary);
+}
+
+.go-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+/* ── Bottom-Center Canvas Controls ───────────────────────────────────── */
+.go-controls {
+  position: absolute;
+  bottom: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px;
+  border-radius: 10px;
+  background: var(--go-glass);
+  backdrop-filter: blur(10px);
+  border: 1px solid var(--go-line);
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+  z-index: 20;
+}
+
+.go-ctrl-btn {
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 7px;
+  border: none;
+  background: transparent;
+  color: var(--go-ink);
+  font-size: var(--go-xs);
+  font-weight: 600;
+  font-family: inherit;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: background-color 140ms ease;
+}
+
+.go-ctrl-btn:hover {
+  background: var(--go-subtle);
+}
+
+.go-ctrl-btn[aria-pressed="true"] {
+  background: var(--go-accent-soft);
+  color: var(--go-accent);
+}
+
+.go-ctrl-sep {
+  width: 1px;
+  height: 18px;
+  background: var(--go-line);
+  margin: 0 2px;
+}
+
+/* ── Slide-Over Inspector Drawer ─────────────────────────────────────── */
+.go-inspector {
+  width: 356px;
+  flex-shrink: 0;
+  background: var(--go-surface);
+  border-left: 1px solid var(--go-line);
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  overflow-y: auto;
+  z-index: 30;
+  isolation: isolate;
+  box-shadow: -8px 0 28px rgba(15, 23, 42, 0.06);
+}
+
+.go-insp-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--go-line);
+}
+
+.go-insp-eyebrow {
+  font-size: var(--go-xs);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--go-muted);
+}
+
+.go-insp-title {
+  margin: 2px 0 0;
+  font-size: var(--go-lg);
+  font-weight: 700;
+  color: var(--go-ink);
+}
+
+.go-insp-dl {
+  margin: 0;
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  background: var(--go-subtle);
+  border: 1px solid var(--go-line);
+  border-radius: 9px;
+  padding: 4px 12px;
+  font-size: var(--go-xs);
+}
+
+.go-insp-dl dt {
+  color: var(--go-muted);
+  font-weight: 600;
+  padding: 8px 8px 8px 0;
+  border-bottom: 1px solid var(--go-line);
+  display: flex;
+  align-items: center;
+}
+
+.go-insp-dl dd {
+  margin: 0;
+  color: var(--go-ink);
+  font-weight: 600;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--go-line);
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.go-insp-dl dt:last-of-type,
+.go-insp-dl dd:last-of-type {
+  border-bottom: none;
+}
+
+.go-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: var(--go-xs);
+  font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.go-badge[data-tone="CRITICAL"] { color: var(--go-critical); background: var(--go-critical-soft); }
+.go-badge[data-tone="HIGH"] { color: var(--go-high); background: var(--go-high-soft); }
+.go-badge[data-tone="MEDIUM"] { color: var(--go-medium); background: var(--go-medium-soft); }
+.go-badge[data-tone="LOW"] { color: var(--go-low); background: var(--go-low-soft); }
+.go-badge[data-tone="NONE"] { color: var(--go-secondary); background: var(--go-subtle); }
+
+.go-path-box {
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--go-accent-soft);
+  border: 1px solid #bfdbfe;
+  font-size: var(--go-xs);
+  font-weight: 600;
+  color: var(--go-accent);
+  line-height: 1.5;
+}
+
+.go-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 7px;
+  border: 1px solid var(--go-line-strong);
+  background: var(--go-surface);
+  color: var(--go-ink);
+  font-size: var(--go-xs);
+  font-weight: 600;
+  font-family: inherit;
+  text-decoration: none;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.go-btn:hover {
+  background: var(--go-subtle);
+}
+
+.go-btn-primary {
+  background: var(--go-accent);
+  border-color: var(--go-accent);
+  color: #ffffff;
+  box-shadow: 0 2px 8px rgba(29, 78, 216, 0.24);
+}
+
+.go-btn-primary:hover {
+  background: #1e40af;
+}
+
+@media (max-width: 960px) {
+  .go-left-rail {
+    width: 224px;
+  }
+
+  .go-top-bar-overlay,
+  .go-dag-lanes {
+    left: 256px;
+  }
+
+  .go-inspector {
+    position: fixed;
+    inset: 56px 0 0 auto;
+    width: min(356px, 92vw);
+    z-index: 50;
+  }
+
+  .go-top-bar-overlay[data-inspector="true"],
+  .go-dag-lanes[data-inspector="true"] {
+    right: 20px;
+  }
+}
+
+@media (max-width: 720px) {
+  .go-left-rail {
+    top: auto;
+    bottom: 64px;
+    left: 12px;
+    right: 12px;
+    width: auto;
+    max-height: 36svh;
+  }
+
+  .go-top-bar-overlay {
+    left: 12px;
+    right: 12px;
+  }
+
+  .go-dag-lanes {
+    display: none;
+  }
+
+  .go-search-input {
+    width: 140px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .go-shell * {
+    transition: none !important;
+    animation: none !important;
+  }
+}

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-label="SC Risk Intelligence — Event-Driven Supply Chain Risk Knowledge Graph">
+  <rect width="1200" height="630" fill="#f8fafc" />
+  <rect x="64" y="64" width="1072" height="502" rx="20" fill="#ffffff" stroke="#e2e8f0" stroke-width="2" />
+  <rect x="112" y="120" width="52" height="52" rx="14" fill="#0f172a" />
+  <text x="138" y="155" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="22" font-weight="700" fill="#ffffff">SC</text>
+  <text x="184" y="156" font-family="Inter, system-ui, sans-serif" font-size="28" font-weight="700" fill="#0f172a">SC Risk Intelligence</text>
+  <text x="112" y="250" font-family="Inter, system-ui, sans-serif" font-size="48" font-weight="700" fill="#0f172a">Event-Driven Supply Chain</text>
+  <text x="112" y="312" font-family="Inter, system-ui, sans-serif" font-size="48" font-weight="700" fill="#1d4ed8">Risk Knowledge Graph</text>
+  <text x="112" y="382" font-family="Inter, system-ui, sans-serif" font-size="24" font-weight="500" fill="#475569">Detect disruptions, trace three-hop exposure, and inspect graph evidence.</text>
+  <line x1="112" y1="450" x2="1088" y2="450" stroke="#e2e8f0" stroke-width="2" />
+  <circle cx="132" cy="498" r="8" fill="#dc2626" />
+  <text x="152" y="505" font-family="Inter, system-ui, sans-serif" font-size="20" font-weight="600" fill="#475569">H0 Direct</text>
+  <circle cx="300" cy="498" r="8" fill="#ea580c" />
+  <text x="320" y="505" font-family="Inter, system-ui, sans-serif" font-size="20" font-weight="600" fill="#475569">H1–H3 Propagation</text>
+  <circle cx="560" cy="498" r="8" fill="#1d4ed8" />
+  <text x="580" y="505" font-family="Inter, system-ui, sans-serif" font-size="20" font-weight="600" fill="#475569">Evidence-Grounded Graph</text>
+</svg>
