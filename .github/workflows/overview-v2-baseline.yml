@@ -24,15 +24,24 @@ jobs:
           node-version: "22"
           cache: npm
           cache-dependency-path: frontend/package-lock.json
-      - run: npm ci
+      - name: Install dependencies
+        id: install
+        run: npm ci
       - name: Build
+        id: build
         run: npm run build
       - name: Lint
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npm run lint
       - name: Unit and integrity tests
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npm test
-      - run: npx playwright install --with-deps chromium
+      - name: Install Chromium
+        id: chromium
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: npx playwright install --with-deps chromium
       - name: All V2 browser baselines
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.chromium.outcome == 'success' }}
         env:
           PHASE4_PLAYWRIGHT_OUTPUT: ${{ runner.temp }}/overview-v2-evidence
         run: npx --no-install playwright test e2e/overview-v2-baseline.pw.mjs e2e/events-v2-preview.pw.mjs e2e/network-companies-v2.pw.mjs e2e/risk-intelligence-v2.pw.mjs e2e/live-redesign-v2.pw.mjs e2e/live-v2-workspaces.pw.mjs

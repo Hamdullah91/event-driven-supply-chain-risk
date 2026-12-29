@@ -3,7 +3,7 @@ import { ArrowUpRight, Search, GitBranch, ShieldCheck, FileText } from "lucide-r
 import { PreviewWorkspace, usePreviewContext } from "../redesign-shared/PreviewWorkspace";
 import { OVERVIEW_FIXTURE_SCENARIOS, type OverviewFixtureScenario } from "../overview-redesign/overviewFixtures";
 import { fixtureGraph } from "../overview-redesign/fixtureGraph";
-import { formatEventType, formatScore, formatUtcTimestamp, riskBandLabel } from "../overview-redesign/overviewModel";
+import { formatEventType, formatScore, formatUtcTimestamp } from "../overview-redesign/overviewModel";
 import { experimentIntelligenceHref, experimentEventsHref, experimentNetworkHref, experimentCompaniesHref } from "../overview-redesign/overviewRoutes";
 import "./IntelligenceRedesign.css";
 
