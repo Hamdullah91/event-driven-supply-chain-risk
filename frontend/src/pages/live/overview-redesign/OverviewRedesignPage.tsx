@@ -165,6 +165,7 @@ export function OverviewRedesignPage() {
     setSelectedEventId(eventId);
     setSelectedTargetId(null);
     setSelectedPathId(null);
+    setInspector(null);
     writeHashParams({ scenario: scenarioKey, eventId, targetId: null, pathId: null });
   }
 
@@ -337,6 +338,7 @@ export function OverviewRedesignPage() {
               setSelectedTargetId(null);
               setSelectedPathId(null);
               setInspector(null);
+              writeHashParams({ scenario: scenarioKey, eventId: selectedEventId, targetId: null, pathId: null });
             }}
           >
             <RefreshCw size={14} aria-hidden="true" />
