@@ -17,7 +17,7 @@ test("risk stream notification refreshes active ranking without changing URL",as
  let socket;let current=.2;let hits=0;
  await page.routeWebSocket("**/risk-stream",ws=>{socket=ws;ws.send(JSON.stringify({type:"connection.established",message:"test"}));});
  await page.route("**/api/v1/health/detailed",r=>r.fulfill({json:health}));
- await page.route("**/api/v1/risk/ranking?*",r=>{hits++;return r.fulfill({json:{max_hops:3,limit:50,offset:0,population_count:1,total:1,zero_event_count:0,multi_industry_count:0,rows:[{company_id:"test-a",name:"Contract company",industries:[],risk_score:current,risk_level:current>.5?"HIGH":"LOW",contributing_event_count:1}],matrix:[]}});});
+ await page.route("**/api/v1/risk/ranking?*",r=>{hits++;return r.fulfill({json:{max_hops:3,limit:50,offset:0,population_count:1,total:1,zero_event_count:0,multi_industry_count:0,rows:[{company_id:"test-a",name:"Contract company",industries:[],risk_score:current,risk_level:current>.5?"HIGH":"LOW",contributing_event_count:1}],matrix:[{industry_id:null,name:"Unassigned",company_count:1,counts:{CRITICAL:0,HIGH:current>.5?1:0,MEDIUM:0,LOW:current>.5?0:1,NONE:0}}]}});});
  await page.goto(route("risk-analysis"));
  await expect(page.getByRole("region",{name:"Live risk results"})).toContainText("0.200");
  await expect(page.getByText("Stream connected",{exact:true})).toBeVisible();
