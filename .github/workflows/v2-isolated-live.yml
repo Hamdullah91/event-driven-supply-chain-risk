@@ -1,8 +1,5 @@
 name: V2 isolated live integration
 on:
-  push:
-    branches: [experiment/frontend-redesign-next]
-    paths: ['frontend/**', '.github/workflows/v2-isolated-live.yml']
   workflow_dispatch:
 permissions:
   contents: read
