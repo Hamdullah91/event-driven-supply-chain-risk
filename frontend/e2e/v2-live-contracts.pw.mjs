@@ -1,0 +1,32 @@
+import {test,expect} from "@playwright/test";
+const route=(p)=>"/#/experiment/live/"+p;
+const health={status:"healthy",services:{neo4j:{status:"healthy"},agent_llm:{status:"configured"}}};
+test("V2 agent successful contract and canonical entity navigation (mocked provider response)",async({page},info)=>{
+ await page.route("**/api/v1/health/detailed",r=>r.fulfill({json:health}));
+ await page.routeWebSocket("**/risk-stream",ws=>ws.send(JSON.stringify({type:"connection.established",message:"test"})));
+ await page.route("**/api/v1/agent/query",r=>r.fulfill({json:{answer:"Fixture A supplies Fixture B.",evidence_status:"AVAILABLE",affected_entities:["Fixture A","Fixture B"],entity_refs:[{id:"p4c-b",type:"Company",name:"Fixture B"}],dependency_paths:[["Fixture A","Fixture B"]],hop_counts:[1],event_refs:["p4c-event"],path_ids:["example"],warnings:[],provenance:[{source:"Controlled test",availability:"AVAILABLE"}]}}));
+ await page.goto(route("intelligence"));
+ await page.getByRole("textbox",{name:"Your question"}).fill("Which companies depend on Fixture A?");
+ await page.getByRole("button",{name:"Ask",exact:true}).click();
+ const result=page.getByRole("article",{name:"Live evidence response"});
+ await expect(result).toContainText("Fixture A supplies Fixture B.");
+ await expect(result.getByRole("link",{name:"Profile"})).toHaveAttribute("href","#/experiment/live/companies?companyId=p4c-b");
+ await page.screenshot({path:info.outputPath("live-intelligence-contract.png"),fullPage:true});
+});
+test("risk stream notification refreshes active ranking without changing URL",async({page})=>{
+ let socket;let current=.2;let hits=0;
+ await page.routeWebSocket("**/risk-stream",ws=>{socket=ws;ws.send(JSON.stringify({type:"connection.established",message:"test"}));});
+ await page.route("**/api/v1/health/detailed",r=>r.fulfill({json:health}));
+ await page.route("**/api/v1/risk/ranking?*",r=>{hits++;return r.fulfill({json:{max_hops:3,limit:50,offset:0,population_count:1,total:1,zero_event_count:0,multi_industry_count:0,rows:[{company_id:"test-a",name:"Contract company",industries:[],risk_score:current,risk_level:current>.5?"HIGH":"LOW",contributing_event_count:1}],matrix:[]}});});
+ await page.goto(route("risk-analysis"));
+ await expect(page.getByRole("region",{name:"Live risk results"})).toContainText("0.200");
+ await expect(page.getByText("Stream connected",{exact:true})).toBeVisible();
+ const url=page.url(),before=hits;current=.6;
+ socket.send(JSON.stringify({type:"risk.updated",company_id:"test-a",risk_score:.6,risk_level:"HIGH",contributing_event_count:1,max_hops:3,timestamp:"2026-12-29T10:00:00Z"}));
+ const notice=page.getByTestId("v2-risk-update-notice");
+ await expect(notice).toContainText("New risk data available");
+ expect(hits).toBe(before);
+ await notice.getByRole("button",{name:"Refresh risk data"}).click();
+ await expect(page.getByRole("region",{name:"Live risk results"})).toContainText("0.600");
+ await expect(notice).toHaveCount(0);expect(page.url()).toBe(url);expect(hits).toBeGreaterThan(before);
+});

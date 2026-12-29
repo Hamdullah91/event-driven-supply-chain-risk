@@ -44,7 +44,7 @@ jobs:
         if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.chromium.outcome == 'success' }}
         env:
           PHASE4_PLAYWRIGHT_OUTPUT: ${{ runner.temp }}/overview-v2-evidence
-        run: npx --no-install playwright test e2e/overview-v2-baseline.pw.mjs e2e/events-v2-preview.pw.mjs e2e/network-companies-v2.pw.mjs e2e/risk-intelligence-v2.pw.mjs e2e/live-redesign-v2.pw.mjs e2e/live-v2-workspaces.pw.mjs
+        run: npx --no-install playwright test e2e/overview-v2-baseline.pw.mjs e2e/events-v2-preview.pw.mjs e2e/network-companies-v2.pw.mjs e2e/risk-intelligence-v2.pw.mjs e2e/live-redesign-v2.pw.mjs e2e/live-v2-workspaces.pw.mjs e2e/v2-live-contracts.pw.mjs e2e/v2-responsive.pw.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
