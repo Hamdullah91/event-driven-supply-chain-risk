@@ -270,7 +270,7 @@ export function OverviewRedesignPage() {
           ))}
         </nav>
 
-        <div className="ov-header-tools">
+        <div className="ov-header-tools"><a className="ov-btn" href="#/experiment/live/overview">Live data</a>
           <div className="ov-search-wrap">
             <Search size={13} className="ov-search-icon" aria-hidden="true" />
             <input

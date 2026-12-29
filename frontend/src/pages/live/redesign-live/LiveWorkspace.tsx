@@ -1,6 +1,6 @@
 import {useEffect,useState,type ReactNode} from "react";
 import {Menu} from "lucide-react";
-import {environment} from "../../../config/environment";
+import {useRiskStream} from "../../../realtime/riskStreamContext";
 import {useDetailedHealth} from "../../../query/hooks";
 import {HEADER_DESTINATIONS,experimentNavHref} from "../overview-redesign/overviewRoutes";
 import "../overview-redesign/OverviewRedesign.css";
@@ -17,19 +17,31 @@ export function useLiveEventId(){
   useEffect(()=>{const sync=()=>setId(read());window.addEventListener("hashchange",sync);return()=>window.removeEventListener("hashchange",sync);},[]);
   return id;
 }
-export function liveCompanyHref(id:string){return "#/companies/"+encodeURIComponent(id);}
-export function liveImpactHref(id:string){return "#/network?"+new URLSearchParams({mode:"impact",focusType:"Event",focusId:id,eventId:id,maxHops:"3"}).toString();}
-export function LiveWorkspace({active,children}:{active:"events"|"intelligence";children:ReactNode}){
+export function liveHref(page:string,params:Record<string,string|number|undefined>={}){
+  const query=new URLSearchParams();
+  for(const [key,value] of Object.entries(params))if(value!==undefined&&value!=="")query.set(key,String(value));
+  return "#/experiment/live/"+page+(query.size?"?"+query.toString():"");
+}
+export function useLiveParams(){
+  const read=()=>new URLSearchParams(window.location.hash.split("?")[1]??"");
+  const [params,setParams]=useState(read);
+  useEffect(()=>{const sync=()=>setParams(read());window.addEventListener("hashchange",sync);return()=>window.removeEventListener("hashchange",sync);},[]);
+  return params;
+}
+export function liveDepth(value:string|null):1|2|3{return value==="1"?1:value==="2"?2:3;}
+export function liveCompanyHref(id:string){return liveHref("companies",{companyId:id});}
+export function liveImpactHref(id:string){return liveHref("network",{mode:"impact",eventId:id,maxHops:3});}
+export function LiveWorkspace({active,children}:{active:"overview"|"events"|"intelligence"|"companies"|"network"|"risk-analysis";children:ReactNode}){
   const [menu,setMenu]=useState(false);
   const health=useDetailedHealth();
-  const legacy=environment.dataMode==="live";
+  const stream=useRiskStream();
   return <div className="ov-shell rw-shell lv2-shell">
-    <header className="ov-header"><a className="ov-brand" href={liveEventsHref()}><span className="ov-brand-mark">SC</span><span>SC Risk</span></a><button className="ov-menu-btn" aria-label="Toggle navigation menu" aria-expanded={menu} type="button" onClick={()=>setMenu(v=>!v)}><Menu size={16}/></button>
+    <header className="ov-header"><a className="ov-brand" href={liveHref("overview")}><span className="ov-brand-mark">SC</span><span>SC Risk</span></a><button className="ov-menu-btn" aria-label="Toggle navigation menu" aria-expanded={menu} type="button" onClick={()=>setMenu(v=>!v)}><Menu size={16}/></button>
       <nav className="ov-nav" aria-label="Primary navigation" data-open={menu?"true":"false"}>{HEADER_DESTINATIONS.map(d=>{
-        const href=d.key==="events"?liveEventsHref():d.key==="intelligence"?liveIntelligenceHref:legacy?"#/"+d.key:undefined;
-        return href?<a key={d.key} className="ov-nav-link" href={href} aria-current={d.key===active?"page":undefined} title={d.key==="events"||d.key==="intelligence"?undefined:"Original live workspace"}>{d.label}</a>:<span key={d.key} className="ov-nav-link lv2-disabled" aria-disabled="true" title="Live V2 integration pending">{d.label}</span>;
+        const href=liveHref(d.key);
+        return <a key={d.key} className="ov-nav-link" href={href} aria-current={d.key===active?"page":undefined}>{d.label}</a>;
       })}</nav>
-      <div className="ov-header-tools"><span className="ov-badge" data-tone={health.isError?"critical":health.isPending?"unknown":"low"}>{health.isError?"Backend unavailable":health.isPending?"Connecting": "Live API"}</span><a className="ov-btn" href={experimentNavHref(HEADER_DESTINATIONS.find(d=>d.key===active)!,"h3-controlled")}>Fixture preview</a></div>
+      <div className="ov-header-tools"><span className="ov-badge" data-tone={health.isError?"critical":health.isPending?"unknown":"low"}>{health.isError?"Backend unavailable":health.isPending?"Connecting": "Live API"}</span><a className="ov-btn" href={experimentNavHref(HEADER_DESTINATIONS.find(d=>d.key===active)!,"h3-controlled")}>Fixture preview</a><span className="ov-badge" data-tone={stream.connectionState==="CONNECTED"?"low":"none"} title={stream.lastUpdated??"Risk stream"}>{stream.connectionState==="CONNECTED"?"Stream connected":"Stream "+stream.connectionState.toLowerCase()}</span></div>
     </header><main className="ov-workspace"><div className="ov-container rw-container">{children}</div></main>
   </div>;
 }

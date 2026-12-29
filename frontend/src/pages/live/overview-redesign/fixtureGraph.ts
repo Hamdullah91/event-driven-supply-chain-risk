@@ -43,13 +43,13 @@ export function fixtureGraph(key: OverviewScenarioKey): { nodes: KgNode[]; edges
       addCompany(target.company.id, target.company.name);
       const path = impact.paths.find(p => p.pathId === target.pathId);
       const trace = path?.trace;
-      if (target.hop < 0 || target.hop > 3 || !trace || target.propagatedRisk === undefined) continue;
+      if (target.hop < 0 || target.hop > 3 || !path || !trace || trace.initialRisk === undefined || trace.combinedPathDependency === undefined || trace.distanceDecay === undefined || target.propagatedRisk === undefined) continue;
       const band = target.riskLevel;
       if (band !== "CRITICAL" && band !== "HIGH" && band !== "MEDIUM" && band !== "LOW" && band !== "NONE") continue;
       steps.push({ nodeId:target.company.id, column:(target.hop+1) as 1|2|3|4, hopLabel:`H${target.hop}`, riskLevel:band, initialRisk:trace.initialRisk, pathDependency:trace.combinedPathDependency, distanceDecay:trace.distanceDecay, propagatedRisk:target.propagatedRisk, pathText:path.nodes.map(n=>n.name).join(" → ") });
     }
     for (const path of impact.paths) {
-      for (const node of path.nodes) addCompany(node.id, node.name);
+      for (const node of path.nodes) if(node.id) addCompany(node.id, node.name);
       for (const edge of path.edges ?? []) {
         if (!nodes.has(edge.sourceCompanyId) || !nodes.has(edge.targetCompanyId)) continue;
         edges.set(edge.id,{ id:edge.id, source:edge.sourceCompanyId, target:edge.targetCompanyId, type:"SUPPLIES", weight:edge.dependencyWeight, sourceCitation:"Controlled prototype fixture", evidenceStatus:edge.evidence?.availability === "AVAILABLE" ? "AVAILABLE" : "PARTIAL" });

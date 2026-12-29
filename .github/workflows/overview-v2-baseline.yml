@@ -17,12 +17,11 @@ jobs:
       VITE_DATA_MODE: demo
       PHASE4_FIXTURE_CI: "1"
       PHASE4_BROWSER_CHANNEL: chromium
-      PHASE4_PLAYWRIGHT_OUTPUT: ${{ runner.temp }}/overview-v2-evidence
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: "22"
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
@@ -33,8 +32,10 @@ jobs:
       - name: Unit and integrity tests
         run: npm test
       - run: npx playwright install --with-deps chromium
-      - name: Overview V2 browser baseline
-        run: npx --no-install playwright test e2e/overview-v2-baseline.pw.mjs e2e/events-v2-preview.pw.mjs e2e/network-companies-v2.pw.mjs e2e/risk-intelligence-v2.pw.mjs e2e/live-redesign-v2.pw.mjs
+      - name: All V2 browser baselines
+        env:
+          PHASE4_PLAYWRIGHT_OUTPUT: ${{ runner.temp }}/overview-v2-evidence
+        run: npx --no-install playwright test e2e/overview-v2-baseline.pw.mjs e2e/events-v2-preview.pw.mjs e2e/network-companies-v2.pw.mjs e2e/risk-intelligence-v2.pw.mjs e2e/live-redesign-v2.pw.mjs e2e/live-v2-workspaces.pw.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
