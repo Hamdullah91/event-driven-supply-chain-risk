@@ -15,8 +15,8 @@ export type OverviewDestination = {
 export const HEADER_DESTINATIONS: OverviewDestination[] = [
   { key: "overview", label: "Overview", href: "#/experiment/overview", active: true },
   { key: "events", label: "Events", href: "#/experiment/events" },
-  { key: "network", label: "Network", href: "#/network" },
-  { key: "companies", label: "Companies", href: "#/companies" },
+  { key: "network", label: "Network", href: "#/experiment/network" },
+  { key: "companies", label: "Companies", href: "#/experiment/companies" },
   { key: "risk-analysis", label: "Risk Analysis", href: "#/risk-analysis" },
   { key: "intelligence", label: "Intelligence", href: "#/intelligence" },
 ];
@@ -77,4 +77,28 @@ export function experimentEventsHref(scenario: string, eventId?: string): string
   const params = new URLSearchParams({ scenario });
   if (eventId) params.set("eventId", eventId);
   return "#/experiment/events?" + params.toString();
+}
+
+export function experimentNetworkHref(scenario: string, options?: {eventId?: string; companyId?: string; targetId?: string; pathId?: string; mode?: "structure" | "impact"; maxHops?: number}): string {
+  const params = new URLSearchParams({scenario, mode:options?.mode ?? (options?.eventId ? "impact" : "structure")});
+  if (options?.eventId) params.set("eventId",options.eventId);
+  if (options?.companyId) params.set("companyId",options.companyId);
+  if (options?.targetId) params.set("targetId",options.targetId);
+  if (options?.pathId) params.set("pathId",options.pathId);
+  if (options?.maxHops) params.set("maxHops",String(options.maxHops));
+  return "#/experiment/network?" + params.toString();
+}
+export function experimentCompaniesHref(scenario: string, companyId?: string): string {
+  const params = new URLSearchParams({scenario});
+  if (companyId) params.set("companyId",companyId);
+  return "#/experiment/companies?" + params.toString();
+}
+export function experimentNavHref(destination: OverviewDestination, scenario: string): string {
+  switch(destination.key) {
+    case "overview": return experimentOverviewHref({scenario});
+    case "events": return experimentEventsHref(scenario);
+    case "network": return experimentNetworkHref(scenario);
+    case "companies": return experimentCompaniesHref(scenario);
+    default: return destination.href;
+  }
 }

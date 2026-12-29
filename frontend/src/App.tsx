@@ -17,11 +17,16 @@ const OverviewRedesignPage = lazy(() =>
 
 const EventsRedesignPage = lazy(() => import("./pages/live/events-redesign/EventsRedesignPage").then(module => ({ default: module.EventsRedesignPage })));
 
-function experimentRoute(): "overview" | "events" | null {
+const NetworkRedesignPage = lazy(() => import("./pages/live/network-redesign/NetworkRedesignPage").then(module => ({ default: module.NetworkRedesignPage })));
+const CompaniesRedesignPage = lazy(() => import("./pages/live/companies-redesign/CompaniesRedesignPage").then(module => ({ default: module.CompaniesRedesignPage })));
+
+function experimentRoute(): "overview" | "events" | "network" | "companies" | null {
   const hash = window.location.hash;
   const path = hash.split("?")[0];
   if (path === "#/experiment/overview") return "overview";
   if (path === "#/experiment/events") return "events";
+  if (path === "#/experiment/network") return "network";
+  if (path === "#/experiment/companies") return "companies";
   return null;
 }
 
@@ -40,7 +45,7 @@ export default function App() {
     return (
       <RouteLoadBoundary>
         <Suspense fallback={<RouteLoading />}>
-          {showExperiment === "events" ? <EventsRedesignPage /> : <OverviewRedesignPage />}
+          {showExperiment === "events" ? <EventsRedesignPage /> : showExperiment === "network" ? <NetworkRedesignPage /> : showExperiment === "companies" ? <CompaniesRedesignPage /> : <OverviewRedesignPage />}
         </Suspense>
       </RouteLoadBoundary>
     );

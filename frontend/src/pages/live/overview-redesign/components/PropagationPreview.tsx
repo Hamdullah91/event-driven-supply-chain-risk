@@ -6,7 +6,7 @@ import {
   type BriefSummary,
   type PropagationPreviewModel,
 } from "../overviewModel";
-import { eventNetworkHref } from "../overviewRoutes";
+import { experimentNetworkHref } from "../overviewRoutes";
 import { EmbeddedNetworkDag, type ViewMode } from "./EmbeddedNetworkDag";
 
 import { fixtureGraph, FIXTURE_TO_KG_EVENT } from "../fixtureGraph";
@@ -49,11 +49,11 @@ export function PropagationPreview({
   }
 
   const networkHref = eventId
-    ? eventNetworkHref(eventId, {
+    ? experimentNetworkHref(scenarioKey, { eventId,
         targetId: selectedTargetId ?? undefined,
         pathId: preview.selectedPath?.pathId,
       })
-    : "#/network";
+    : experimentNetworkHref(scenarioKey);
 
 
   return (

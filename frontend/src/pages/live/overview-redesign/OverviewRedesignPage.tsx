@@ -19,9 +19,10 @@ import {
 } from "./overviewModel";
 import {
   experimentEventsHref,
-  companyDetailHref,
+  experimentCompaniesHref,
+  experimentNavHref,
+  experimentNetworkHref,
   companyRiskAnalysisHref,
-  eventNetworkHref,
   HEADER_DESTINATIONS,
 } from "./overviewRoutes";
 import { CurrentRiskRanking } from "./components/CurrentRiskRanking";
@@ -260,7 +261,7 @@ export function OverviewRedesignPage() {
             <a
               key={dest.key}
               className="ov-nav-link"
-              href={dest.key === "events" ? experimentEventsHref(scenarioKey) : dest.href}
+              href={experimentNavHref(dest, scenarioKey)}
               aria-current={dest.active ? "page" : undefined}
               onClick={() => setMenuOpen(false)}
             >
@@ -556,14 +557,14 @@ export function OverviewRedesignPage() {
                 <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                   <a
                     className="ov-btn ov-btn-primary"
-                    href={eventNetworkHref(inspector.eventId, {
+                    href={experimentNetworkHref(scenarioKey, { eventId: inspector.eventId,
                       targetId: inspector.companyId,
                       pathId: inspector.pathId,
                     })}
                   >
                     Open in Network
                   </a>
-                  <a className="ov-btn" href={companyDetailHref(inspector.companyId)}>
+                  <a className="ov-btn" href={experimentCompaniesHref(scenarioKey, inspector.companyId)}>
                     Company
                   </a>
                 </div>
@@ -638,7 +639,7 @@ export function OverviewRedesignPage() {
                   >
                     Analyze risk
                   </a>
-                  <a className="ov-btn" href={companyDetailHref(inspectedCompany.companyId)}>
+                  <a className="ov-btn" href={experimentCompaniesHref(scenarioKey, inspectedCompany.companyId)}>
                     Open company
                   </a>
                 </div>
