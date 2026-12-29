@@ -1,7 +1,9 @@
 import {useState} from "react";
 import {useCompanies,useCompany,useCompanyRisk,useCompanyExposure,useCompanyNetwork,useRiskRanking} from "../../../query/hooks";
 import {formatScore,formatEventType,riskBandLabel,riskBandTone} from "../overview-redesign/overviewModel";
-import {LiveWorkspace,QueryState,useLiveParams,liveHref,liveCompanyHref,liveEventsHref} from "./LiveWorkspace";
+import {LiveWorkspace,QueryState} from "./LiveWorkspace";
+import {useLiveParams,liveHref,liveCompanyHref,liveEventsHref} from "./liveRoutes";
+
 export function LiveCompaniesV2(){
  const p=useLiveParams(),id=p.get("companyId")||undefined;
  const [query,setQuery]=useState(""),[search,setSearch]=useState(""),[offset,setOffset]=useState(0);

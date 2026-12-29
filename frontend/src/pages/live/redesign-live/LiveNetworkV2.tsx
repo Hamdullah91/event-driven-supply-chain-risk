@@ -1,7 +1,10 @@
+import {navigatePreview} from "../redesign-shared/previewContext";
 import {useState} from "react";
 import {useCompanies,useCompanyNetwork,useEvents,useEventImpact,useCompanyImpact} from "../../../query/hooks";
 import {formatEventType,formatScore} from "../overview-redesign/overviewModel";
-import {LiveWorkspace,QueryState,useLiveParams,liveHref,liveDepth,liveEventsHref,liveCompanyHref} from "./LiveWorkspace";
+import {LiveWorkspace,QueryState} from "./LiveWorkspace";
+import {useLiveParams,liveHref,liveDepth,liveEventsHref,liveCompanyHref} from "./liveRoutes";
+
 import {LiveStructureGraph,LiveImpactGraph} from "./LiveGraph";
 export function LiveNetworkV2(){
  const p=useLiveParams(),mode=p.get("mode")==="impact"?"impact":"structure",eventId=p.get("eventId")||undefined,companyId=p.get("companyId")||p.get("focusId")||undefined,depth=liveDepth(p.get("maxHops")??p.get("depth")),targetId=p.get("targetId")||undefined,pathId=p.get("pathId")||undefined;
@@ -11,7 +14,7 @@ export function LiveNetworkV2(){
  const eventImpact=useEventImpact(mode==="impact"?eventId:undefined,depth),companyImpact=useCompanyImpact(mode==="impact"&&!eventId?companyId:undefined,depth);
  const impact=eventId?eventImpact:companyImpact;
  const href=(change:Record<string,string|number|undefined>={})=>liveHref("network",{mode,companyId,eventId,maxHops:depth,targetId,pathId,...change});
- const choose=(changes:Record<string,string|number|undefined>)=>{window.location.hash=href(changes);};
+ const choose=(changes:Record<string,string|number|undefined>)=>{navigatePreview(href(changes));};
  const ready=mode==="impact"&&impact.data&&impact.data.origin.id===(eventId??companyId)&&impact.data.origin.kind===(eventId?"Event":"Company")&&impact.data.maxHops===depth?impact.data:undefined;
  const selected=ready?.targets.find(t=>t.company.id===targetId&&(!pathId||t.pathId===pathId)),path=ready?.paths.find(p=>p.pathId===selected?.pathId);
  return <LiveWorkspace active="network"><div className="rw-heading"><div><h1>Network</h1><p>Live structure and hop-bounded impact investigation.</p></div></div><div className="rw-controls" aria-label="Network controls"><a className="ov-btn" aria-current={mode==="structure"?"true":undefined} href={href({mode:"structure",eventId:undefined,targetId:undefined,pathId:undefined})}>Structure</a><a className="ov-btn" aria-current={mode==="impact"?"true":undefined} href={href({mode:"impact",targetId:undefined,pathId:undefined})}>Impact</a><label>Company search <input className="ov-search-input" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search companies"/></label><label>Company <select value={companyId??""} onChange={e=>choose({companyId:e.target.value||undefined,eventId:undefined,targetId:undefined,pathId:undefined})}><option value="">Select company</option>{companyId&&!companies.data?.companies.some(c=>c.companyId===companyId)&&<option value={companyId}>{companyId}</option>}{companies.data?.companies.map(c=><option key={c.companyId} value={c.companyId}>{c.name}</option>)}</select></label>{mode==="impact"&&<label>Event <select value={eventId??""} onChange={e=>choose({eventId:e.target.value||undefined,companyId:undefined,targetId:undefined,pathId:undefined})}><option value="">Select event</option>{eventId&&!events.data?.events.some(e=>e.eventId===eventId)&&<option value={eventId}>{eventId}</option>}{events.data?.events.map(e=><option key={e.eventId} value={e.eventId}>{formatEventType(e.eventType)} · {e.affectedEntities[0]?.name??e.eventId}</option>)}</select></label>}<label>Max hops <select value={depth} onChange={e=>choose({maxHops:e.target.value,targetId:undefined,pathId:undefined})}>{[1,2,3].map(n=><option key={n}>{n}</option>)}</select></label></div>{companies.isError&&<QueryState pending={false} error={companies.error}/>}

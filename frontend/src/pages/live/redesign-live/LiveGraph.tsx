@@ -5,7 +5,9 @@ import {projectImpact,impactVisibility} from "../../../graph/impactProjection";
 import {matchPath,parsePathRequest} from "../../../graph/agentPath";
 import type {StructureGraph,ImpactAnalysis} from "../../../domain/types";
 import {formatScore,riskBandLabel} from "../overview-redesign/overviewModel";
-import {liveCompanyHref,QueryState} from "./LiveWorkspace";
+import {QueryState} from "./LiveWorkspace";
+import {liveCompanyHref} from "./liveRoutes";
+
 
 export function LiveStructureGraph({data,agentPath}:{data:StructureGraph;agentPath?:string|null}){
   const result=useMemo(()=>projectStructure(data),[data]);

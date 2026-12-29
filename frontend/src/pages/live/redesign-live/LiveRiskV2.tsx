@@ -2,7 +2,9 @@ import {useState} from "react";
 import {useRiskRanking,useCompany,useCompanyRisk,useCompanyExposure,useRiskHistory,useGeography} from "../../../query/hooks";
 import {buildGeoModel} from "../../../geography/geoModel";
 import {formatScore,formatUtcTimestamp,formatEventType,riskBandLabel,riskBandTone,sortIndustryMatrix} from "../overview-redesign/overviewModel";
-import {LiveWorkspace,QueryState,useLiveParams,liveDepth,liveHref,liveCompanyHref,liveEventsHref} from "./LiveWorkspace";
+import {LiveWorkspace,QueryState} from "./LiveWorkspace";
+import {useLiveParams,liveDepth,liveHref,liveCompanyHref,liveEventsHref} from "./liveRoutes";
+
 import "../risk-analysis-redesign/RiskAnalysisRedesign.css";
 const bands=["CRITICAL","HIGH","MEDIUM","LOW","NONE"] as const;
 export function LiveRiskV2(){

@@ -1,6 +1,8 @@
 import {useState} from "react";
 import {useCompanies,useEvents,useEventImpact,useCompanyNetwork,useRiskRanking} from "../../../query/hooks";
-import {LiveWorkspace,QueryState,liveHref,liveCompanyHref,liveEventsHref} from "./LiveWorkspace";
+import {LiveWorkspace,QueryState} from "./LiveWorkspace";
+import {liveHref,liveCompanyHref,liveEventsHref} from "./liveRoutes";
+
 import {LiveImpactGraph,LiveStructureGraph} from "./LiveGraph";
 import {RecentDisruptions} from "../overview-redesign/components/RecentDisruptions";
 import {IndustryContext} from "../overview-redesign/components/IndustryContext";

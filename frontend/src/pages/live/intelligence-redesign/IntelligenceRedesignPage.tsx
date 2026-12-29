@@ -1,6 +1,8 @@
 import { useMemo, useState } from "react";
 import { ArrowUpRight, Search, GitBranch, ShieldCheck, FileText } from "lucide-react";
-import { PreviewWorkspace, usePreviewContext } from "../redesign-shared/PreviewWorkspace";
+import {PreviewWorkspace} from "../redesign-shared/PreviewWorkspace";
+import {usePreviewContext} from "../redesign-shared/previewContext";
+
 import { OVERVIEW_FIXTURE_SCENARIOS, type OverviewFixtureScenario } from "../overview-redesign/overviewFixtures";
 import { fixtureGraph } from "../overview-redesign/fixtureGraph";
 import { formatEventType, formatScore, formatUtcTimestamp } from "../overview-redesign/overviewModel";

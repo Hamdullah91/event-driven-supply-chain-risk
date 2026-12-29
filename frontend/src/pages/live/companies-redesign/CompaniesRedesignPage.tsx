@@ -1,6 +1,8 @@
 import { useMemo, useState } from "react";
 import { Search, ArrowUpRight } from "lucide-react";
-import { PreviewWorkspace, usePreviewContext } from "../redesign-shared/PreviewWorkspace";
+import {PreviewWorkspace} from "../redesign-shared/PreviewWorkspace";
+import {usePreviewContext} from "../redesign-shared/previewContext";
+
 import { OVERVIEW_FIXTURE_SCENARIOS } from "../overview-redesign/overviewFixtures";
 import { fixtureGraph } from "../overview-redesign/fixtureGraph";
 import { formatScore, riskBandLabel, riskBandTone, formatEventType } from "../overview-redesign/overviewModel";

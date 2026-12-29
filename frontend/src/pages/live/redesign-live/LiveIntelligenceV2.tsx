@@ -4,7 +4,9 @@ import {useAgentQuery,useDetailedHealth} from "../../../query/hooks";
 import {safeHttpUrl} from "../../../api/safeUrl";
 import {structurePathUrl} from "../../../graph/agentPath";
 import {formatScore} from "../overview-redesign/overviewModel";
-import {LiveWorkspace,QueryState,liveEventsHref,liveCompanyHref,liveImpactHref} from "./LiveWorkspace";
+import {LiveWorkspace,QueryState} from "./LiveWorkspace";
+import {liveEventsHref,liveCompanyHref,liveImpactHref} from "./liveRoutes";
+
 import "../intelligence-redesign/IntelligenceRedesign.css";
 
 const examples=["Which companies depend on TSMC?","What events contribute to NVIDIA risk?","Show dependencies for CATL"];

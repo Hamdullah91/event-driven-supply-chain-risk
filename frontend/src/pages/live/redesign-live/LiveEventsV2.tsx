@@ -2,7 +2,9 @@ import {useState} from "react";
 import {ArrowUpRight,Search,RefreshCw} from "lucide-react";
 import {useEvents,useEvent,useEventImpact} from "../../../query/hooks";
 import {buildBriefSummary,formatEventType,formatScore,formatUtcTimestamp,riskBandLabel,riskBandTone} from "../overview-redesign/overviewModel";
-import {LiveWorkspace,QueryState,useLiveEventId,liveEventsHref,liveCompanyHref,liveImpactHref} from "./LiveWorkspace";
+import {LiveWorkspace,QueryState} from "./LiveWorkspace";
+import {useLiveEventId,liveEventsHref,liveCompanyHref,liveImpactHref} from "./liveRoutes";
+
 import "../events-redesign/EventsRedesign.css";
 
 const PAGE_SIZE=50;

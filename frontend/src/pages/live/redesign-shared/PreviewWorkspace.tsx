@@ -1,19 +1,10 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Menu } from "lucide-react";
 import { HEADER_DESTINATIONS, experimentNavHref, experimentOverviewHref, type OverviewDestination } from "../overview-redesign/overviewRoutes";
 import { resolveScenarioKey, type OverviewScenarioKey } from "../overview-redesign/overviewFixtures";
 import "../overview-redesign/OverviewRedesign.css";
 import "./Workspace.css";
 
-export function usePreviewContext() {
-  const [params,setParams] = useState(()=>new URLSearchParams(window.location.hash.split("?")[1] ?? ""));
-  useEffect(()=>{
-    const sync=()=>setParams(new URLSearchParams(window.location.hash.split("?")[1] ?? ""));
-    window.addEventListener("hashchange",sync);
-    return ()=>window.removeEventListener("hashchange",sync);
-  },[]);
-  return {params,scenario:resolveScenarioKey(params.get("scenario"))};
-}
 export function PreviewWorkspace({active,scenario,onScenario,children}:{active:OverviewDestination["key"];scenario:OverviewScenarioKey;onScenario:(value:OverviewScenarioKey)=>void;children:ReactNode}) {
   const [menu,setMenu]=useState(false);
   return <div className="ov-shell rw-shell">

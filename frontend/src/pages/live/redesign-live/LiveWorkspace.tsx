@@ -1,4 +1,5 @@
-import {useEffect,useState,type ReactNode} from "react";
+import {liveHref} from "./liveRoutes";
+import {useState,type ReactNode} from "react";
 import {Menu} from "lucide-react";
 import {useRiskStream} from "../../../realtime/riskStreamContext";
 import {useDetailedHealth} from "../../../query/hooks";
@@ -7,30 +8,6 @@ import "../overview-redesign/OverviewRedesign.css";
 import "../redesign-shared/Workspace.css";
 import "./LiveRedesign.css";
 
-export function liveEventsHref(eventId?:string){
-  return "#/experiment/live/events"+(eventId?"?"+new URLSearchParams({eventId}).toString():"");
-}
-export const liveIntelligenceHref="#/experiment/live/intelligence";
-export function useLiveEventId(){
-  const read=()=>new URLSearchParams(window.location.hash.split("?")[1]??"").get("eventId")??undefined;
-  const [id,setId]=useState(read);
-  useEffect(()=>{const sync=()=>setId(read());window.addEventListener("hashchange",sync);return()=>window.removeEventListener("hashchange",sync);},[]);
-  return id;
-}
-export function liveHref(page:string,params:Record<string,string|number|undefined>={}){
-  const query=new URLSearchParams();
-  for(const [key,value] of Object.entries(params))if(value!==undefined&&value!=="")query.set(key,String(value));
-  return "#/experiment/live/"+page+(query.size?"?"+query.toString():"");
-}
-export function useLiveParams(){
-  const read=()=>new URLSearchParams(window.location.hash.split("?")[1]??"");
-  const [params,setParams]=useState(read);
-  useEffect(()=>{const sync=()=>setParams(read());window.addEventListener("hashchange",sync);return()=>window.removeEventListener("hashchange",sync);},[]);
-  return params;
-}
-export function liveDepth(value:string|null):1|2|3{return value==="1"?1:value==="2"?2:3;}
-export function liveCompanyHref(id:string){return liveHref("companies",{companyId:id});}
-export function liveImpactHref(id:string){return liveHref("network",{mode:"impact",eventId:id,maxHops:3});}
 export function LiveWorkspace({active,children}:{active:"overview"|"events"|"intelligence"|"companies"|"network"|"risk-analysis";children:ReactNode}){
   const [menu,setMenu]=useState(false);
   const health=useDetailedHealth();

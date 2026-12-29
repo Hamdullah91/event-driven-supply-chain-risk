@@ -1,6 +1,8 @@
 import { useState, useMemo } from "react";
 import { Search, ArrowUpRight, BarChart3, Grid3X3, MapPin, GitBranch } from "lucide-react";
-import { PreviewWorkspace, usePreviewContext } from "../redesign-shared/PreviewWorkspace";
+import {PreviewWorkspace} from "../redesign-shared/PreviewWorkspace";
+import {usePreviewContext} from "../redesign-shared/previewContext";
+
 import { OVERVIEW_FIXTURE_SCENARIOS } from "../overview-redesign/overviewFixtures";
 import { fixtureGraph } from "../overview-redesign/fixtureGraph";
 import { formatScore, formatEventType, riskBandTone, riskBandLabel, sortIndustryMatrix } from "../overview-redesign/overviewModel";
