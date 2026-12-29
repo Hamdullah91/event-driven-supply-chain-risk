@@ -162,6 +162,7 @@ export function OverviewRedesignPage() {
   }
 
   function handleSelectEvent(eventId: string) {
+    if (!scenario.events.some(event => event.eventId === eventId)) return;
     setSelectedEventId(eventId);
     setSelectedTargetId(null);
     setSelectedPathId(null);
@@ -365,6 +366,8 @@ export function OverviewRedesignPage() {
               </div>
 
               <PropagationPreview
+                key={scenarioKey}
+                scenarioKey={scenarioKey}
                 brief={brief}
                 eventId={selectedEvent?.eventId ?? null}
                 preview={preview}

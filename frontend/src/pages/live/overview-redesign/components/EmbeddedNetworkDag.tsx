@@ -3,30 +3,24 @@ import cytoscape, { type Core, type ElementDefinition, type StylesheetStyle } fr
 import { Maximize2, Minus, Plus } from "lucide-react";
 import {
   BAND_COLOR,
-  DISRUPTION_SCENARIOS,
-  KG_EDGES,
-  KG_NODES,
   KIND_COLOR,
   type DisruptionScenario,
   type GraphEntityKind,
 } from "../../graph-overview/graphOverviewData";
 
+import { fixtureGraph, FIXTURE_TO_KG_EVENT } from "../fixtureGraph";
+import type { OverviewScenarioKey } from "../overviewFixtures";
+
 export type ViewMode = "network" | "dag";
 
 type Props = {
+  scenarioKey: OverviewScenarioKey;
   /** Selected V2 fixture event ID (e.g. fx-evt-001). */
   eventId: string | null;
   viewMode: ViewMode;
   selectedTargetId: string | null;
   onSelectEventId: (fixtureEventId: string) => void;
   onSelectCompanyId: (companyId: string) => void;
-};
-
-/** Maps V2 fixture event IDs to the shared KG scenario IDs. */
-const FIXTURE_TO_KG_EVENT: Record<string, string> = {
-  "fx-evt-001": "evt-fab18",
-  "fx-evt-002": "evt-cathode",
-  "fx-evt-003": "evt-titanium",
 };
 
 const KG_TO_FIXTURE_EVENT: Record<string, string> = {
@@ -79,7 +73,7 @@ function buildNetworkPositions(): Record<string, { x: number; y: number }> {
   };
 }
 
-function buildDagPositions(scenario: DisruptionScenario): Record<string, { x: number; y: number }> {
+function buildDagPositions(scenario: DisruptionScenario, nodes: ReturnType<typeof fixtureGraph>["nodes"]): Record<string, { x: number; y: number }> {
   const positions: Record<string, { x: number; y: number }> = {};
   const cols: Record<number, string[]> = { 0: [], 1: [], 2: [], 3: [], 4: [] };
   for (const step of scenario.steps) {
@@ -100,7 +94,7 @@ function buildDagPositions(scenario: DisruptionScenario): Record<string, { x: nu
 
   // Place inactive nodes neatly below and faded out so morph animation is smooth
   const base = buildNetworkPositions();
-  for (const node of KG_NODES) {
+  for (const node of nodes) {
     if (!positions[node.id]) {
       positions[node.id] = base[node.id] ?? { x: 400, y: 420 };
     }
@@ -243,6 +237,7 @@ const CY_STYLESHEET: StylesheetStyle[] = [
 ];
 
 export function EmbeddedNetworkDag({
+  scenarioKey,
   eventId,
   viewMode,
   selectedTargetId,
@@ -253,11 +248,12 @@ export function EmbeddedNetworkDag({
   const cyRef = useRef<Core | null>(null);
   const [kindFilter, setKindFilter] = useState<"All" | GraphEntityKind>("All");
 
+  const graph = useMemo(() => fixtureGraph(scenarioKey), [scenarioKey]);
   const activeScenario = useMemo(() => {
     const kgEventId = eventId ? FIXTURE_TO_KG_EVENT[eventId] : null;
     if (!kgEventId) return null;
-    return DISRUPTION_SCENARIOS.find((s) => s.eventId === kgEventId) ?? null;
-  }, [eventId]);
+    return graph.scenarios.find((s) => s.eventId === kgEventId) ?? null;
+  }, [eventId, graph]);
 
   const effectiveMode: ViewMode = viewMode === "dag" && activeScenario ? "dag" : "network";
 
@@ -275,7 +271,7 @@ export function EmbeddedNetworkDag({
     const netPos = buildNetworkPositions();
 
     const elements: ElementDefinition[] = [
-      ...KG_NODES.map((n) => ({
+      ...graph.nodes.map((n) => ({
         data: {
           id: n.id,
           label: n.label,
@@ -287,7 +283,7 @@ export function EmbeddedNetworkDag({
         },
         position: netPos[n.id] ?? { x: 400, y: 260 },
       })),
-      ...KG_EDGES.map((e) => ({
+      ...graph.edges.map((e) => ({
         data: {
           id: e.id,
           source: e.source,
@@ -333,7 +329,7 @@ export function EmbeddedNetworkDag({
       cy.destroy();
       cyRef.current = null;
     };
-  }, []);
+  }, [graph]);
 
   // Morph smoothly between full network and linear DAG whenever mode or scenario changes
   useEffect(() => {
@@ -345,10 +341,14 @@ export function EmbeddedNetworkDag({
       window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     const duration = prefersReduced ? 0 : 450;
 
+    let cancelled = false;
+    let fitTimer: ReturnType<typeof setTimeout> | undefined;
+    cy.stop(true);
+    cy.elements().stop(true);
     cy.elements().removeClass("dag-active dimmed filtered-out");
 
     if (effectiveMode === "dag" && activeScenario) {
-      const dagPos = buildDagPositions(activeScenario);
+      const dagPos = buildDagPositions(activeScenario, graph.nodes);
       const activeNodeIds = new Set(activeScenario.steps.map((s) => s.nodeId));
       const activeEdgeIds = new Set(activeScenario.activeEdgeIds);
 
@@ -378,7 +378,7 @@ export function EmbeddedNetworkDag({
             duration,
             easing: "ease-in-out-cubic",
             complete: () => {
-              if (n.id() === activeScenario.eventId) {
+              if (!cancelled && !cy.destroyed() && n.id() === activeScenario.eventId) {
                 cy.animate(
                   { fit: { eles: activeCollection, padding: 46 } },
                   { duration: prefersReduced ? 0 : 180, easing: "ease-out-cubic" },
@@ -409,14 +409,16 @@ export function EmbeddedNetworkDag({
         });
       }
 
-      setTimeout(() => {
+      fitTimer = setTimeout(() => {
+        if (cancelled || cy.destroyed()) return;
         cy.animate(
           { fit: { eles: cy.elements(), padding: 26 } },
           { duration: prefersReduced ? 0 : 220, easing: "ease-out-cubic" },
         );
       }, duration > 0 ? duration - 120 : 0);
     }
-  }, [effectiveMode, activeScenario, kindFilter]);
+    return () => { cancelled = true; clearTimeout(fitTimer); if (!cy.destroyed()) { cy.stop(true); cy.elements().stop(true); } };
+  }, [effectiveMode, activeScenario, kindFilter, graph]);
 
   // Highlight selected company node
   useEffect(() => {
@@ -426,7 +428,7 @@ export function EmbeddedNetworkDag({
     if (selectedTargetId) {
       cy.getElementById(selectedTargetId).addClass("selected-node");
     }
-  }, [selectedTargetId]);
+  }, [selectedTargetId, graph]);
 
   function handleZoom(factor: number) {
     const cy = cyRef.current;

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { ArrowUpRight, GitBranch, Info, Network } from "lucide-react";
 import {
   riskBandLabel,
@@ -9,7 +9,11 @@ import {
 import { eventNetworkHref } from "../overviewRoutes";
 import { EmbeddedNetworkDag, type ViewMode } from "./EmbeddedNetworkDag";
 
+import { fixtureGraph, FIXTURE_TO_KG_EVENT } from "../fixtureGraph";
+import type { OverviewScenarioKey } from "../overviewFixtures";
+
 type Props = {
+  scenarioKey: OverviewScenarioKey;
   brief: BriefSummary | null;
   eventId: string | null;
   preview: PropagationPreviewModel;
@@ -19,9 +23,8 @@ type Props = {
   onInspectEvent: () => void;
 };
 
-const SUPPORTED_GRAPH_EVENTS = new Set(["fx-evt-001", "fx-evt-002", "fx-evt-003"]);
-
 export function PropagationPreview({
+  scenarioKey,
   brief,
   eventId,
   preview,
@@ -30,13 +33,15 @@ export function PropagationPreview({
   onSelectTarget,
   onInspectEvent,
 }: Props) {
+  const graph = useMemo(() => fixtureGraph(scenarioKey), [scenarioKey]);
+  const hasDagForEvent = Boolean(eventId && graph.scenarios.some(s => s.eventId === FIXTURE_TO_KG_EVENT[eventId]));
   const [viewMode, setViewMode] = useState<ViewMode>("network");
   const [lastEventId, setLastEventId] = useState<string | null>(eventId);
 
   // When the user picks a different disruption from the left rail, auto-morph into the linear DAG.
   if (eventId !== lastEventId) {
     setLastEventId(eventId);
-    if (eventId && SUPPORTED_GRAPH_EVENTS.has(eventId)) {
+    if (hasDagForEvent) {
       setViewMode("dag");
     } else {
       setViewMode("network");
@@ -50,7 +55,6 @@ export function PropagationPreview({
       })
     : "#/network";
 
-  const hasDagForEvent = Boolean(eventId && SUPPORTED_GRAPH_EVENTS.has(eventId));
 
   return (
     <section className="ov-canvas-card" aria-label="Supply chain network and propagation flow">
@@ -121,6 +125,7 @@ export function PropagationPreview({
 
       {/* Embedded Interactive Cytoscape Network <-> Linear DAG */}
       <EmbeddedNetworkDag
+        scenarioKey={scenarioKey}
         eventId={eventId}
         viewMode={viewMode}
         selectedTargetId={selectedTargetId}
@@ -148,7 +153,7 @@ export function PropagationPreview({
         <span className="ov-num">
           {viewMode === "dag"
             ? `${preview.shownCompanyCount}/${preview.totalReturnedCompanies} impacted`
-            : "23 nodes · 23 links"}
+            : `${graph.nodes.length} nodes · ${graph.edges.length} links`}
         </span>
       </div>
     </section>
