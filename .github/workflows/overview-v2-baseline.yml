@@ -34,7 +34,7 @@ jobs:
         run: npm test
       - run: npx playwright install --with-deps chromium
       - name: Overview V2 browser baseline
-        run: npx --no-install playwright test e2e/overview-v2-baseline.pw.mjs e2e/events-v2-preview.pw.mjs e2e/network-companies-v2.pw.mjs
+        run: npx --no-install playwright test e2e/overview-v2-baseline.pw.mjs e2e/events-v2-preview.pw.mjs e2e/network-companies-v2.pw.mjs e2e/risk-intelligence-v2.pw.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -2,16 +2,17 @@ import type { RankingCompany } from "../../../../domain/types";
 import { formatScore, riskBandTone } from "../overviewModel";
 
 type Props = {
+  analysisHref: string;
   rows: RankingCompany[];
   onInspectCompany: (companyId: string) => void;
 };
 
-export function CurrentRiskRanking({ rows, onInspectCompany }: Props) {
+export function CurrentRiskRanking({ rows, onInspectCompany, analysisHref }: Props) {
   return (
     <section className="ov-vis-card" aria-label="Top risk companies">
       <div className="ov-card-head">
         <h2 className="ov-card-title">Top risk</h2>
-        <a className="ov-link" href="#/risk-analysis">
+        <a className="ov-link" href={analysisHref}>
           Analyze
         </a>
       </div>
@@ -48,7 +49,7 @@ export function CurrentRiskRanking({ rows, onInspectCompany }: Props) {
               );
             })}
           </ul>
-          <a className="ov-link ov-bar-view-all" href="#/risk-analysis">
+          <a className="ov-link ov-bar-view-all" href={analysisHref}>
             View all
           </a>
         </>

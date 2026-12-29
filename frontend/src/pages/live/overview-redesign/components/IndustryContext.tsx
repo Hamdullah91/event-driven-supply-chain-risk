@@ -1,8 +1,8 @@
 import type { IndustryRiskCounts } from "../../../../domain/types";
 import { sortIndustryMatrix } from "../overviewModel";
-import { industryHeatmapHref } from "../overviewRoutes";
 
 type Props = {
+  heatmapHref: string;
   matrix: IndustryRiskCounts[];
 };
 
@@ -14,14 +14,14 @@ const BANDS = [
   { key: "NONE" as const, tone: "none" },
 ];
 
-export function IndustryContext({ matrix }: Props) {
+export function IndustryContext({ matrix, heatmapHref }: Props) {
   const sorted = sortIndustryMatrix(matrix);
 
   return (
     <section className="ov-vis-card" aria-label="Risk by industry">
       <div className="ov-card-head">
         <h2 className="ov-card-title">By industry</h2>
-        <a className="ov-link" href={industryHeatmapHref()}>
+        <a className="ov-link" href={heatmapHref}>
           Heatmap
         </a>
       </div>

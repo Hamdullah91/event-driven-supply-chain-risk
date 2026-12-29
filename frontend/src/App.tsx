@@ -20,13 +20,18 @@ const EventsRedesignPage = lazy(() => import("./pages/live/events-redesign/Event
 const NetworkRedesignPage = lazy(() => import("./pages/live/network-redesign/NetworkRedesignPage").then(module => ({ default: module.NetworkRedesignPage })));
 const CompaniesRedesignPage = lazy(() => import("./pages/live/companies-redesign/CompaniesRedesignPage").then(module => ({ default: module.CompaniesRedesignPage })));
 
-function experimentRoute(): "overview" | "events" | "network" | "companies" | null {
+const RiskAnalysisRedesignPage = lazy(() => import("./pages/live/risk-analysis-redesign/RiskAnalysisRedesignPage").then(module => ({ default: module.RiskAnalysisRedesignPage })));
+const IntelligenceRedesignPage = lazy(() => import("./pages/live/intelligence-redesign/IntelligenceRedesignPage").then(module => ({ default: module.IntelligenceRedesignPage })));
+
+function experimentRoute(): "overview" | "events" | "network" | "companies" | "risk-analysis" | "intelligence" | null {
   const hash = window.location.hash;
   const path = hash.split("?")[0];
   if (path === "#/experiment/overview") return "overview";
   if (path === "#/experiment/events") return "events";
   if (path === "#/experiment/network") return "network";
   if (path === "#/experiment/companies") return "companies";
+  if (path === "#/experiment/risk-analysis") return "risk-analysis";
+  if (path === "#/experiment/intelligence") return "intelligence";
   return null;
 }
 
@@ -45,7 +50,7 @@ export default function App() {
     return (
       <RouteLoadBoundary>
         <Suspense fallback={<RouteLoading />}>
-          {showExperiment === "events" ? <EventsRedesignPage /> : showExperiment === "network" ? <NetworkRedesignPage /> : showExperiment === "companies" ? <CompaniesRedesignPage /> : <OverviewRedesignPage />}
+          {showExperiment === "events" ? <EventsRedesignPage /> : showExperiment === "network" ? <NetworkRedesignPage /> : showExperiment === "companies" ? <CompaniesRedesignPage /> : showExperiment === "risk-analysis" ? <RiskAnalysisRedesignPage /> : showExperiment === "intelligence" ? <IntelligenceRedesignPage /> : <OverviewRedesignPage />}
         </Suspense>
       </RouteLoadBoundary>
     );

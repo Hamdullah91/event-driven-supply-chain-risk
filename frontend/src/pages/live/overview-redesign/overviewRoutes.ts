@@ -17,8 +17,8 @@ export const HEADER_DESTINATIONS: OverviewDestination[] = [
   { key: "events", label: "Events", href: "#/experiment/events" },
   { key: "network", label: "Network", href: "#/experiment/network" },
   { key: "companies", label: "Companies", href: "#/experiment/companies" },
-  { key: "risk-analysis", label: "Risk Analysis", href: "#/risk-analysis" },
-  { key: "intelligence", label: "Intelligence", href: "#/intelligence" },
+  { key: "risk-analysis", label: "Risk Analysis", href: "#/experiment/risk-analysis" },
+  { key: "intelligence", label: "Intelligence", href: "#/experiment/intelligence" },
 ];
 
 export function eventDetailHref(eventId: string): string {
@@ -99,6 +99,18 @@ export function experimentNavHref(destination: OverviewDestination, scenario: st
     case "events": return experimentEventsHref(scenario);
     case "network": return experimentNetworkHref(scenario);
     case "companies": return experimentCompaniesHref(scenario);
+    case "risk-analysis": return experimentRiskHref(scenario);
+    case "intelligence": return experimentIntelligenceHref(scenario);
     default: return destination.href;
   }
+}
+
+export function experimentRiskHref(scenario: string, options?: {companyId?: string; lens?: "ranking"|"heatmap"|"geography"|"exposure"}): string {
+  const params = new URLSearchParams({scenario});
+  if (options?.companyId) params.set("companyId",options.companyId);
+  if (options?.lens) params.set("lens",options.lens);
+  return "#/experiment/risk-analysis?" + params.toString();
+}
+export function experimentIntelligenceHref(scenario: string): string {
+  return "#/experiment/intelligence?" + new URLSearchParams({scenario}).toString();
 }

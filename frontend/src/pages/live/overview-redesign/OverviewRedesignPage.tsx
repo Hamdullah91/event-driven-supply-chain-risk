@@ -22,7 +22,7 @@ import {
   experimentCompaniesHref,
   experimentNavHref,
   experimentNetworkHref,
-  companyRiskAnalysisHref,
+  experimentRiskHref,
   HEADER_DESTINATIONS,
 } from "./overviewRoutes";
 import { CurrentRiskRanking } from "./components/CurrentRiskRanking";
@@ -453,9 +453,10 @@ export function OverviewRedesignPage() {
                 </div>
               </section>
 
-              <IndustryContext matrix={scenario.ranking.matrix} />
+              <IndustryContext matrix={scenario.ranking.matrix} heatmapHref={experimentRiskHref(scenarioKey,{lens:"heatmap"})} />
 
               <CurrentRiskRanking
+                analysisHref={experimentRiskHref(scenarioKey)}
                 rows={scenario.ranking.rows.slice(0, Math.min(4, TOP_RANKING_LIMIT))}
                 onInspectCompany={(companyId) =>
                   setInspector({ kind: "company", companyId })
@@ -635,7 +636,7 @@ export function OverviewRedesignPage() {
                 <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                   <a
                     className="ov-btn ov-btn-primary"
-                    href={companyRiskAnalysisHref(inspectedCompany.companyId)}
+                    href={experimentRiskHref(scenarioKey, {companyId:inspectedCompany.companyId})}
                   >
                     Analyze risk
                   </a>
