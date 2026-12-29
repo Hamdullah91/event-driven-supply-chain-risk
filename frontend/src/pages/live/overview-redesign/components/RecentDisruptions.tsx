@@ -2,6 +2,7 @@ import type { SupplyChainEvent } from "../../../../domain/types";
 import { formatEventType, riskBandLabel, riskBandTone } from "../overviewModel";
 
 type Props = {
+  allEventsHref: string;
   events: SupplyChainEvent[];
   selectedEventId: string | null;
   onSelectEvent: (eventId: string) => void;
@@ -25,6 +26,7 @@ function shortTitle(event: SupplyChainEvent): string {
 }
 
 export function RecentDisruptions({
+  allEventsHref,
   events,
   selectedEventId,
   onSelectEvent,
@@ -33,7 +35,7 @@ export function RecentDisruptions({
     <aside className="ov-rail" aria-label="Recent disruptions">
       <div className="ov-card-head">
         <h2 className="ov-card-title">Disruptions</h2>
-        <a className="ov-link" href="#/events">
+        <a className="ov-link" href={allEventsHref}>
           View all
         </a>
       </div>

@@ -18,9 +18,9 @@ import {
   TOP_RANKING_LIMIT,
 } from "./overviewModel";
 import {
+  experimentEventsHref,
   companyDetailHref,
   companyRiskAnalysisHref,
-  eventDetailHref,
   eventNetworkHref,
   HEADER_DESTINATIONS,
 } from "./overviewRoutes";
@@ -260,7 +260,7 @@ export function OverviewRedesignPage() {
             <a
               key={dest.key}
               className="ov-nav-link"
-              href={dest.href}
+              href={dest.key === "events" ? experimentEventsHref(scenarioKey) : dest.href}
               aria-current={dest.active ? "page" : undefined}
               onClick={() => setMenuOpen(false)}
             >
@@ -359,6 +359,7 @@ export function OverviewRedesignPage() {
                 />
 
                 <RecentDisruptions
+                  allEventsHref={experimentEventsHref(scenarioKey)}
                   events={scenario.events.slice(0, TOP_EVENTS_LIMIT)}
                   selectedEventId={selectedEventId}
                   onSelectEvent={handleSelectEvent}
@@ -595,7 +596,7 @@ export function OverviewRedesignPage() {
                   </dd>
                 </dl>
                 <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                  <a className="ov-btn ov-btn-primary" href={eventDetailHref(inspectedEvent.eventId)}>
+                  <a className="ov-btn ov-btn-primary" href={experimentEventsHref(scenarioKey, inspectedEvent.eventId)}>
                     Open event
                   </a>
                   {safeHttpUrl(inspectedEvent.sourceUrl) && (

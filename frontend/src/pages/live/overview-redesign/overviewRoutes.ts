@@ -14,7 +14,7 @@ export type OverviewDestination = {
 
 export const HEADER_DESTINATIONS: OverviewDestination[] = [
   { key: "overview", label: "Overview", href: "#/experiment/overview", active: true },
-  { key: "events", label: "Events", href: "#/events" },
+  { key: "events", label: "Events", href: "#/experiment/events" },
   { key: "network", label: "Network", href: "#/network" },
   { key: "companies", label: "Companies", href: "#/companies" },
   { key: "risk-analysis", label: "Risk Analysis", href: "#/risk-analysis" },
@@ -70,4 +70,11 @@ export function experimentOverviewHref(params?: {
   if (params?.pathId) query.set("pathId", params.pathId);
   const qs = query.toString();
   return qs ? `#${EXPERIMENT_OVERVIEW_PATH}?${qs}` : `#${EXPERIMENT_OVERVIEW_PATH}`;
+}
+
+/** Preview-only navigation: retain the explicit fixture scenario and identity. */
+export function experimentEventsHref(scenario: string, eventId?: string): string {
+  const params = new URLSearchParams({ scenario });
+  if (eventId) params.set("eventId", eventId);
+  return "#/experiment/events?" + params.toString();
 }

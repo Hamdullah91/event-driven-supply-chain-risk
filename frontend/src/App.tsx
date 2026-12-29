@@ -15,17 +15,22 @@ const OverviewRedesignPage = lazy(() =>
   })),
 );
 
-function isExperimentOverviewHash(): boolean {
+const EventsRedesignPage = lazy(() => import("./pages/live/events-redesign/EventsRedesignPage").then(module => ({ default: module.EventsRedesignPage })));
+
+function experimentRoute(): "overview" | "events" | null {
   const hash = window.location.hash;
-  return hash === "#/experiment/overview" || hash.startsWith("#/experiment/overview?");
+  const path = hash.split("?")[0];
+  if (path === "#/experiment/overview") return "overview";
+  if (path === "#/experiment/events") return "events";
+  return null;
 }
 
 export default function App() {
-  const [showExperiment, setShowExperiment] = useState(isExperimentOverviewHash);
+  const [showExperiment, setShowExperiment] = useState(experimentRoute);
 
   useEffect(() => {
     const sync = () => {
-      setShowExperiment(isExperimentOverviewHash());
+      setShowExperiment(experimentRoute());
     };
     window.addEventListener("hashchange", sync);
     return () => window.removeEventListener("hashchange", sync);
@@ -35,7 +40,7 @@ export default function App() {
     return (
       <RouteLoadBoundary>
         <Suspense fallback={<RouteLoading />}>
-          <OverviewRedesignPage />
+          {showExperiment === "events" ? <EventsRedesignPage /> : <OverviewRedesignPage />}
         </Suspense>
       </RouteLoadBoundary>
     );
