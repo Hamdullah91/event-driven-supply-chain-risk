@@ -5,6 +5,7 @@ test("live events never substitute fixtures after API failure",async({page})=>{
   const feed=page.getByRole("region",{name:"Live disruption feed"});
   await expect(feed.getByRole("alert")).toContainText("No fixture data is substituted.",{timeout:30000});
   await expect(feed.getByRole("link")).toHaveCount(0);
+  await page.getByRole("button",{name:"Health"}).click();
   await page.getByRole("link",{name:"Fixture preview"}).click();
   await expect(page).toHaveURL(/#\/experiment\/events/);
 });

@@ -6,6 +6,7 @@ type Props = {
   events: SupplyChainEvent[];
   selectedEventId: string | null;
   onSelectEvent: (eventId: string) => void;
+  getEventTitle?: (event: SupplyChainEvent) => string;
 };
 
 function shortDate(iso: string): string {
@@ -30,6 +31,7 @@ export function RecentDisruptions({
   events,
   selectedEventId,
   onSelectEvent,
+  getEventTitle,
 }: Props) {
   return (
     <aside className="ov-rail" aria-label="Recent disruptions">
@@ -60,7 +62,9 @@ export function RecentDisruptions({
                     aria-hidden="true"
                   />
                   <div style={{ minWidth: 0 }}>
-                    <div className="ov-tl-name">{shortTitle(event)}</div>
+                    <div className="ov-tl-name">
+                      {getEventTitle ? getEventTitle(event) : shortTitle(event)}
+                    </div>
                     <div className="ov-tl-sub">
                       {riskBandLabel(event.severity)} · {formatEventType(event.eventType)}
                     </div>

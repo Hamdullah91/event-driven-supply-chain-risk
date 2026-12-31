@@ -5,7 +5,7 @@ for(const [path,title] of [["overview","Supply Chain Graph"],["companies","Compa
   await page.route("**/companies?*",r=>r.fulfill({status:503,contentType:"application/json",body:JSON.stringify({detail:"Unavailable in test"})}));
   await page.goto("/#/experiment/live/"+path);
   await expect(page.getByRole("heading",{name:title,exact:true})).toBeVisible();
-  await expect(page.getByRole("link",{name:"Fixture preview"})).toBeVisible();
+  await expect(page.getByRole("button",{name:"Health"})).toBeVisible();
   await expect(page.getByRole("navigation",{name:"Primary navigation"}).getByRole("link")).toHaveCount(6);
   await expect(page.locator(".ov-fixture-select")).toHaveCount(0);
  });
