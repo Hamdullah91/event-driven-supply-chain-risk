@@ -1,7 +1,6 @@
 .lv2-disabled{opacity:.55;cursor:default}.lv2-error{color:var(--ov-critical-ink);overflow-wrap:anywhere}.lv2-shell .ov-btn:disabled{opacity:.55;cursor:not-allowed}.lv2-shell .in2-paths details{margin-top:8px}.lv2-shell .in2-paths summary{cursor:pointer}.lv2-shell .in2-answer article>p{white-space:pre-wrap;line-height:1.6}.lv2-shell .ev2-feed-foot .rw-actions{margin:0}.lv2-shell .rw-list a{overflow-wrap:anywhere}.lv2-shell .rw-list li>div{min-width:0;overflow-wrap:anywhere}
 .lv2-graph-detail{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 12px;border-top:1px solid var(--ov-line);color:var(--ov-secondary);overflow-wrap:anywhere}.lv2-records{padding:10px 12px;max-height:340px;overflow:auto}.lv2-records summary{cursor:pointer}.lv2-hop-target{display:flex!important;flex-direction:column;width:100%;align-items:flex-start!important;white-space:normal!important;height:auto!important;padding:8px!important}.lv2-hop-target span{font-size:11px;color:var(--ov-muted)}.lv2-compact-graph .production-graph-host{height:320px;min-height:280px}.lv2-distribution{display:flex;flex-direction:column;gap:7px;padding-top:10px}.lv2-distribution>div{display:grid;grid-template-columns:65px 1fr 28px;align-items:center;gap:8px}.lv2-shell .production-graph-controls,.lv2-shell .production-graph-context,.lv2-shell .production-graph-legend{background:var(--ov-surface);color:var(--ov-secondary);border-color:var(--ov-line)}.lv2-shell .production-graph-controls output{color:var(--ov-secondary)}.lv2-shell .ov-canvas-card .rw-controls{border:0;border-bottom:1px solid var(--ov-line);border-radius:0}.lv2-shell .rw-controls label{min-width:0}.lv2-shell .rw-controls input{min-width:0}.lv2-shell .rw-list{overflow-wrap:anywhere}
 
-<<<<<<< HEAD
 /* Live Overview V2 — Fixture V2 parity overrides */
 .lv2-shell .ov-stage{min-height:448px}
 .lv2-cy-shell{min-height:348px;height:100%;flex:1 1 auto}
@@ -136,3 +135,22 @@
 .lv2-hp-foot{margin-top:10px;padding-top:8px;border-top:1px solid var(--ov-line);display:flex;justify-content:flex-end}
 .lv2-hp-link{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:600}
 .lv2-update{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;padding:10px 12px;border:1px solid var(--ov-line);background:var(--ov-surface);border-radius:8px}.lv2-update p{margin:3px 0;font-size:var(--ov-text-xs);color:var(--ov-secondary)}.lv2-update strong{font-size:var(--ov-text-sm)}
+
+.lv2-bar-btn-detail{grid-template-columns:minmax(0,1fr) 64px 44px auto!important}
+.lv2-bar-meta{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.lv2-band-outline{background:#fff!important;border:1px solid currentColor}
+.lv2-card-actions{display:inline-flex;align-items:center;gap:10px}
+.lv2-link-btn{background:none;border:0;padding:0;cursor:pointer;font:inherit;font-size:12px}
+.lv2-compact-table{font-size:12px}
+.lv2-compact-table th,.lv2-compact-table td{padding:5px 6px}
+.lv2-card-footnote{margin:10px 0 0;font-size:12px;color:var(--ov-muted)}
+.lv2-dist-bars{display:flex;flex-direction:column;gap:8px;padding-top:4px}
+.lv2-dist-row{display:grid;grid-template-columns:86px minmax(0,1fr) 32px;align-items:center;gap:8px;font-size:12px}
+.lv2-dist-label{color:var(--ov-secondary);font-weight:500}
+.lv2-dist-track{height:10px;border-radius:4px;background:#f1f5f9;overflow:hidden}
+.lv2-dist-fill{height:100%;border-radius:4px}
+.lv2-dist-count{text-align:right;font-weight:600;color:var(--ov-ink)}
+.lv2-shell .ov-canvas-head{flex-wrap:nowrap;gap:8px}
+.lv2-shell .ov-canvas-title-group{flex:1 1 auto;min-width:0;flex-wrap:nowrap;overflow:hidden}
+.lv2-shell .ov-hero-title{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lv2-shell .ov-canvas-metrics{flex:0 0 auto;flex-wrap:nowrap;gap:6px}

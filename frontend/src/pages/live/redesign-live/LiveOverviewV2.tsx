@@ -89,6 +89,7 @@ export function LiveOverviewV2() {
   const [inspector, setInspector] = useState<LightInspectorState>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
+  const [distTableView, setDistTableView] = useState(false);
 
   const searchResults = useEntitySearch(searchQuery, 6);
 
@@ -485,11 +486,11 @@ export function LiveOverviewV2() {
                   onClick={() => setViewMode("dag")}
                 >
                   <GitBranch size={13} aria-hidden="true" />
-                  Impact DAG
+                  Impact
                 </button>
               </div>
 
-              {brief && (
+              {viewMode === "dag" && brief && (
                 <>
                   <span className="ov-mini-stat">
                     Direct <strong>{validImpact ? brief.directCount : "—"}</strong>
@@ -572,14 +573,54 @@ export function LiveOverviewV2() {
         <section className="ov-vis-card" aria-label="Risk distribution">
           <div className="ov-card-head">
             <h2 className="ov-card-title">Distribution</h2>
-            <span className="lv2-card-sub">
-              {uniqueBands ? `${bandSum} total` : "Scope limited"}
-            </span>
+            <div className="lv2-card-actions">
+              {uniqueBands && (
+                <button
+                  type="button"
+                  className="ov-link lv2-link-btn"
+                  onClick={() => setDistTableView((v) => !v)}
+                >
+                  {distTableView ? "Donut view" : "Table view"}
+                </button>
+              )}
+              <span className="lv2-card-sub ov-num">
+                {uniqueBands ? `${bandSum} total` : "Scope limited"}
+              </span>
+            </div>
           </div>
 
           {ranking.isPending || ranking.isError ? (
             <QueryState pending={ranking.isPending} error={ranking.error} />
-          ) : uniqueBands ? (
+          ) : !uniqueBands ? (
+            <p className="rw-note">
+              Unique distribution unavailable from returned scope. Overlapping memberships are not
+              counted as unique companies.
+            </p>
+          ) : distTableView ? (
+            <div className="lv2-dist-bars" role="img" aria-label="Company risk band count bars">
+              {DONUT_SEGMENTS.map((seg) => {
+                const count = uniqueBands.find((u) => u.band === seg.key)?.count ?? 0;
+                const maxBand = Math.max(1, ...uniqueBands.map((u) => u.count));
+                const pct = (count / maxBand) * 100;
+                const label = seg.key === "NONE" ? "None modeled" : seg.label;
+                return (
+                  <div key={seg.key} className="lv2-dist-row">
+                    <span className="lv2-dist-label">{label}</span>
+                    <div className="lv2-dist-track">
+                      <div
+                        className="lv2-dist-fill"
+                        style={{
+                          width: `${count > 0 ? Math.max(2, pct) : 0}%`,
+                          background: seg.color,
+                        }}
+                      />
+                    </div>
+                    <span className="lv2-dist-count ov-num">{count}</span>
+                  </div>
+                );
+              })}
+            </div>
+          ) : (
             <div className="ov-donut-wrap">
               <svg
                 width="74"
@@ -646,11 +687,6 @@ export function LiveOverviewV2() {
                 })}
               </ul>
             </div>
-          ) : (
-            <p className="rw-note">
-              Unique distribution unavailable from returned scope. Overlapping memberships are not
-              counted as unique companies.
-            </p>
           )}
         </section>
 
@@ -669,11 +705,15 @@ export function LiveOverviewV2() {
           <>
             <IndustryContext
               matrix={r?.matrix ?? []}
-              heatmapHref={liveHref("risk-analysis", { lens: "heatmap" })}
+              heatmapHref={liveHref("risk-analysis", { lens: "heatmap", maxHops: 3 })}
+              linkLabel="View matrix"
+              showTableToggle
             />
             <CurrentRiskRanking
               rows={r?.rows.slice(0, 4) ?? []}
-              analysisHref={liveHref("risk-analysis")}
+              analysisHref={liveHref("risk-analysis", { lens: "ranking", maxHops: 3 })}
+              linkLabel="Full ranking"
+              showDetails
               onInspectCompany={(companyId) => setInspector({ kind: "company", companyId })}
             />
           </>

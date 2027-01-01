@@ -1,19 +1,27 @@
 import type { RankingCompany } from "../../../../domain/types";
-import { formatScore, riskBandTone } from "../overviewModel";
+import { formatScore, riskBandLabel, riskBandTone } from "../overviewModel";
 
 type Props = {
   analysisHref: string;
   rows: RankingCompany[];
   onInspectCompany: (companyId: string) => void;
+  linkLabel?: string;
+  showDetails?: boolean;
 };
 
-export function CurrentRiskRanking({ rows, onInspectCompany, analysisHref }: Props) {
+export function CurrentRiskRanking({
+  rows,
+  onInspectCompany,
+  analysisHref,
+  linkLabel = "Analyze",
+  showDetails = false,
+}: Props) {
   return (
     <section className="ov-vis-card" aria-label="Top risk companies">
       <div className="ov-card-head">
         <h2 className="ov-card-title">Top risk</h2>
         <a className="ov-link" href={analysisHref}>
-          Analyze
+          {linkLabel}
         </a>
       </div>
 
@@ -29,9 +37,11 @@ export function CurrentRiskRanking({ rows, onInspectCompany, analysisHref }: Pro
                 <li key={row.companyId}>
                   <button
                     type="button"
-                    className="ov-bar-btn"
+                    className={
+                      showDetails ? "ov-bar-btn lv2-bar-btn-detail" : "ov-bar-btn"
+                    }
                     onClick={() => onInspectCompany(row.companyId)}
-                    title={`${row.name}: ${formatScore(row.currentRisk)} (${row.riskLevel})`}
+                    title={`${row.name}: ${formatScore(row.currentRisk)} (${riskBandLabel(row.riskLevel)}, ${row.contributingEventCount} distinct events)`}
                   >
                     <span className="ov-bar-name">{row.name}</span>
                     <div className="ov-bar-track" aria-hidden="true">
@@ -44,14 +54,22 @@ export function CurrentRiskRanking({ rows, onInspectCompany, analysisHref }: Pro
                     <span className="ov-bar-score ov-num">
                       {formatScore(row.currentRisk)}
                     </span>
+                    {showDetails && (
+                      <span className="lv2-bar-meta">
+                        <span className="ov-badge lv2-band-outline" data-tone={tone}>
+                          {riskBandLabel(row.riskLevel)}
+                        </span>
+                        <span className="lv2-card-sub ov-num">
+                          {row.contributingEventCount}{" "}
+                          {row.contributingEventCount === 1 ? "event" : "events"}
+                        </span>
+                      </span>
+                    )}
                   </button>
                 </li>
               );
             })}
           </ul>
-          <a className="ov-link ov-bar-view-all" href={analysisHref}>
-            View all
-          </a>
         </>
       )}
     </section>
