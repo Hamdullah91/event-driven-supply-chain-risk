@@ -102,6 +102,8 @@ export function LightEntityInspector({ state, eventFallback, impact, onClose }: 
   return (
     <aside
       className="ov-inspector lv2-entity-inspector"
+      role="dialog"
+      aria-modal="false"
       aria-label={`${title} inspector`}
     >
       {/* Top context toolbar */}

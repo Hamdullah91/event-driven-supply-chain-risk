@@ -1,0 +1,355 @@
+/* Precision Light B1 Graph Workspace (Neo4j Browser / Bloom inspired) */
+.nvl-graph {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  min-width: 0;
+  background: #ffffff;
+  color: #0f172a;
+  border-top: 1px solid #e2e8f0;
+  border-bottom: 1px solid #e2e8f0;
+  color-scheme: light;
+}
+
+.nvl-graph--compact {
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  overflow: hidden;
+  margin: 10px 0;
+}
+
+.nvl-graph-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border-bottom: 1px solid #e2e8f0;
+  background: #ffffff;
+}
+
+.nvl-graph-controls output {
+  min-width: 44px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  color: #475569;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.nvl-graph-controls button {
+  background: #ffffff;
+  color: #1e293b;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  min-height: 32px;
+  padding: 4px 10px;
+  cursor: pointer;
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+
+.nvl-graph-controls button:hover:not(:disabled) {
+  background: #f1f5f9;
+  border-color: #94a3b8;
+  color: #0f172a;
+}
+
+.nvl-graph-controls button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.nvl-graph-controls button:focus-visible {
+  outline: 2px solid #1d4ed8 !important;
+  outline-offset: 2px !important;
+}
+
+.nvl-graph-controls .nvl-ctrl-icon {
+  min-width: 32px;
+  padding: 4px 7px;
+  font-weight: 600;
+}
+
+.nvl-graph-controls .nvl-ctrl-clear {
+  margin-left: auto;
+  color: #1d4ed8;
+  border-color: #bfdbfe;
+  background: #eff6ff;
+}
+
+.nvl-graph-controls .nvl-ctrl-clear:hover:not(:disabled) {
+  background: #dbeafe;
+  border-color: #93c5fd;
+}
+
+.nvl-graph-pan {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.nvl-graph-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  color: #1d4ed8;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.nvl-graph-frame {
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+  background-color: #f8fafc;
+  background-image: radial-gradient(#cbd5e1 0.9px, transparent 0.9px);
+  background-size: 24px 24px;
+}
+
+.nvl-graph-host {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: clamp(440px, 60vh, 700px);
+  min-width: 0;
+  touch-action: none;
+}
+
+.nvl-graph--compact .nvl-graph-host {
+  height: 290px;
+}
+
+.nvl-graph-host canvas {
+  outline: none;
+}
+
+.nvl-hop-lanes {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.nvl-node-labels {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.nvl-node-label {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform: translate(-50%, 6px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  border: 1px solid rgba(203, 213, 225, 0.9);
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+  color: #0f172a;
+  font-family: Inter, system-ui, sans-serif;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.25;
+  white-space: nowrap;
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  will-change: transform;
+}
+
+.nvl-node-label small {
+  font-size: 10px;
+  font-weight: 500;
+  color: #475569;
+  font-variant-numeric: tabular-nums;
+}
+
+.nvl-node-label.is-focus {
+  border-color: #93c5fd;
+  background: #eff6ff;
+  color: #1d4ed8;
+  box-shadow: 0 2px 6px rgba(29, 78, 216, 0.14);
+}
+
+.nvl-node-label.is-selected {
+  border-color: #1d4ed8;
+  background: #eff6ff;
+  color: #1e3a8a;
+  box-shadow: 0 2px 8px rgba(29, 78, 216, 0.22);
+  z-index: 2;
+}
+
+.nvl-node-label.is-muted {
+  opacity: 0.22;
+}
+
+.nvl-node-label--compact {
+  font-size: 11px;
+  padding: 2px 6px;
+}
+
+.nvl-graph-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: grid;
+  place-content: center;
+  padding: 20px;
+  text-align: center;
+  background: rgba(248, 250, 252, 0.92);
+  color: #475569;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.nvl-graph-overlay[role="alert"] {
+  color: #991b1b;
+  background: rgba(254, 242, 242, 0.95);
+}
+
+.nvl-tooltip {
+  position: absolute;
+  z-index: 6;
+  max-width: 280px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid #cbd5e1;
+  background: rgba(255, 255, 255, 0.98);
+  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.14);
+  color: #0f172a;
+  font-size: 12px;
+  line-height: 1.45;
+  pointer-events: none;
+}
+
+.nvl-tooltip-type {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #475569;
+  margin-bottom: 3px;
+}
+
+.nvl-tooltip-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--dot-color, #2563eb);
+  flex-shrink: 0;
+}
+
+.nvl-tooltip strong {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  color: #0f172a;
+  overflow-wrap: anywhere;
+}
+
+.nvl-tooltip small {
+  display: block;
+  color: #64748b;
+  font-size: 11px;
+  margin-top: 2px;
+  overflow-wrap: anywhere;
+}
+
+.nvl-graph-context,
+.nvl-graph-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 9px 12px;
+  border-top: 1px solid #e2e8f0;
+  background: #ffffff;
+  color: #475569;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.nvl-graph-context {
+  background: #f8fafc;
+}
+
+.nvl-graph-hover {
+  color: #0f172a;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.nvl-graph-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+.nvl-graph-legend b {
+  color: var(--entity-color, #2563eb);
+  font-size: 15px;
+  line-height: 1;
+}
+
+.nvl-graph-legend-note {
+  margin-left: auto;
+  color: #64748b;
+  font-size: 11px;
+}
+
+.nvl-graph-controls-compact {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 6px 10px;
+  background: #ffffff;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.nvl-graph-controls-compact > div {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+@media (max-width: 1024px) {
+  .nvl-graph-host {
+    height: 440px;
+  }
+
+  .nvl-graph-legend-note {
+    margin-left: 0;
+  }
+}
+
+@media (max-width: 640px) {
+  .nvl-graph-host {
+    height: 360px;
+  }
+
+  .nvl-graph-controls .nvl-ctrl-clear {
+    margin-left: 0;
+  }
+}

@@ -85,9 +85,7 @@ export function LiveOverviewV2() {
   const [selectedPathId, setSelectedPathId] = useState<string | null>(() =>
     readHashParam("pathId"),
   );
-  const [viewMode, setViewMode] = useState<LiveViewMode>(() =>
-    readHashParam("eventId") ? "dag" : "network",
-  );
+  const [viewMode, setViewMode] = useState<LiveViewMode>("network");
   const [inspector, setInspector] = useState<LightInspectorState>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
@@ -217,11 +215,22 @@ export function LiveOverviewV2() {
   }, [mergedNetworks]);
 
   function handleSelectEvent(eventId: string) {
+    if (viewMode === "dag" && selectedEventId === eventId) {
+      handleClearImpact();
+      return;
+    }
     setSelectedEventId(eventId);
     setSelectedTargetId(null);
     setSelectedPathId(null);
     setViewMode("dag");
     writeHashParams({ eventId, targetId: null, pathId: null });
+  }
+
+  function handleClearImpact() {
+    setSelectedTargetId(null);
+    setSelectedPathId(null);
+    setViewMode("network");
+    writeHashParams({ eventId: null, targetId: null, pathId: null });
   }
 
   function handleSelectTarget(companyId: string, pathId?: string) {
@@ -472,6 +481,7 @@ export function LiveOverviewV2() {
                   className="ov-seg-btn"
                   aria-pressed={viewMode === "dag"}
                   disabled={!chosenEvent}
+                  title="Highlight impacted companies and relations on the network"
                   onClick={() => setViewMode("dag")}
                 >
                   <GitBranch size={13} aria-hidden="true" />
@@ -530,6 +540,7 @@ export function LiveOverviewV2() {
               selectedTargetId={selectedTargetId}
               onSelectEventId={handleSelectEvent}
               onSelectCompanyId={handleSelectTarget}
+              onClearImpact={handleClearImpact}
             />
           )}
 
@@ -540,10 +551,10 @@ export function LiveOverviewV2() {
                   {selectedPath.nodes.map((n) => n.name).join(" → ")}
                 </span>
               ) : viewMode === "dag" ? (
-                <span>Linear impact path · Click a node to inspect risk math & evidence</span>
+                <span>Highlighted on network · Click an impacted company to inspect risk math & evidence</span>
               ) : (
                 <span>
-                  Drag or zoom the graph · Click an Event diamond or disruption on the left to isolate its path
+                  Drag or zoom the graph · Click an Event diamond or disruption on the left to highlight its impact
                 </span>
               )}
             </div>

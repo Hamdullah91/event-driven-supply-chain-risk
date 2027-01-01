@@ -19,30 +19,42 @@
 .lv2-insp-sub{font-size:11.5px;color:var(--ov-muted);margin-top:2px}
 .lv2-insp-actions{display:flex;gap:8px;flex-wrap:wrap}
 
-/* Docked Light Entity Inspector — matches main's LiveEntityInspector side-by-side without overlapping or collapsing desktop grid */
+/* Overlay Light Entity Inspector — floats above the page (never pushes/reflows the Overview grid).
+   Non-modal: the graph and lists behind stay interactive so users can inspect another company
+   without closing the panel first. Close via ×, Esc, or the Reset button. */
 .lv2-shell .ov-inspector.lv2-entity-inspector{
-  position:sticky;
-  top:44px;
-  height:calc(100svh - 44px);
-  width:316px;
-  flex-shrink:0;
+  position:fixed;
+  top:52px;
+  right:12px;
+  bottom:12px;
+  width:min(340px,calc(100vw - 24px));
+  height:auto;
+  max-height:none;
+  z-index:45;
   padding:0;
   gap:0;
   overflow:hidden;
-  border-left:1px solid var(--ov-line);
+  border:1px solid var(--ov-line);
+  border-radius:12px;
   background:var(--ov-surface);
-  box-shadow:none;
+  box-shadow:0 18px 48px rgba(15,23,42,0.16),0 2px 6px rgba(15,23,42,0.06);
   display:flex;
   flex-direction:column;
+  animation:lv2-inspector-in 180ms cubic-bezier(.2,.8,.2,1);
 }
-@media (max-width:960px){
+@keyframes lv2-inspector-in{
+  from{opacity:0;transform:translateX(16px)}
+  to{opacity:1;transform:translateX(0)}
+}
+@media (max-width:820px){
   .lv2-shell .ov-inspector.lv2-entity-inspector{
-    position:fixed;
-    inset:44px 0 0 auto;
-    width:min(340px,92vw);
-    height:calc(100svh - 44px);
-    z-index:50;
-    box-shadow:-10px 0 32px rgba(15,23,42,0.14);
+    top:0;
+    right:0;
+    bottom:0;
+    width:min(360px,92vw);
+    border-radius:0;
+    border-width:0 0 0 1px;
+    z-index:60;
   }
 }
 /* Keep the 2-column stage & 3-column bottom row intact at 1440px when the 316px docked panel is open */

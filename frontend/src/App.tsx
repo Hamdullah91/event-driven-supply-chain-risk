@@ -46,6 +46,14 @@ function experimentRoute(): "overview" | "events" | "network" | "companies" | "r
   if (path === "#/experiment/live/companies") return "live-companies";
   if (path === "#/experiment/live/network") return "live-network";
   if (path === "#/experiment/live/risk-analysis") return "live-risk-analysis";
+  if (environment.dataMode !== "demo") {
+    if (path === "" || path === "#" || path === "#/" || path === "#/overview") return "live-overview";
+    if (path === "#/events") return "live-events";
+    if (path === "#/network") return "live-network";
+    if (path === "#/companies") return "live-companies";
+    if (path === "#/risk-analysis") return "live-risk-analysis";
+    if (path === "#/intelligence") return "live-intelligence";
+  }
   return null;
 }
 
