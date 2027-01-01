@@ -253,6 +253,7 @@ export function LiveEventsV2() {
   const [copyStatus, setCopyStatus] = useState<"idle" | "copied" | "fallback">("idle");
   const [findOpen, setFindOpen] = useState(false);
   const [findQuery, setFindQuery] = useState("");
+  const [reviewOpen, setReviewOpen] = useState(false);
 
   const briefTextRef = useRef<HTMLTextAreaElement | null>(null);
 
@@ -629,39 +630,17 @@ export function LiveEventsV2() {
         </div>
       </div>
 
-      {/* Filter loaded page bar */}
+      {/* Compact single-row Filter loaded page bar */}
       <section className="ev3-filter-card" aria-label="Filter loaded page">
-        <div className="ev3-filter-head">
-          <span className="ev3-filter-title">Filter loaded page</span>
-          <div className="rw-actions">
-            <button
-              type="button"
-              className="ov-btn"
-              disabled={page.isFetching}
-              onClick={() => void page.refetch()}
-            >
-              <RefreshCw size={13} aria-hidden="true" /> Refresh
-            </button>
-            <button
-              type="button"
-              className="ov-btn"
-              disabled={!hasActiveFilters}
-              onClick={resetFilters}
-            >
-              Reset filters
-            </button>
-          </div>
-        </div>
-
         <div className="ev3-filter-row">
           <div className="ev3-field">
-            <label htmlFor="ev3-search">Search</label>
+            <label htmlFor="ev3-search">Search loaded page</label>
             <input
               id="ev3-search"
               type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="ID, description, source, or type…"
+              placeholder="Search ID, description, source, or type…"
             />
           </div>
 
@@ -716,26 +695,53 @@ export function LiveEventsV2() {
             </select>
           </div>
 
-          <span className="ev3-checks-meta" style={{ paddingBottom: 10 }}>
-            {filteredRows.length} of {loadedEvents.length} shown
-          </span>
+          <div className="ev3-filter-actions">
+            <button
+              type="button"
+              className="ov-btn"
+              aria-expanded={reviewOpen}
+              onClick={() => setReviewOpen((v) => !v)}
+            >
+              Review filters{selectedReasons.length > 0 ? ` (${selectedReasons.length})` : ""} {reviewOpen ? "▴" : "▾"}
+            </button>
+            <button
+              type="button"
+              className="ov-btn"
+              disabled={!hasActiveFilters}
+              onClick={resetFilters}
+            >
+              Reset
+            </button>
+            <button
+              type="button"
+              className="ov-icon-btn"
+              aria-label="Refresh events"
+              title="Refresh events"
+              disabled={page.isFetching}
+              onClick={() => void page.refetch()}
+            >
+              <RefreshCw size={13} aria-hidden="true" />
+            </button>
+          </div>
         </div>
 
-        <div className="ev3-checks" role="group" aria-label="Review reasons (OR combined)">
-          {REVIEW_REASONS.map((item) => (
-            <label key={item.key} className="ev3-check">
-              <input
-                type="checkbox"
-                checked={selectedReasons.includes(item.key)}
-                onChange={() => toggleReason(item.key)}
-              />
-              {item.label}
-            </label>
-          ))}
-          <span className="ev3-checks-meta">
-            {checkedLoadedCount} of {loadedEvents.length} checked for linkage
-          </span>
-        </div>
+        {reviewOpen && (
+          <div className="ev3-checks" role="group" aria-label="Review reasons (OR combined)">
+            {REVIEW_REASONS.map((item) => (
+              <label key={item.key} className="ev3-check">
+                <input
+                  type="checkbox"
+                  checked={selectedReasons.includes(item.key)}
+                  onChange={() => toggleReason(item.key)}
+                />
+                {item.label}
+              </label>
+            ))}
+            <span className="ev3-checks-meta">
+              {checkedLoadedCount} of {loadedEvents.length} checked for linkage
+            </span>
+          </div>
+        )}
 
         {hasActiveFilters && (
           <div className="ev3-chips" aria-label="Active filters">
