@@ -1,6 +1,9 @@
 import { liveHref } from "./liveRoutes";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Activity, ArrowUpRight, Menu } from "lucide-react";
+import { Activity, ArrowUpRight, Menu, RefreshCw } from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
+import { useUiStore } from "../../../state/uiStore";
+import { reconcileDeliveryGap, refetchForRiskUpdate } from "../../../realtime/riskStreamInvalidation";
 import { useRiskStream } from "../../../realtime/riskStreamContext";
 import { useDetailedHealth } from "../../../query/hooks";
 import { HEADER_DESTINATIONS, experimentNavHref } from "../overview-redesign/overviewRoutes";
@@ -34,6 +37,35 @@ export function LiveWorkspace({
   const healthRef = useRef<HTMLDivElement | null>(null);
   const health = useDetailedHealth();
   const stream = useRiskStream();
+  const client = useQueryClient();
+  const notification = useUiStore((s) => s.newRiskNotification);
+  const [refreshing, setRefreshing] = useState(false);
+  const [refreshError, setRefreshError] = useState(false);
+
+  async function refreshRisk() {
+    if (refreshing) return;
+    const update = notification;
+    const gap = stream.deliveryGap;
+    setRefreshing(true);
+    setRefreshError(false);
+    try {
+      if (gap !== undefined || update?.requiresReconciliation) {
+        await reconcileDeliveryGap(client);
+      } else if (update) {
+        await refetchForRiskUpdate(client, update);
+      }
+      if (useUiStore.getState().newRiskNotification === update) {
+        useUiStore.getState().setNewRiskNotification(null);
+      }
+      if (gap !== undefined && stream.connectionState === "CONNECTED") {
+        stream.acknowledgeGap?.(gap);
+      }
+    } catch {
+      setRefreshError(true);
+    } finally {
+      setRefreshing(false);
+    }
+  }
 
   useEffect(() => {
     if (!healthOpen) return;
@@ -211,6 +243,35 @@ export function LiveWorkspace({
       <div className="ov-body">
         <main className="ov-workspace">
           <div className={compactContainer ? "ov-container" : "ov-container rw-container"}>
+            {(notification || stream.deliveryGap !== undefined) && (
+              <section className="lv2-update" role="status" data-testid="v2-risk-update-notice">
+                <div>
+                  <strong>
+                    {stream.deliveryGap !== undefined
+                      ? "Possible missed risk updates"
+                      : "New risk data available"}
+                  </strong>
+                  <p>
+                    {stream.deliveryGap !== undefined
+                      ? "Connection interrupted. Refresh active risk and event queries to reconcile."
+                      : `${notification?.pendingUpdates?.length ?? 1} pending update(s) · ${notification?.timestamp}`}
+                  </p>
+                  <p>Current analysis remains unchanged until refreshed.</p>
+                  {refreshError && (
+                    <p role="alert">Refresh failed. Data may remain stale; retry.</p>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  className="ov-btn"
+                  disabled={refreshing}
+                  onClick={() => void refreshRisk()}
+                >
+                  <RefreshCw size={14} aria-hidden="true" />
+                  {refreshing ? "Refreshing…" : "Refresh risk data"}
+                </button>
+              </section>
+            )}
             {children}
           </div>
         </main>
