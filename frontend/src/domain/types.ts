@@ -74,6 +74,8 @@ export type SupplyChainEvent = {
   description?: string;
   source: string;
   sourceUrl?: string;
+  sourceUrlState?: "valid" | "missing" | "unsafe";
+  createdAt?: string;
   affectedEntities: EntityRef[];
   graphAssociations?: {entity:EntityRef;linkage:"AFFECTS"|"OCCURS_AT";relationship_id:string;evidence:import("../graph/agentPath").CanonicalAgentEdge}[];
   evidence: EvidenceRef;

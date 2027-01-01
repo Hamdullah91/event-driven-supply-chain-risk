@@ -151,6 +151,14 @@ export function adaptSearchResult(dto: EntitySearchResultDto): SearchResult {
 }
 
 export function adaptEvent(dto: EventDetailDto): SupplyChainEvent {
+  const safeUrl = safeHttpUrl(dto.source_url);
+  const rawUrl = typeof dto.source_url === "string" ? dto.source_url.trim() : "";
+  const sourceUrlState: SupplyChainEvent["sourceUrlState"] = safeUrl
+    ? "valid"
+    : rawUrl.length > 0
+      ? "unsafe"
+      : "missing";
+  const createdAt = optionalString(dto.created_at);
   return {
     eventId: dto.event_id,
     eventType: normalizeEventType(dto.event_type),
@@ -159,13 +167,15 @@ export function adaptEvent(dto: EventDetailDto): SupplyChainEvent {
     ...(dto.confidence === null || dto.confidence === undefined ? {} : { confidence: dto.confidence }),
     ...(dto.description ? { description: dto.description } : {}),
     source: dto.source,
-    ...(safeHttpUrl(dto.source_url) ? { sourceUrl: safeHttpUrl(dto.source_url) } : {}),
+    ...(safeUrl ? { sourceUrl: safeUrl } : {}),
+    sourceUrlState,
+    ...(createdAt ? { createdAt } : {}),
     affectedEntities: affectedEntitiesFromPayload(dto.payload ?? {}),
     ...(dto.graph_associations!=null?{graphAssociations:validEventAssociations(dto.graph_associations,dto.event_id)}:{}),
     evidence: {
       availability: dto.evidence_status,
       source: dto.source,
-      ...(safeHttpUrl(dto.source_url) ? { sourceUrl: safeHttpUrl(dto.source_url) } : {}),
+      ...(safeUrl ? { sourceUrl: safeUrl } : {}),
       ...(dto.confidence === null || dto.confidence === undefined ? {} : { confidence: dto.confidence }),
       eventId: dto.event_id,
     },

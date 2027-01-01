@@ -10,7 +10,7 @@ import {
 } from "../../../query/hooks";
 import type { RiskLevel, SupplyChainEvent } from "../../../domain/types";
 import { LiveWorkspace, QueryState } from "./LiveWorkspace";
-import { liveEventsHref, liveHref } from "./liveRoutes";
+import { liveHref } from "./liveRoutes";
 import { LiveEmbeddedNetworkDag, type LiveViewMode } from "./LiveEmbeddedNetworkDag";
 import { LightEntityInspector, type LightInspectorState } from "./LightEntityInspector";
 import { RecentDisruptions } from "../overview-redesign/components/RecentDisruptions";
@@ -431,7 +431,7 @@ export function LiveOverviewV2() {
             <section className="ov-rail" aria-label="Recent disruptions">
               <div className="ov-card-head">
                 <h2 className="ov-card-title">Disruptions</h2>
-                <a className="ov-link" href={liveEventsHref()}>
+                <a className="ov-link" href={liveHref("events", { from: "overview", maxHops: 3 })}>
                   View all
                 </a>
               </div>
@@ -439,7 +439,7 @@ export function LiveOverviewV2() {
             </section>
           ) : (
             <RecentDisruptions
-              allEventsHref={liveEventsHref()}
+              allEventsHref={liveHref("events", { from: "overview", maxHops: 3 })}
               events={eventList}
               selectedEventId={viewMode === "dag" ? chosenEvent?.eventId ?? null : null}
               onSelectEvent={handleSelectEvent}

@@ -1,44 +1,1707 @@
-import {useState} from "react";
-import {ArrowUpRight,Search,RefreshCw} from "lucide-react";
-import {useEvents,useEvent,useEventImpact} from "../../../query/hooks";
-import {buildBriefSummary,formatEventType,formatScore,formatUtcTimestamp,riskBandLabel,riskBandTone} from "../overview-redesign/overviewModel";
-import {LiveWorkspace,QueryState} from "./LiveWorkspace";
-import {useLiveEventId,liveEventsHref,liveCompanyHref,liveImpactHref} from "./liveRoutes";
-
+import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  AlertCircle,
+  ArrowLeft,
+  ArrowUpRight,
+  Calculator,
+  Check,
+  Copy,
+  FileText,
+  GitBranch,
+  HelpCircle,
+  Info,
+  RefreshCw,
+  Search,
+  X,
+} from "lucide-react";
+import { ApiError } from "../../../api/error";
+import { safeHttpUrl } from "../../../api/safeUrl";
+import type { CanonicalAgentEdge } from "../../../graph/agentPath";
+import type {
+  EntityRef,
+  EventSeverity,
+  ImpactTarget,
+  SupplyChainEvent,
+} from "../../../domain/types";
+import {
+  useEntitySearch,
+  useEvent,
+  useEventImpact,
+  useEvents,
+} from "../../../query/hooks";
+import {
+  formatEventType,
+  formatScore,
+  formatUtcTimestamp,
+  riskBandLabel,
+  riskBandTone,
+} from "../overview-redesign/overviewModel";
+import { LiveWorkspace, QueryState } from "./LiveWorkspace";
+import { liveCompanyHref, liveHref, useLiveParams } from "./liveRoutes";
 import "../events-redesign/EventsRedesign.css";
 
-const PAGE_SIZE=50;
-export function LiveEventsV2(){
-  const id=useLiveEventId();
-  const [offset,setOffset]=useState(0);
-  const [search,setSearch]=useState("");
-  const [severity,setSeverity]=useState("all");
-  const [type,setType]=useState("all");
-  const page=useEvents(PAGE_SIZE,offset);
-  const event=useEvent(id);
-  const impact=useEventImpact(id,3);
-  const rows=(page.data?.events??[]).filter(e=>(severity==="all"||e.severity===severity)&&(type==="all"||e.eventType===type)&&[e.eventId,e.eventType,formatEventType(e.eventType),e.description,e.source,...e.affectedEntities.map(x=>x.name)].join(" ").toLowerCase().includes(search.trim().toLowerCase())).sort((a,b)=>Date.parse(b.timestamp)-Date.parse(a.timestamp));
-  const selected=event.data;
-  const brief=selected?buildBriefSummary(selected,impact.data??null):null;
-  return <LiveWorkspace active="events">
-    <div className="rw-heading"><div><h1>Events</h1><p>Live disruption records and graph-linked evidence.</p></div><span className="ov-badge" data-tone="none">{page.data?String(page.data.count)+" recorded":"Count unavailable"}</span></div>
-    <section className="ev2-toolbar" aria-label="Event controls">
-      <div className="ov-search-wrap ev2-search"><Search size={14} className="ov-search-icon"/><input className="ov-search-input" aria-label="Search loaded events" type="search" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search loaded events…"/></div>
-      <label>Severity <select value={severity} onChange={e=>setSeverity(e.target.value)}><option value="all">All severities</option>{["critical","high","medium","low","unknown"].map(s=><option key={s} value={s}>{s}</option>)}</select></label>
-      <label>Type <select value={type} onChange={e=>setType(e.target.value)}><option value="all">All types</option>{[...new Set((page.data?.events??[]).map(e=>e.eventType))].sort().map(t=><option key={t} value={t}>{formatEventType(t)}</option>)}</select></label>
-      <button className="ov-btn" type="button" onClick={()=>{setSearch("");setSeverity("all");setType("all");}}>Clear</button><button type="button" className="ov-btn" disabled={page.isFetching} onClick={()=>void page.refetch()}><RefreshCw size={13}/> Refresh</button><span className="ev2-filter-count">{rows.length} matching loaded records</span>
-    </section>
-    <div className="ev2-grid"><section className="ev2-panel ev2-feed" aria-label="Live disruption feed"><div className="ev2-panel-head"><h2>Disruptions</h2><span>Loaded page · newest first</span></div>
-      {page.isPending||page.isError?<QueryState pending={page.isPending} error={page.error}/>:rows.length?<ul className="ev2-list">{rows.map(e=><li key={e.eventId}><a className="ev2-row" data-selected={id===e.eventId} aria-current={id===e.eventId?"true":undefined} href={liveEventsHref(e.eventId)}><div className="ev2-row-top"><strong>{e.affectedEntities[0]?.name??formatEventType(e.eventType)}</strong><span className="ov-badge" data-tone={riskBandTone(e.severity)}>{riskBandLabel(e.severity)}</span></div><div className="ev2-row-type">{formatEventType(e.eventType)}</div><p>{e.description??"Description unavailable"}</p><div className="ev2-row-meta"><span>{e.source}</span><time>{formatUtcTimestamp(e.timestamp)}</time></div></a></li>)}</ul>:<QueryState pending={false} empty="No events match the current loaded-page filters."/>}
-      <div className="ev2-feed-foot"><div className="rw-actions"><button className="ov-btn" type="button" disabled={offset===0||page.isFetching} onClick={()=>{setOffset(v=>Math.max(0,v-PAGE_SIZE));setType("all");}}>Previous</button><button className="ov-btn" type="button" disabled={!page.data||offset+PAGE_SIZE>=page.data.count||page.isFetching} onClick={()=>{setOffset(v=>v+PAGE_SIZE);setType("all");}}>Next</button></div><p>Page {Math.floor(offset/PAGE_SIZE)+1} · filters apply only to this loaded page.</p></div>
-    </section><section className="ev2-panel ev2-detail" aria-label="Live selected event details">
-      {!id?<QueryState pending={false} empty="Select a live event to inspect its evidence and impact."/>:event.isPending||event.isError?<QueryState pending={event.isPending} error={event.error}/>:selected&&brief?<><div className="ev2-detail-head"><div><span className="ev2-eyebrow">Live event intelligence</span><h2>{brief.eventTypeLabel}</h2><p>{selected.eventId}</p></div><span className="ov-badge" data-tone={riskBandTone(selected.severity)}>{riskBandLabel(selected.severity)}</span></div>
-      <div className="ev2-section"><h3>What happened</h3><p>{brief.description}</p></div>
-      <dl className="ev2-metadata"><div><dt>Classifier confidence</dt><dd>{brief.confidencePct??"Unavailable"}</dd></div><div><dt>Timestamp</dt><dd>{brief.timestampUtc}</dd></div><div><dt>Source</dt><dd>{brief.source}</dd></div><div><dt>Evidence</dt><dd>{brief.evidenceStatus}</dd></div></dl>
-      <div className="ev2-section"><h3>Modeled impact · H0–H3</h3>{impact.isPending||impact.isError?<QueryState pending={impact.isPending} error={impact.error}/>:impact.data?<><div className="ev2-impact-stats"><div><span>Direct</span><strong>{brief.directCount}</strong></div><div><span>Downstream</span><strong>{brief.potentialExposureCount}</strong></div><div><span>Peak event risk</span><strong>{formatScore(brief.peakEventRisk)}</strong></div></div>{<a className="ov-btn ov-btn-primary" href={liveImpactHref(selected.eventId)}>Open live impact <ArrowUpRight size={13}/></a>}</>:<QueryState pending={false} empty="Impact not returned."/>}</div>
-      <div className="ev2-section"><h3>Verified graph associations</h3>{selected.graphAssociations?.length?<ul className="rw-list">{selected.graphAssociations.map(a=><li key={a.relationship_id}><div><strong>{a.entity.name}</strong><br/><span>{a.linkage} · {a.evidence.availability}</span></div>{a.entity.type==="Company"&&<a href={liveCompanyHref(a.entity.id)}>Profile</a>}</li>)}</ul>:<p>None returned.</p>}</div>
-      <div className="ev2-section"><h3>Payload entity mentions</h3><div className="ev2-entities">{selected.affectedEntities.map(e=><div key={e.type+":"+e.id}><strong>{e.name}</strong><span>{e.type} · {e.id}</span></div>)}</div><p className="ev2-note">Mentions are not confirmed graph associations.</p></div>
-      <div className="ev2-section"><h3>Provenance</h3><p>{selected.evidence.source??"Source not returned"}</p>{brief.sourceUrl&&<a className="ov-link" href={brief.sourceUrl} target="_blank" rel="noreferrer">Open source <ArrowUpRight size={12}/></a>}</div></>:null}
-    </section></div>
-  </LiveWorkspace>;
+const PAGE_SIZE = 50;
+
+const CANONICAL_TYPES: Array<{ value: string; label: string }> = [
+  { value: "SUPPLY_DISRUPTION", label: "Supply disruption" },
+  { value: "REGULATION_CHANGE", label: "Regulation change" },
+  { value: "FACILITY_OUTAGE", label: "Facility outage" },
+  { value: "TECHNOLOGY_EMBARGO", label: "Technology embargo" },
+  { value: "TRADE_POLICY_CHANGE", label: "Trade policy change" },
+  { value: "QUOTA_CHANGE", label: "Quota change" },
+];
+
+const SEVERITY_OPTIONS: EventSeverity[] = [
+  "critical",
+  "high",
+  "medium",
+  "low",
+  "unknown",
+];
+
+type ReviewReason =
+  | "missing_url"
+  | "unknown_severity"
+  | "missing_confidence"
+  | "no_linked_company"
+  | "linkage_not_checked"
+  | "link_check_failed";
+
+const REVIEW_REASONS: Array<{ key: ReviewReason; label: string }> = [
+  { key: "missing_url", label: "Missing source URL" },
+  { key: "unknown_severity", label: "Unknown severity" },
+  { key: "missing_confidence", label: "Missing confidence" },
+  { key: "no_linked_company", label: "No linked company" },
+  { key: "linkage_not_checked", label: "Linkage not checked" },
+  { key: "link_check_failed", label: "Link check failed" },
+];
+
+type BriefJudgment =
+  | "Insufficient evidence"
+  | "Verify"
+  | "Monitor"
+  | "Escalate for human review";
+
+type BriefDraft = {
+  sourceChecked: string;
+  unknowns: string;
+  conclusion: BriefJudgment | "";
+  nextCheck: string;
+};
+
+type DrawerState =
+  | { kind: "report"; event: SupplyChainEvent }
+  | {
+      kind: "association";
+      event: SupplyChainEvent;
+      entity: EntityRef;
+      linkage: "AFFECTS" | "OCCURS_AT";
+      relationshipId: string;
+      evidence: CanonicalAgentEdge;
+    }
+  | {
+      kind: "target";
+      event: SupplyChainEvent;
+      target: ImpactTarget;
+      maxHops: 1 | 2 | 3;
+      originName: string;
+      pathText: string;
+    }
+  | { kind: "brief"; event: SupplyChainEvent }
+  | null;
+
+type LinkageStatus = "checked_linked" | "checked_none" | "unchecked" | "failed";
+
+function parseHopCap(value: string | null): 1 | 2 | 3 {
+  if (value === "1") return 1;
+  if (value === "2") return 2;
+  return 3;
+}
+
+function shortId(id: string): string {
+  return id.length > 14 ? `${id.slice(0, 12)}…` : id;
+}
+
+function urlAccessState(event: SupplyChainEvent): {
+  href?: string;
+  label: "Open source" | "URL missing" | "Link unavailable";
+} {
+  const safe = safeHttpUrl(event.sourceUrl);
+  if (safe) return { href: safe, label: "Open source" };
+  if (event.sourceUrlState === "unsafe") return { label: "Link unavailable" };
+  return { label: "URL missing" };
+}
+
+function getLinkageStatus(
+  event: SupplyChainEvent,
+  failed: boolean,
+): { status: LinkageStatus; companyCount: number } {
+  if (failed) return { status: "failed", companyCount: 0 };
+  if (!event.graphAssociations) return { status: "unchecked", companyCount: 0 };
+  const uniqueCompanies = new Set(
+    event.graphAssociations
+      .filter((a) => a.linkage === "AFFECTS" && a.entity.type === "Company")
+      .map((a) => a.entity.id),
+  );
+  return uniqueCompanies.size > 0
+    ? { status: "checked_linked", companyCount: uniqueCompanies.size }
+    : { status: "checked_none", companyCount: 0 };
+}
+
+function getEventReasons(
+  event: SupplyChainEvent,
+  failed: boolean,
+): ReviewReason[] {
+  const reasons: ReviewReason[] = [];
+  if (!safeHttpUrl(event.sourceUrl)) reasons.push("missing_url");
+  if (event.severity === "unknown") reasons.push("unknown_severity");
+  if (event.confidence === undefined || !Number.isFinite(event.confidence)) {
+    reasons.push("missing_confidence");
+  }
+  const linkage = getLinkageStatus(event, failed);
+  if (linkage.status === "failed") reasons.push("link_check_failed");
+  else if (linkage.status === "unchecked") reasons.push("linkage_not_checked");
+  else if (linkage.status === "checked_none") reasons.push("no_linked_company");
+  return reasons;
+}
+
+function isNotFoundError(err: unknown): boolean {
+  return err instanceof ApiError && err.status === 404;
+}
+
+function formatReadUtc(updatedAt: number | undefined): string {
+  if (!updatedAt || updatedAt <= 0) return "Pending";
+  return formatUtcTimestamp(new Date(updatedAt).toISOString());
+}
+
+function emptyDraft(): BriefDraft {
+  return {
+    sourceChecked: "Source not independently checked",
+    unknowns: "",
+    conclusion: "",
+    nextCheck: "",
+  };
+}
+
+const EVENTS_FILTER_STORAGE_KEY = "sc-risk:events-v3:filters";
+
+type PersistedEventsFilters = {
+  offset: number;
+  search: string;
+  sourceFilter: string;
+  severityFilter: string;
+  categoryFilter: string;
+  selectedReasons: ReviewReason[];
+};
+
+const VALID_REASON_SET = new Set<string>(REVIEW_REASONS.map((r) => r.key));
+
+function readPersistedFilters(): PersistedEventsFilters {
+  const fallback: PersistedEventsFilters = {
+    offset: 0,
+    search: "",
+    sourceFilter: "all",
+    severityFilter: "all",
+    categoryFilter: "all",
+    selectedReasons: [],
+  };
+  try {
+    const raw = window.sessionStorage.getItem(EVENTS_FILTER_STORAGE_KEY);
+    if (!raw) return fallback;
+    const parsed = JSON.parse(raw) as Partial<PersistedEventsFilters>;
+    return {
+      offset:
+        typeof parsed.offset === "number" && Number.isInteger(parsed.offset) && parsed.offset >= 0
+          ? parsed.offset
+          : 0,
+      search: typeof parsed.search === "string" ? parsed.search : "",
+      sourceFilter: typeof parsed.sourceFilter === "string" ? parsed.sourceFilter : "all",
+      severityFilter: typeof parsed.severityFilter === "string" ? parsed.severityFilter : "all",
+      categoryFilter: typeof parsed.categoryFilter === "string" ? parsed.categoryFilter : "all",
+      selectedReasons: Array.isArray(parsed.selectedReasons)
+        ? parsed.selectedReasons.filter((r): r is ReviewReason => VALID_REASON_SET.has(r))
+        : [],
+    };
+  } catch {
+    return fallback;
+  }
+}
+
+export function LiveEventsV2() {
+  const params = useLiveParams();
+  const urlEventId = params.get("eventId") ?? undefined;
+  const urlMaxHops = parseHopCap(params.get("maxHops"));
+  const urlTargetId = params.get("targetId") ?? undefined;
+  const fromOverview = params.get("from") === "overview";
+
+  const [initialFilters] = useState<PersistedEventsFilters>(readPersistedFilters);
+  const [offset, setOffset] = useState(initialFilters.offset);
+  const [maxHops, setMaxHops] = useState<1 | 2 | 3>(urlMaxHops);
+  const [search, setSearch] = useState(initialFilters.search);
+  const [sourceFilter, setSourceFilter] = useState(initialFilters.sourceFilter);
+  const [severityFilter, setSeverityFilter] = useState(initialFilters.severityFilter);
+  const [categoryFilter, setCategoryFilter] = useState(initialFilters.categoryFilter);
+  const [selectedReasons, setSelectedReasons] = useState<ReviewReason[]>(
+    initialFilters.selectedReasons,
+  );
+  const [detachedEventId, setDetachedEventId] = useState<string | null>(null);
+  const [checkedMap, setCheckedMap] = useState<Record<string, SupplyChainEvent>>({});
+  const [failedMap, setFailedMap] = useState<Record<string, boolean>>({});
+  const [drawer, setDrawer] = useState<DrawerState>(null);
+  const [copiedId, setCopiedId] = useState(false);
+  const [drafts, setDrafts] = useState<Record<string, BriefDraft>>({});
+  const [copyStatus, setCopyStatus] = useState<"idle" | "copied" | "fallback">("idle");
+  const [findOpen, setFindOpen] = useState(false);
+  const [findQuery, setFindQuery] = useState("");
+
+  const briefTextRef = useRef<HTMLTextAreaElement | null>(null);
+
+  useEffect(() => {
+    try {
+      const payload: PersistedEventsFilters = {
+        offset,
+        search,
+        sourceFilter,
+        severityFilter,
+        categoryFilter,
+        selectedReasons,
+      };
+      window.sessionStorage.setItem(EVENTS_FILTER_STORAGE_KEY, JSON.stringify(payload));
+    } catch {
+      // Ignore storage quota or privacy-mode errors
+    }
+  }, [offset, search, sourceFilter, severityFilter, categoryFilter, selectedReasons]);
+
+  useEffect(() => {
+    setMaxHops(urlMaxHops);
+  }, [urlMaxHops]);
+
+  useEffect(() => {
+    setCopyStatus("idle");
+  }, [drawer]);
+
+  useEffect(() => {
+    if (!drawer) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setDrawer(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [drawer]);
+
+  const activeId = urlEventId && urlEventId !== detachedEventId ? urlEventId : undefined;
+
+  const page = useEvents(PAGE_SIZE, offset);
+  const detail = useEvent(activeId);
+  const impact = useEventImpact(activeId, maxHops);
+  const findResults = useEntitySearch(findQuery, 8);
+
+  // Record visited E2 results locally (zero fan-out to other events)
+  useEffect(() => {
+    if (!activeId) return;
+    if (detail.data && !detail.isError && detail.data.eventId === activeId) {
+      setCheckedMap((prev) =>
+        prev[activeId] === detail.data ? prev : { ...prev, [activeId]: detail.data },
+      );
+      setFailedMap((prev) => {
+        if (!prev[activeId]) return prev;
+        const next = { ...prev };
+        delete next[activeId];
+        return next;
+      });
+    } else if (detail.isError) {
+      setFailedMap((prev) => (prev[activeId] ? prev : { ...prev, [activeId]: true }));
+    }
+  }, [activeId, detail.data, detail.isError]);
+
+  const detailIs404 = Boolean(activeId && detail.isError && isNotFoundError(detail.error));
+
+  // Preserve server order across pages (do NOT re-sort client-side)
+  const loadedEvents = useMemo(() => {
+    const raw = page.data?.events ?? [];
+    return raw.map((ev) => checkedMap[ev.eventId] ?? ev);
+  }, [page.data, checkedMap]);
+
+  const sourceOptions = useMemo(() => {
+    const values = new Set(loadedEvents.map((e) => e.source).filter(Boolean));
+    return [...values].sort((a, b) => a.localeCompare(b));
+  }, [loadedEvents]);
+
+  const categoryOptions = useMemo(() => {
+    const map = new Map<string, string>(CANONICAL_TYPES.map((t) => [t.value, t.label]));
+    for (const ev of loadedEvents) {
+      if (!map.has(ev.eventType)) map.set(ev.eventType, formatEventType(ev.eventType));
+    }
+    return [...map.entries()].map(([value, label]) => ({ value, label }));
+  }, [loadedEvents]);
+
+  const checkedLoadedCount = useMemo(
+    () => loadedEvents.filter((e) => Boolean(e.graphAssociations)).length,
+    [loadedEvents],
+  );
+
+  // AND across dimensions; OR across checked review reasons
+  const filteredRows = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return loadedEvents.filter((ev) => {
+      if (q) {
+        const hay = [
+          ev.eventId,
+          ev.description ?? "",
+          ev.source,
+          ev.eventType,
+          formatEventType(ev.eventType),
+        ]
+          .join(" ")
+          .toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      if (sourceFilter !== "all" && ev.source !== sourceFilter) return false;
+      if (severityFilter !== "all" && ev.severity !== severityFilter) return false;
+      if (categoryFilter !== "all" && ev.eventType !== categoryFilter) return false;
+      if (selectedReasons.length > 0) {
+        const evReasons = getEventReasons(ev, Boolean(failedMap[ev.eventId]));
+        if (!selectedReasons.some((r) => evReasons.includes(r))) return false;
+      }
+      return true;
+    });
+  }, [loadedEvents, search, sourceFilter, severityFilter, categoryFilter, selectedReasons, failedMap]);
+
+  const hasActiveFilters =
+    search.trim().length > 0 ||
+    sourceFilter !== "all" ||
+    severityFilter !== "all" ||
+    categoryFilter !== "all" ||
+    selectedReasons.length > 0;
+
+  function resetFilters() {
+    setSearch("");
+    setSourceFilter("all");
+    setSeverityFilter("all");
+    setCategoryFilter("all");
+    setSelectedReasons([]);
+  }
+
+  function toggleReason(reason: ReviewReason) {
+    setSelectedReasons((prev) =>
+      prev.includes(reason) ? prev.filter((r) => r !== reason) : [...prev, reason],
+    );
+  }
+
+  function selectEventHref(eventId: string) {
+    return liveHref("events", {
+      eventId,
+      maxHops,
+      from: fromOverview ? "overview" : undefined,
+    });
+  }
+
+  // Deep-linked / selected event can render even if outside page or queue fails
+  const selectedFromQueue = activeId
+    ? loadedEvents.find((e) => e.eventId === activeId)
+    : undefined;
+  const selectedEvent =
+    detail.data && !detail.isError && detail.data.eventId === activeId
+      ? detail.data
+      : selectedFromQueue;
+
+  const validImpact =
+    activeId &&
+    impact.data &&
+    !impact.isError &&
+    impact.data.origin.id === activeId &&
+    impact.data.maxHops === maxHops
+      ? impact.data
+      : null;
+
+  const associations = detail.data?.graphAssociations;
+  const affectsAssocs = useMemo(
+    () => (associations ?? []).filter((a) => a.linkage === "AFFECTS"),
+    [associations],
+  );
+  const occursAtAssocs = useMemo(
+    () => (associations ?? []).filter((a) => a.linkage === "OCCURS_AT"),
+    [associations],
+  );
+  const uniqueAffectsCompanyIds = useMemo(
+    () =>
+      new Set(
+        affectsAssocs
+          .filter((a) => a.entity.type === "Company")
+          .map((a) => a.entity.id),
+      ),
+    [affectsAssocs],
+  );
+
+  // Detect E2 vs E3 direct-company disagreement
+  const e3DirectIds = useMemo(() => {
+    if (!validImpact) return null;
+    if (validImpact.directCompanies) {
+      return new Set(validImpact.directCompanies.map((c) => c.id));
+    }
+    return new Set(validImpact.targets.filter((t) => t.hop === 0).map((t) => t.company.id));
+  }, [validImpact]);
+
+  const originMismatch = useMemo(() => {
+    if (!associations || !e3DirectIds) return false;
+    if (uniqueAffectsCompanyIds.size !== e3DirectIds.size) return true;
+    for (const id of uniqueAffectsCompanyIds) {
+      if (!e3DirectIds.has(id)) return true;
+    }
+    return false;
+  }, [associations, e3DirectIds, uniqueAffectsCompanyIds]);
+
+  const directCount = validImpact
+    ? e3DirectIds?.size ?? 0
+    : associations
+      ? uniqueAffectsCompanyIds.size
+      : null;
+
+  const downstreamTargets = useMemo(() => {
+    if (!validImpact) return [];
+    return [...validImpact.targets]
+      .filter((t) => t.hop >= 1 && t.hop <= maxHops)
+      .sort((a, b) => {
+        if (a.hop !== b.hop) return a.hop - b.hop;
+        const sa = a.propagatedRisk ?? -1;
+        const sb = b.propagatedRisk ?? -1;
+        if (sb !== sa) return sb - sa;
+        return a.company.id.localeCompare(b.company.id);
+      });
+  }, [validImpact, maxHops]);
+
+  const totalCount = page.data?.count ?? 0;
+  const pageNum = Math.floor(offset / PAGE_SIZE) + 1;
+  const rangeStart = totalCount === 0 || loadedEvents.length === 0 ? 0 : offset + 1;
+  const rangeEnd = offset + loadedEvents.length;
+  const showEmptyPageRecovery =
+    !page.isPending && !page.isError && totalCount > 0 && loadedEvents.length === 0 && offset > 0;
+
+  async function copyEventId(id: string) {
+    try {
+      await navigator.clipboard.writeText(id);
+      setCopiedId(true);
+      window.setTimeout(() => setCopiedId(false), 1500);
+    } catch {
+      setCopiedId(false);
+    }
+  }
+
+  function buildBriefText(ev: SupplyChainEvent, draft: BriefDraft): string {
+    const access = urlAccessState(ev);
+    const directNames = [...affectsAssocs]
+      .filter((a) => a.entity.type === "Company")
+      .map((a) => `${a.entity.name} (${a.entity.id})`);
+    const lines: string[] = [];
+    if (ev.severity === "unknown") {
+      lines.push("WARNING: Severity unknown · exposure indeterminate.");
+      lines.push("");
+    }
+    lines.push("SCOPE");
+    lines.push(`- Mode: Live API`);
+    lines.push(`- Event ID: ${ev.eventId}`);
+    lines.push(`- Event time: ${formatUtcTimestamp(ev.timestamp)}`);
+    lines.push(`- Read time: ${formatReadUtc(detail.dataUpdatedAt || page.dataUpdatedAt)}`);
+    lines.push(`- Impact cap: H${maxHops}`);
+    lines.push("");
+    lines.push("REPORTED");
+    lines.push(`- Source: ${ev.source || "Unknown"} (${access.href ?? access.label})`);
+    lines.push(`- Recorded description: ${ev.description?.trim() || "Unavailable"}`);
+    lines.push(`- Source review: ${draft.sourceChecked || "Source not independently checked"}`);
+    lines.push("");
+    lines.push("GRAPH RECORD");
+    if (!associations) {
+      lines.push("- Associations: Not checked (E2 detail unavailable or pending).");
+    } else if (associations.length === 0) {
+      lines.push("- Associations: No associations returned.");
+    } else if (directNames.length === 0) {
+      lines.push("- Direct companies (AFFECTS): None (facility/location context only).");
+    } else {
+      lines.push(`- Direct companies (AFFECTS): ${directNames.join(", ")}`);
+    }
+    if (originMismatch) {
+      lines.push("- CAUTION: Origin mismatch between E2 associations and E3 blast radius.");
+    }
+    lines.push("");
+    lines.push("COMPUTED");
+    if (!validImpact) {
+      lines.push("- Modeled reach: Unavailable or not loaded.");
+    } else {
+      lines.push(`- Direct (H0): ${directCount ?? 0}`);
+      lines.push(`- Downstream (H1–H${maxHops}): ${downstreamTargets.length}`);
+      if (downstreamTargets.length > 0) {
+        const top = downstreamTargets[0];
+        lines.push(
+          `- Strongest downstream target: ${top.company.name} (H${top.hop}, ${
+            ev.severity === "unknown"
+              ? "indeterminate — unknown severity mapped to 0"
+              : formatScore(top.propagatedRisk)
+          })`,
+        );
+      }
+    }
+    lines.push("");
+    lines.push("UNCERTAINTY AND JUDGMENT");
+    lines.push(`- What remains unknown?: ${draft.unknowns.trim() || "Not specified"}`);
+    lines.push(`- Conclusion: ${draft.conclusion || "Not selected"}`);
+    lines.push(`- Next check / proposed owner: ${draft.nextCheck.trim() || "Not specified"}`);
+    lines.push("");
+    lines.push("REFERENCES");
+    lines.push(`- [E1] ${ev.eventId} · ${ev.source || "Unknown"} · ${ev.evidence.availability}`);
+    return lines.join("\n");
+  }
+
+  const activeDraft = selectedEvent
+    ? drafts[selectedEvent.eventId] ?? emptyDraft()
+    : emptyDraft();
+
+  function updateActiveDraft(patch: Partial<BriefDraft>) {
+    if (!selectedEvent) return;
+    setDrafts((prev) => ({
+      ...prev,
+      [selectedEvent.eventId]: { ...(prev[selectedEvent.eventId] ?? emptyDraft()), ...patch },
+    }));
+  }
+
+  async function handleCopyBrief(text: string) {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopyStatus("copied");
+    } catch {
+      setCopyStatus("fallback");
+      briefTextRef.current?.select();
+    }
+  }
+
+  const activeTargetFromUrl = urlTargetId && validImpact
+    ? validImpact.targets.find((t) => t.company.id === urlTargetId)
+    : undefined;
+
+  const traceNetworkHref = selectedEvent
+    ? liveHref("network", {
+        mode: "impact",
+        eventId: selectedEvent.eventId,
+        maxHops,
+        targetId: activeTargetFromUrl?.company.id,
+        pathId: activeTargetFromUrl?.pathId,
+      })
+    : undefined;
+
+  const needsOriginSearch = Boolean(
+    selectedEvent &&
+      associations &&
+      uniqueAffectsCompanyIds.size === 0 &&
+      !originMismatch,
+  );
+
+  return (
+    <LiveWorkspace active="events" compactContainer>
+      <div className="ev3-head">
+        <div>
+          <h1>Events</h1>
+          <p>Newest recorded first. Verify the source report and check which associations authorize a trace.</p>
+        </div>
+        <div className="ev3-scope">
+          {fromOverview && (
+            <a className="ov-btn" href={liveHref("overview")}>
+              <ArrowLeft size={13} aria-hidden="true" /> Return to Overview
+            </a>
+          )}
+          <span>
+            Page <strong>{pageNum}</strong>
+          </span>
+          <span>
+            ·{" "}
+            {page.data
+              ? totalCount === 0
+                ? "0 stored"
+                : showEmptyPageRecovery
+                  ? `0 on page (${totalCount} stored)`
+                  : `Showing ${rangeStart}–${rangeEnd} of ${totalCount} stored`
+              : "Count unavailable"}
+          </span>
+          <span>
+            · <strong>{loadedEvents.length}</strong> loaded
+          </span>
+          <span>
+            · <strong>{filteredRows.length}</strong> matches
+          </span>
+        </div>
+      </div>
+
+      {/* Filter loaded page bar */}
+      <section className="ev3-filter-card" aria-label="Filter loaded page">
+        <div className="ev3-filter-head">
+          <span className="ev3-filter-title">Filter loaded page</span>
+          <div className="rw-actions">
+            <button
+              type="button"
+              className="ov-btn"
+              disabled={page.isFetching}
+              onClick={() => void page.refetch()}
+            >
+              <RefreshCw size={13} aria-hidden="true" /> Refresh
+            </button>
+            <button
+              type="button"
+              className="ov-btn"
+              disabled={!hasActiveFilters}
+              onClick={resetFilters}
+            >
+              Reset filters
+            </button>
+          </div>
+        </div>
+
+        <div className="ev3-filter-row">
+          <div className="ev3-field">
+            <label htmlFor="ev3-search">Search</label>
+            <input
+              id="ev3-search"
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="ID, description, source, or type…"
+            />
+          </div>
+
+          <div className="ev3-field">
+            <label htmlFor="ev3-source">Source</label>
+            <select
+              id="ev3-source"
+              value={sourceFilter}
+              onChange={(e) => setSourceFilter(e.target.value)}
+            >
+              <option value="all">All sources</option>
+              {sourceFilter !== "all" && !sourceOptions.includes(sourceFilter) && (
+                <option value={sourceFilter}>{sourceFilter} (not on page)</option>
+              )}
+              {sourceOptions.map((src) => (
+                <option key={src} value={src}>
+                  {src}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="ev3-field">
+            <label htmlFor="ev3-severity">Severity</label>
+            <select
+              id="ev3-severity"
+              value={severityFilter}
+              onChange={(e) => setSeverityFilter(e.target.value)}
+            >
+              <option value="all">All severities</option>
+              {SEVERITY_OPTIONS.map((sev) => (
+                <option key={sev} value={sev}>
+                  {riskBandLabel(sev)}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="ev3-field">
+            <label htmlFor="ev3-category">Category</label>
+            <select
+              id="ev3-category"
+              value={categoryFilter}
+              onChange={(e) => setCategoryFilter(e.target.value)}
+            >
+              <option value="all">All categories</option>
+              {categoryOptions.map((cat) => (
+                <option key={cat.value} value={cat.value}>
+                  {cat.label}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <span className="ev3-checks-meta" style={{ paddingBottom: 10 }}>
+            {filteredRows.length} of {loadedEvents.length} shown
+          </span>
+        </div>
+
+        <div className="ev3-checks" role="group" aria-label="Review reasons (OR combined)">
+          {REVIEW_REASONS.map((item) => (
+            <label key={item.key} className="ev3-check">
+              <input
+                type="checkbox"
+                checked={selectedReasons.includes(item.key)}
+                onChange={() => toggleReason(item.key)}
+              />
+              {item.label}
+            </label>
+          ))}
+          <span className="ev3-checks-meta">
+            {checkedLoadedCount} of {loadedEvents.length} checked for linkage
+          </span>
+        </div>
+
+        {hasActiveFilters && (
+          <div className="ev3-chips" aria-label="Active filters">
+            {search.trim() && (
+              <span className="ev3-chip">
+                Search: “{search.trim()}”
+                <button type="button" aria-label="Remove search filter" onClick={() => setSearch("")}>
+                  <X size={12} />
+                </button>
+              </span>
+            )}
+            {sourceFilter !== "all" && (
+              <span className="ev3-chip">
+                Source: {sourceFilter}
+                <button type="button" aria-label="Remove source filter" onClick={() => setSourceFilter("all")}>
+                  <X size={12} />
+                </button>
+              </span>
+            )}
+            {severityFilter !== "all" && (
+              <span className="ev3-chip">
+                Severity: {riskBandLabel(severityFilter as EventSeverity)}
+                <button type="button" aria-label="Remove severity filter" onClick={() => setSeverityFilter("all")}>
+                  <X size={12} />
+                </button>
+              </span>
+            )}
+            {categoryFilter !== "all" && (
+              <span className="ev3-chip">
+                Category: {formatEventType(categoryFilter)}
+                <button type="button" aria-label="Remove category filter" onClick={() => setCategoryFilter("all")}>
+                  <X size={12} />
+                </button>
+              </span>
+            )}
+            {selectedReasons.map((r) => (
+              <span key={r} className="ev3-chip">
+                {REVIEW_REASONS.find((x) => x.key === r)?.label}
+                <button type="button" aria-label={`Remove ${r} filter`} onClick={() => toggleReason(r)}>
+                  <X size={12} />
+                </button>
+              </span>
+            ))}
+          </div>
+        )}
+      </section>
+
+      {/* Main 5 / 7 split */}
+      <div className="ev3-split">
+        {/* Left 5 columns — Review queue */}
+        <section className="ev2-panel" aria-label="Review queue">
+          <div className="ev2-panel-head">
+            <h2>Review queue</h2>
+            <span>Read {formatReadUtc(page.dataUpdatedAt)}</span>
+          </div>
+
+          {page.isPending || page.isError ? (
+            <QueryState
+              pending={page.isPending}
+              error={page.error}
+            />
+          ) : totalCount === 0 ? (
+            <QueryState pending={false} empty="No stored events returned." />
+          ) : showEmptyPageRecovery ? (
+            <div className="ov-empty">
+              <p>This page returned no events.</p>
+              <button
+                type="button"
+                className="ov-btn"
+                onClick={() => setOffset((v) => Math.max(0, v - PAGE_SIZE))}
+              >
+                Previous page
+              </button>
+            </div>
+          ) : filteredRows.length === 0 ? (
+            <div className="ov-empty">
+              <p>No matches on this loaded page.</p>
+              <button type="button" className="ov-btn" onClick={resetFilters}>
+                Reset filters
+              </button>
+            </div>
+          ) : (
+            <ul className="ev3-queue-list">
+              {filteredRows.map((ev) => {
+                const isSelected = activeId === ev.eventId;
+                const linkage = getLinkageStatus(ev, Boolean(failedMap[ev.eventId]));
+                const gapLabels = getEventReasons(ev, Boolean(failedMap[ev.eventId])).filter(
+                  (r) =>
+                    r === "missing_url" ||
+                    r === "unknown_severity" ||
+                    r === "missing_confidence",
+                );
+                const confText =
+                  ev.confidence !== undefined && Number.isFinite(ev.confidence)
+                    ? ev.confidence.toFixed(2)
+                    : "Unavailable";
+                const access = urlAccessState(ev);
+
+                return (
+                  <li key={ev.eventId}>
+                    <a
+                      className="ev3-queue-item"
+                      data-selected={isSelected ? "true" : "false"}
+                      aria-current={isSelected ? "true" : undefined}
+                      href={selectEventHref(ev.eventId)}
+                      onClick={() => setDetachedEventId(null)}
+                    >
+                      <div className="ev3-queue-desc">
+                        {ev.description?.trim() ||
+                          `${formatEventType(ev.eventType)} · ${shortId(ev.eventId)}`}
+                      </div>
+                      <div className="ev3-queue-meta">
+                        <span>{ev.source || "Unknown source"}</span>
+                        <time className="ov-num">{formatUtcTimestamp(ev.timestamp)}</time>
+                        <span>{formatEventType(ev.eventType)}</span>
+                      </div>
+                      <div className="ev3-queue-badges">
+                        <span className="ov-badge" data-tone={riskBandTone(ev.severity)}>
+                          {ev.severity === "unknown" && <HelpCircle size={11} aria-hidden="true" />}
+                          Severity: {riskBandLabel(ev.severity)}
+                        </span>
+                        <span className="ev3-conf">Type confidence: {confText}</span>
+                        <span
+                          className="ev3-link-state"
+                          data-state={
+                            linkage.status === "checked_linked"
+                              ? "linked"
+                              : linkage.status === "checked_none"
+                                ? "missing"
+                                : linkage.status === "failed"
+                                  ? "failed"
+                                  : "unchecked"
+                          }
+                        >
+                          {linkage.status === "checked_linked"
+                            ? `${linkage.companyCount} linked ${linkage.companyCount === 1 ? "company" : "companies"}`
+                            : linkage.status === "checked_none"
+                              ? "No linked company"
+                              : linkage.status === "failed"
+                                ? "Link check failed"
+                                : "Linkage not checked"}
+                        </span>
+                      </div>
+                      {(gapLabels.length > 0 || access.label === "Link unavailable") && (
+                        <div className="ev3-queue-badges">
+                          {access.label === "Link unavailable" && (
+                            <span className="ev3-gap-chip">Link unavailable</span>
+                          )}
+                          {gapLabels.map((g) => (
+                            <span key={g} className="ev3-gap-chip">
+                              {REVIEW_REASONS.find((r) => r.key === g)?.label}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                    </a>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+
+          <div className="ev3-pager">
+            <div className="rw-actions">
+              <button
+                type="button"
+                className="ov-btn"
+                disabled={offset === 0 || page.isFetching}
+                onClick={() => setOffset((v) => Math.max(0, v - PAGE_SIZE))}
+              >
+                Previous
+              </button>
+              <button
+                type="button"
+                className="ov-btn"
+                disabled={!page.data || offset + PAGE_SIZE >= totalCount || page.isFetching}
+                onClick={() => setOffset((v) => v + PAGE_SIZE)}
+              >
+                Next
+              </button>
+            </div>
+            <span>
+              Page {pageNum} ·{" "}
+              {totalCount === 0 || loadedEvents.length === 0
+                ? `0 of ${totalCount}`
+                : `Showing ${rangeStart}–${rangeEnd} of ${totalCount}`}
+            </span>
+          </div>
+        </section>
+
+        {/* Right 7 columns — Selected Event Detail */}
+        <div className="ev3-detail-stack" aria-label="Selected event detail">
+          {detailIs404 ? (
+            <section className="ev3-card ev3-card-reported" role="alert">
+              <h2>Event not found (404)</h2>
+              <p>The requested event <span className="ev3-mono">{urlEventId}</span> could not be found.</p>
+              <button
+                type="button"
+                className="ov-btn"
+                onClick={() => setDetachedEventId(urlEventId ?? null)}
+              >
+                Detach selection
+              </button>
+            </section>
+          ) : !activeId ? (
+            <section className="ev3-card">
+              <div className="ov-empty" role="status">
+                Select an event from the review queue to verify its source, associations, and modeled reach.
+              </div>
+            </section>
+          ) : !selectedEvent && (detail.isPending || detail.isError) ? (
+            <section className="ev3-card">
+              <QueryState pending={detail.isPending} error={detail.error} />
+            </section>
+          ) : selectedEvent ? (
+            <>
+              {/* 1. Report evidence */}
+              <section className="ev3-card ev3-card-reported" aria-label="Report evidence">
+                <span className="ev3-class-tag" data-kind="reported">
+                  <FileText size={12} aria-hidden="true" /> Reported
+                </span>
+                <div className="ev3-card-head">
+                  <div>
+                    <h2>{formatEventType(selectedEvent.eventType)}</h2>
+                    <div className="ev3-id-row">
+                      <span className="ev3-mono">{selectedEvent.eventId}</span>
+                      <button
+                        type="button"
+                        className="ev3-btn-ghost"
+                        onClick={() => void copyEventId(selectedEvent.eventId)}
+                      >
+                        {copiedId ? <Check size={12} /> : <Copy size={12} />}
+                        {copiedId ? "Copied" : "Copy ID"}
+                      </button>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    className="ov-btn"
+                    onClick={() => setDrawer({ kind: "report", event: selectedEvent })}
+                  >
+                    <Info size={13} aria-hidden="true" /> Inspect evidence
+                  </button>
+                </div>
+
+                {detail.isError && (
+                  <div className="ev3-warn" role="alert">
+                    <AlertCircle size={14} aria-hidden="true" />
+                    Detail unavailable — showing loaded list summary only. Associations were not cleared or assumed empty.
+                    <button type="button" className="ov-btn" onClick={() => void detail.refetch()}>
+                      Retry
+                    </button>
+                  </div>
+                )}
+
+                <div className="ev3-source-bar">
+                  <span>
+                    Source: <strong>{selectedEvent.source || "Unknown"}</strong>
+                  </span>
+                  {(() => {
+                    const access = urlAccessState(selectedEvent);
+                    return access.href ? (
+                      <a
+                        className="ov-link"
+                        href={access.href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        Open source <ArrowUpRight size={12} aria-hidden="true" />
+                      </a>
+                    ) : (
+                      <span className="ev3-gap-chip">{access.label}</span>
+                    );
+                  })()}
+                  <span className="ov-num">
+                    Event time: {formatUtcTimestamp(selectedEvent.timestamp)}
+                  </span>
+                  {selectedEvent.createdAt && (
+                    <span className="ov-num">
+                      Created: {formatUtcTimestamp(selectedEvent.createdAt)}
+                    </span>
+                  )}
+                </div>
+
+                <div className="ev3-desc-label">Recorded description</div>
+                <p className="ev3-desc">
+                  {selectedEvent.description?.trim() || "No recorded description available."}
+                </p>
+
+                <hr className="ev3-divider" />
+
+                <dl className="ev3-meta-grid">
+                  <div>
+                    <dt>Event type</dt>
+                    <dd>{formatEventType(selectedEvent.eventType)}</dd>
+                  </div>
+                  <div>
+                    <dt>Type confidence</dt>
+                    <dd className="ov-num">
+                      {selectedEvent.confidence !== undefined &&
+                      Number.isFinite(selectedEvent.confidence)
+                        ? selectedEvent.confidence.toFixed(2)
+                        : "Unavailable"}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Severity</dt>
+                    <dd>
+                      <span className="ov-badge" data-tone={riskBandTone(selectedEvent.severity)}>
+                        {selectedEvent.severity === "unknown" && (
+                          <HelpCircle size={11} aria-hidden="true" />
+                        )}
+                        {riskBandLabel(selectedEvent.severity)}
+                      </span>
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Metadata</dt>
+                    <dd>{selectedEvent.evidence.availability}</dd>
+                  </div>
+                </dl>
+              </section>
+
+              {/* 2. Associated entities (E2) */}
+              <section className="ev3-card ev3-card-graph" aria-label="Associated entities">
+                <span className="ev3-class-tag" data-kind="graph">
+                  <GitBranch size={12} aria-hidden="true" /> Graph record
+                </span>
+                <div className="ev3-card-head">
+                  <h2>Associated entities</h2>
+                  <span className="ev3-conf">
+                    Read {formatReadUtc(detail.dataUpdatedAt)}
+                  </span>
+                </div>
+
+                {originMismatch && (
+                  <div className="ev3-warn ev3-warn-mismatch" role="alert">
+                    <AlertCircle size={14} aria-hidden="true" />
+                    Origin mismatch · refresh evidence (E2 direct companies and E3 blast radius disagree).
+                    <button
+                      type="button"
+                      className="ov-btn"
+                      onClick={() => {
+                        void detail.refetch();
+                        void impact.refetch();
+                      }}
+                    >
+                      Refresh
+                    </button>
+                  </div>
+                )}
+
+                {detail.isPending ? (
+                  <p className="ev3-conf">Loading associations…</p>
+                ) : detail.isError ? (
+                  <p className="ev3-conf">
+                    Detail unavailable — cannot confirm whether associations exist.
+                  </p>
+                ) : !associations ? (
+                  <p className="ev3-conf">Not checked (no association field returned).</p>
+                ) : associations.length === 0 ? (
+                  <p className="ev3-conf">No associations returned.</p>
+                ) : (
+                  <>
+                    <div className="ev3-group-head">
+                      <span>
+                        AFFECTS · {uniqueAffectsCompanyIds.size} unique{" "}
+                        {uniqueAffectsCompanyIds.size === 1 ? "company" : "companies"} (
+                        {affectsAssocs.length} record{affectsAssocs.length === 1 ? "" : "s"})
+                      </span>
+                    </div>
+                    {affectsAssocs.length === 0 ? (
+                      <p className="ev3-conf">No company origin in these associations.</p>
+                    ) : (
+                      <div className="rw-table-wrap">
+                        <table className="ev3-table">
+                          <thead>
+                            <tr>
+                              <th scope="col">Type</th>
+                              <th scope="col">Name</th>
+                              <th scope="col">ID</th>
+                              <th scope="col">Metadata</th>
+                              <th scope="col">Action</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {affectsAssocs.map((a) => (
+                              <tr key={a.relationship_id}>
+                                <td>{a.entity.type}</td>
+                                <td>
+                                  {a.entity.type === "Company" ? (
+                                    <a className="ov-link" href={liveCompanyHref(a.entity.id)}>
+                                      {a.entity.name}
+                                    </a>
+                                  ) : (
+                                    a.entity.name
+                                  )}
+                                </td>
+                                <td className="ev3-mono">{a.entity.id}</td>
+                                <td>{a.evidence.availability}</td>
+                                <td>
+                                  <button
+                                    type="button"
+                                    className="ev3-btn-ghost"
+                                    onClick={() =>
+                                      setDrawer({
+                                        kind: "association",
+                                        event: selectedEvent,
+                                        entity: a.entity,
+                                        linkage: a.linkage,
+                                        relationshipId: a.relationship_id,
+                                        evidence: a.evidence,
+                                      })
+                                    }
+                                  >
+                                    Inspect evidence
+                                  </button>
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    )}
+
+                    {occursAtAssocs.length > 0 && (
+                      <>
+                        <div className="ev3-group-head">
+                          <span>
+                            OCCURS_AT · Location / facility context ({occursAtAssocs.length})
+                          </span>
+                        </div>
+                        <div className="rw-table-wrap">
+                          <table className="ev3-table">
+                            <thead>
+                              <tr>
+                                <th scope="col">Type</th>
+                                <th scope="col">Name</th>
+                                <th scope="col">ID</th>
+                                <th scope="col">Metadata</th>
+                                <th scope="col">Action</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {occursAtAssocs.map((a) => (
+                                <tr key={a.relationship_id}>
+                                  <td>{a.entity.type}</td>
+                                  <td>{a.entity.name}</td>
+                                  <td className="ev3-mono">{a.entity.id}</td>
+                                  <td>{a.evidence.availability}</td>
+                                  <td>
+                                    <button
+                                      type="button"
+                                      className="ev3-btn-ghost"
+                                      onClick={() =>
+                                        setDrawer({
+                                          kind: "association",
+                                          event: selectedEvent,
+                                          entity: a.entity,
+                                          linkage: a.linkage,
+                                          relationshipId: a.relationship_id,
+                                          evidence: a.evidence,
+                                        })
+                                      }
+                                    >
+                                      Inspect evidence
+                                    </button>
+                                  </td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      </>
+                    )}
+                  </>
+                )}
+
+                {needsOriginSearch && (
+                  <div className="ev3-actions">
+                    <button
+                      type="button"
+                      className="ov-btn"
+                      onClick={() => setFindOpen((v) => !v)}
+                    >
+                      <Search size={13} aria-hidden="true" /> Find company
+                    </button>
+                    <button
+                      type="button"
+                      className="ov-btn"
+                      onClick={() => setDrawer({ kind: "brief", event: selectedEvent })}
+                    >
+                      Draft verification brief
+                    </button>
+                  </div>
+                )}
+
+                {findOpen && (
+                  <div className="ev3-find-box">
+                    <label htmlFor="ev3-find-company" className="ev3-filter-title">
+                      Search candidate companies (read-only — does not create an association)
+                    </label>
+                    <input
+                      id="ev3-find-company"
+                      type="search"
+                      value={findQuery}
+                      onChange={(e) => setFindQuery(e.target.value)}
+                      placeholder="Type at least 2 characters…"
+                    />
+                    {findQuery.trim().length >= 2 && (
+                      findResults.isPending ? (
+                        <span className="ev3-conf">Searching…</span>
+                      ) : findResults.isError ? (
+                        <span className="ev3-conf lv2-error">Search failed.</span>
+                      ) : (findResults.data?.length ?? 0) === 0 ? (
+                        <span className="ev3-conf">No matching companies.</span>
+                      ) : (
+                        <ul className="ev3-find-results">
+                          {findResults.data!.map((item) => (
+                            <li key={`${item.entity.type}-${item.entity.id}`}>
+                              <span>
+                                <strong>{item.entity.name}</strong> · {item.entity.type} (
+                                <span className="ev3-mono">{item.entity.id}</span>)
+                              </span>
+                              {item.entity.type === "Company" && (
+                                <a className="ov-link" href={liveCompanyHref(item.entity.id)}>
+                                  Profile
+                                </a>
+                              )}
+                            </li>
+                          ))}
+                        </ul>
+                      )
+                    )}
+                  </div>
+                )}
+              </section>
+
+              {/* 3. Modeled reach (E3) */}
+              <section className="ev3-card ev3-card-computed" aria-label="Modeled reach">
+                <span className="ev3-class-tag" data-kind="computed">
+                  <Calculator size={12} aria-hidden="true" /> Computed
+                </span>
+                <div className="ev3-card-head">
+                  <h2>Modeled reach</h2>
+                  <div className="ev3-cap-group" role="group" aria-label="Maximum supply hops">
+                    {([1, 2, 3] as const).map((cap) => (
+                      <button
+                        key={cap}
+                        type="button"
+                        className="ev3-cap-btn"
+                        aria-pressed={maxHops === cap}
+                        onClick={() => setMaxHops(cap)}
+                      >
+                        H{cap}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {selectedEvent.severity === "unknown" && (
+                  <div className="ev3-warn ev3-warn-unknown">
+                    <HelpCircle size={14} aria-hidden="true" />
+                    Severity unknown · exposure indeterminate. Calculation maps unknown severity to 0.
+                  </div>
+                )}
+
+                <div className="ev3-reach-stats">
+                  <div className="ev3-stat">
+                    <span>Direct (H0)</span>
+                    <strong>{directCount ?? "—"}</strong>
+                  </div>
+                  <div className="ev3-stat">
+                    <span>Downstream (H1–H{maxHops})</span>
+                    <strong>{validImpact ? downstreamTargets.length : "—"}</strong>
+                  </div>
+                  <div className="ev3-stat">
+                    <span>Cap</span>
+                    <strong>H{maxHops}</strong>
+                  </div>
+                </div>
+
+                {impact.isPending ? (
+                  <p className="ev3-conf">Loading modeled reach…</p>
+                ) : impact.isError ? (
+                  <div className="ev3-warn" role="alert">
+                    <AlertCircle size={14} aria-hidden="true" />
+                    Reach unavailable.
+                    <button type="button" className="ov-btn" onClick={() => void impact.refetch()}>
+                      Retry
+                    </button>
+                  </div>
+                ) : !validImpact ? (
+                  <p className="ev3-conf">No modeled reach returned.</p>
+                ) : downstreamTargets.length === 0 ? (
+                  <p className="ev3-conf">
+                    {directCount && directCount > 0
+                      ? `H0 only — no downstream target returned through H${maxHops}.`
+                      : `No downstream companies returned through H${maxHops}.`}
+                  </p>
+                ) : (
+                  <>
+                    <div className="ev3-group-head">
+                      <span>
+                        Showing {Math.min(5, downstreamTargets.length)} of{" "}
+                        {downstreamTargets.length} downstream companies
+                      </span>
+                    </div>
+                    <div className="rw-table-wrap">
+                      <table className="ev3-table">
+                        <thead>
+                          <tr>
+                            <th scope="col">Target</th>
+                            <th scope="col">Hop</th>
+                            <th scope="col">Origin</th>
+                            <th scope="col" className="ev3-num-col">
+                              Contribution
+                            </th>
+                            <th scope="col">Action</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {downstreamTargets.slice(0, 5).map((t) => {
+                            const path = validImpact.paths.find((p) => p.pathId === t.pathId);
+                            const originName = path?.nodes[0]?.name ?? "—";
+                            const pathText = path
+                              ? path.nodes.map((n) => n.name).join(" → ")
+                              : "Path unavailable";
+                            return (
+                              <tr key={`${t.company.id}:${t.pathId}`}>
+                                <td>
+                                  <a className="ov-link" href={liveCompanyHref(t.company.id)}>
+                                    {t.company.name}
+                                  </a>
+                                </td>
+                                <td className="ov-num">H{t.hop}</td>
+                                <td>{originName}</td>
+                                <td className="ev3-num-col">
+                                  {selectedEvent.severity === "unknown"
+                                    ? "Indeterminate"
+                                    : formatScore(t.propagatedRisk)}
+                                </td>
+                                <td>
+                                  <button
+                                    type="button"
+                                    className="ev3-btn-ghost"
+                                    onClick={() =>
+                                      setDrawer({
+                                        kind: "target",
+                                        event: selectedEvent,
+                                        target: t,
+                                        maxHops,
+                                        originName,
+                                        pathText,
+                                      })
+                                    }
+                                  >
+                                    Inspect
+                                  </button>
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  </>
+                )}
+
+                <div className="ev3-actions">
+                  {traceNetworkHref && !originMismatch && (
+                    <a className="ov-btn ov-btn-primary" href={traceNetworkHref}>
+                      Trace in Network <ArrowUpRight size={13} aria-hidden="true" />
+                    </a>
+                  )}
+                  <button
+                    type="button"
+                    className="ov-btn"
+                    onClick={() => setDrawer({ kind: "brief", event: selectedEvent })}
+                  >
+                    <FileText size={13} aria-hidden="true" /> Draft brief
+                  </button>
+                </div>
+              </section>
+
+              {/* Payload entity mentions (strictly separate from confirmed links) */}
+              {selectedEvent.affectedEntities.length > 0 && (
+                <section className="ev3-card">
+                  <details className="ev3-mentions">
+                    <summary>
+                      Payload entity mentions ({selectedEvent.affectedEntities.length}) — not confirmed graph links
+                    </summary>
+                    <div className="ev2-entities" style={{ marginTop: 10 }}>
+                      {selectedEvent.affectedEntities.map((e) => (
+                        <div key={`${e.type}:${e.id}`}>
+                          <strong>{e.name}</strong>
+                          <span>
+                            {e.type} · {e.id}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </details>
+                </section>
+              )}
+            </>
+          ) : null}
+        </div>
+      </div>
+
+      {/* Overlay drawer: Inspect evidence OR Draft brief */}
+      {drawer && (
+        <div
+          className="ev3-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label={drawer.kind === "brief" ? "Draft brief" : "Inspect evidence"}
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setDrawer(null);
+          }}
+        >
+          <div className="ev3-drawer">
+            <div className="ev3-drawer-head">
+              <div>
+                <span className="ev2-eyebrow">
+                  {drawer.kind === "brief" ? "Session-only draft" : "Evidence inspector"}
+                </span>
+                <h2>
+                  {drawer.kind === "brief"
+                    ? `Draft brief · ${shortId(drawer.event.eventId)}`
+                    : drawer.kind === "association"
+                      ? `${drawer.linkage} · ${drawer.entity.name}`
+                      : drawer.kind === "target"
+                        ? `${drawer.target.company.name} · H${drawer.target.hop}`
+                        : formatEventType(drawer.event.eventType)}
+                </h2>
+              </div>
+              <button
+                type="button"
+                className="ov-icon-btn"
+                aria-label="Close drawer"
+                onClick={() => setDrawer(null)}
+              >
+                <X size={15} />
+              </button>
+            </div>
+
+            <div className="ev3-drawer-body">
+              {drawer.kind === "report" && (
+                <>
+                  <dl className="ev3-meta-grid" style={{ gridTemplateColumns: "1fr 1fr" }}>
+                    <div>
+                      <dt>Event ID</dt>
+                      <dd className="ev3-mono">{drawer.event.eventId}</dd>
+                    </div>
+                    <div>
+                      <dt>Metadata</dt>
+                      <dd>{drawer.event.evidence.availability}</dd>
+                    </div>
+                    <div>
+                      <dt>Source</dt>
+                      <dd>{drawer.event.source || "Unknown"}</dd>
+                    </div>
+                    <div>
+                      <dt>Event time</dt>
+                      <dd className="ov-num">{formatUtcTimestamp(drawer.event.timestamp)}</dd>
+                    </div>
+                  </dl>
+                  <div>
+                    <strong>Recorded description</strong>
+                    <p>{drawer.event.description?.trim() || "Unavailable"}</p>
+                  </div>
+                  <div>
+                    <strong>Source link</strong>
+                    <p>
+                      {(() => {
+                        const access = urlAccessState(drawer.event);
+                        return access.href ? (
+                          <a href={access.href} target="_blank" rel="noopener noreferrer" className="ov-link">
+                            {access.href}
+                          </a>
+                        ) : (
+                          access.label
+                        );
+                      })()}
+                    </p>
+                  </div>
+                </>
+              )}
+
+              {drawer.kind === "association" && (
+                <>
+                  <dl className="ev3-meta-grid" style={{ gridTemplateColumns: "1fr 1fr" }}>
+                    <div>
+                      <dt>Relation</dt>
+                      <dd>{drawer.linkage}</dd>
+                    </div>
+                    <div>
+                      <dt>Availability</dt>
+                      <dd>{drawer.evidence.availability}</dd>
+                    </div>
+                    <div>
+                      <dt>Entity</dt>
+                      <dd>
+                        {drawer.entity.name} ({drawer.entity.type})
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>Entity ID</dt>
+                      <dd className="ev3-mono">{drawer.entity.id}</dd>
+                    </div>
+                  </dl>
+                  <div>
+                    <strong>Relationship ID</strong>
+                    <p className="ev3-mono">{drawer.relationshipId}</p>
+                  </div>
+                  {drawer.evidence.excerpt && (
+                    <div>
+                      <strong>Returned excerpt</strong>
+                      <p className="ev3-pre">“{drawer.evidence.excerpt}”</p>
+                    </div>
+                  )}
+                  {drawer.evidence.source_document && (
+                    <div>
+                      <strong>Source document</strong>
+                      <p>{drawer.evidence.source_document}</p>
+                    </div>
+                  )}
+                  {drawer.entity.type === "Company" && (
+                    <a className="ov-btn" href={liveCompanyHref(drawer.entity.id)}>
+                      Open company profile
+                    </a>
+                  )}
+                </>
+              )}
+
+              {drawer.kind === "target" && (
+                <>
+                  <dl className="ev3-meta-grid" style={{ gridTemplateColumns: "1fr 1fr" }}>
+                    <div>
+                      <dt>Origin (H0)</dt>
+                      <dd>{drawer.originName}</dd>
+                    </div>
+                    <div>
+                      <dt>Target</dt>
+                      <dd>{drawer.target.company.name}</dd>
+                    </div>
+                    <div>
+                      <dt>Hop / Cap</dt>
+                      <dd className="ov-num">
+                        H{drawer.target.hop} / max H{drawer.maxHops}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>Contribution</dt>
+                      <dd className="ov-num">
+                        {drawer.event.severity === "unknown"
+                          ? "Indeterminate"
+                          : formatScore(drawer.target.propagatedRisk)}
+                      </dd>
+                    </div>
+                  </dl>
+                  <div>
+                    <strong>Ordered route</strong>
+                    <p>{drawer.pathText}</p>
+                  </div>
+                  <a
+                    className="ov-btn ov-btn-primary"
+                    href={liveHref("network", {
+                      mode: "impact",
+                      eventId: drawer.event.eventId,
+                      maxHops: drawer.maxHops,
+                      targetId: drawer.target.company.id,
+                      pathId: drawer.target.pathId,
+                    })}
+                  >
+                    Trace in Network <ArrowUpRight size={13} />
+                  </a>
+                </>
+              )}
+
+              {drawer.kind === "brief" && (
+                <>
+                  <p className="ev3-conf" style={{ margin: 0 }}>
+                    Local session draft only — reloading the browser clears unsaved text.
+                  </p>
+                  <label>
+                    <strong>Source check</strong>
+                    <textarea
+                      value={activeDraft.sourceChecked}
+                      onChange={(e) => updateActiveDraft({ sourceChecked: e.target.value })}
+                    />
+                  </label>
+                  <label>
+                    <strong>What remains unknown?</strong>
+                    <textarea
+                      value={activeDraft.unknowns}
+                      onChange={(e) => updateActiveDraft({ unknowns: e.target.value })}
+                      placeholder="Missing links, unverified shipment delays, default weights…"
+                    />
+                  </label>
+                  <label>
+                    <strong>Conclusion (required)</strong>
+                    <select
+                      value={activeDraft.conclusion}
+                      onChange={(e) =>
+                        updateActiveDraft({ conclusion: e.target.value as BriefJudgment | "" })
+                      }
+                    >
+                      <option value="">Choose conclusion…</option>
+                      <option value="Insufficient evidence">Insufficient evidence</option>
+                      <option value="Verify">Verify</option>
+                      <option value="Monitor">Monitor</option>
+                      <option value="Escalate for human review">Escalate for human review</option>
+                    </select>
+                  </label>
+                  <label>
+                    <strong>Next check / proposed owner (required)</strong>
+                    <textarea
+                      value={activeDraft.nextCheck}
+                      onChange={(e) => updateActiveDraft({ nextCheck: e.target.value })}
+                      placeholder="Who should verify what next?"
+                    />
+                  </label>
+                  <div>
+                    <strong>Plain-text preview</strong>
+                    <textarea
+                      ref={briefTextRef}
+                      readOnly
+                      className="ev3-pre"
+                      style={{ minHeight: 170 }}
+                      value={buildBriefText(drawer.event, activeDraft)}
+                    />
+                  </div>
+                </>
+              )}
+            </div>
+
+            <div className="ev3-drawer-foot">
+              {drawer.kind === "brief" && (
+                <>
+                  {copyStatus === "fallback" && (
+                    <span className="ev3-copy-err">
+                      Clipboard blocked — text is selected above; press Ctrl+C to copy.
+                    </span>
+                  )}
+                  <button
+                    type="button"
+                    className="ov-btn ov-btn-primary"
+                    disabled={!activeDraft.conclusion || !activeDraft.nextCheck.trim()}
+                    onClick={() =>
+                      void handleCopyBrief(buildBriefText(drawer.event, activeDraft))
+                    }
+                  >
+                    {copyStatus === "copied" ? <Check size={13} /> : <Copy size={13} />}
+                    {copyStatus === "copied" ? "Copied" : "Copy brief"}
+                  </button>
+                </>
+              )}
+              <button type="button" className="ov-btn" onClick={() => setDrawer(null)}>
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </LiveWorkspace>
+  );
 }
