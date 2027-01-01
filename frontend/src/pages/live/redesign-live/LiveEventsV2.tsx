@@ -1452,162 +1452,150 @@ export function LiveEventsV2() {
         </div>
       </div>
 
-      {/* Overlay drawer: Inspect evidence OR Draft brief */}
-      {drawer && (
-        <div
-          className="ev3-backdrop"
-          role="dialog"
-          aria-modal="true"
-          aria-label={drawer.kind === "brief" ? "Draft brief" : "Inspect evidence"}
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setDrawer(null);
-          }}
-        >
-          <div className="ev3-drawer">
-            <div className="ev3-drawer-head">
-              <div>
-                <span className="ev2-eyebrow">
-                  {drawer.kind === "brief" ? "Session-only draft" : "Evidence inspector"}
-                </span>
-                <h2>
-                  {drawer.kind === "brief"
-                    ? `Draft brief · ${shortId(drawer.event.eventId)}`
-                    : drawer.kind === "association"
-                      ? `${drawer.linkage} · ${drawer.entity.name}`
-                      : drawer.kind === "target"
-                        ? `${drawer.target.company.name} · H${drawer.target.hop}`
-                        : formatEventType(drawer.event.eventType)}
-                </h2>
-              </div>
-              <button
-                type="button"
-                className="ov-icon-btn"
-                aria-label="Close drawer"
-                onClick={() => setDrawer(null)}
-              >
-                <X size={15} />
-              </button>
-            </div>
+      {/* Overlay drawer: Inspect evidence OR Draft brief (LightEntityInspector polish) */}
+      {drawer && (() => {
+        const drawerKind: "reported" | "graph" | "computed" =
+          drawer.kind === "association"
+            ? "graph"
+            : drawer.kind === "target"
+              ? "computed"
+              : "reported";
+        const drawerClassLabel =
+          drawer.kind === "brief"
+            ? "Session draft"
+            : drawer.kind === "association"
+              ? "Graph record"
+              : drawer.kind === "target"
+                ? "Computed"
+                : "Reported";
+        const drawerRecordType =
+          drawer.kind === "brief"
+            ? "ANALYST BRIEF"
+            : drawer.kind === "association"
+              ? `${drawer.linkage} · ${drawer.entity.type.toUpperCase()}`
+              : drawer.kind === "target"
+                ? "MODELED TARGET"
+                : "EVENT";
+        const drawerTitle =
+          drawer.kind === "brief"
+            ? formatEventType(drawer.event.eventType)
+            : drawer.kind === "association"
+              ? drawer.entity.name
+              : drawer.kind === "target"
+                ? drawer.target.company.name
+                : formatEventType(drawer.event.eventType);
+        const drawerId =
+          drawer.kind === "association"
+            ? drawer.entity.id
+            : drawer.kind === "target"
+              ? drawer.target.company.id
+              : drawer.event.eventId;
+        const reportAccess = urlAccessState(drawer.event);
+        const reportGaps = getEventReasons(drawer.event, Boolean(failedMap[drawer.event.eventId]));
+        const routeSteps =
+          drawer.kind === "target" && drawer.pathText !== "Path unavailable"
+            ? drawer.pathText.split(" → ")
+            : [];
 
-            <div className="ev3-drawer-body">
+        return (
+          <div
+            className="ev3-backdrop"
+            role="dialog"
+            aria-modal="true"
+            aria-label={drawer.kind === "brief" ? "Draft brief" : "Evidence inspector"}
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setDrawer(null);
+            }}
+          >
+            <div className="ev3-drawer">
+              {/* Top toolbar */}
+              <div className="ev3-drawer-toolbar">
+                <div className="ev3-drawer-toolbar-left">
+                  <span className="ev3-drawer-eyebrow">
+                    {drawer.kind === "brief" ? "Session-only draft" : "Evidence inspector"}
+                  </span>
+                  <span className="ev3-class-tag" data-kind={drawerKind} style={{ margin: 0 }}>
+                    {drawerClassLabel}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  className="ov-icon-btn"
+                  aria-label="Close drawer"
+                  onClick={() => setDrawer(null)}
+                >
+                  <X size={15} />
+                </button>
+              </div>
+
+              {/* Identity header */}
+              <div className="ev3-drawer-identity">
+                <div className="ev3-drawer-icon" data-kind={drawerKind} aria-hidden="true">
+                  {drawerKind === "graph" ? (
+                    <GitBranch size={18} />
+                  ) : drawerKind === "computed" ? (
+                    <Calculator size={18} />
+                  ) : (
+                    <FileText size={18} />
+                  )}
+                </div>
+                <div className="ev3-drawer-id-col">
+                  <div className="ev3-drawer-kind">{drawerRecordType}</div>
+                  <h2>{drawerTitle}</h2>
+                  <div className="ev3-drawer-id-row">
+                    <span className="ev3-mono">{drawerId}</span>
+                    <button
+                      type="button"
+                      className="ev3-btn-ghost"
+                      onClick={() => void copyEventId(drawerId)}
+                    >
+                      {copiedId ? <Check size={11} /> : <Copy size={11} />}
+                      {copiedId ? "Copied" : "Copy"}
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {/* Primary action buttons */}
               {drawer.kind === "report" && (
-                <>
-                  <dl className="ev3-meta-grid" style={{ gridTemplateColumns: "1fr 1fr" }}>
-                    <div>
-                      <dt>Event ID</dt>
-                      <dd className="ev3-mono">{drawer.event.eventId}</dd>
-                    </div>
-                    <div>
-                      <dt>Metadata</dt>
-                      <dd>{drawer.event.evidence.availability}</dd>
-                    </div>
-                    <div>
-                      <dt>Source</dt>
-                      <dd>{drawer.event.source || "Unknown"}</dd>
-                    </div>
-                    <div>
-                      <dt>Event time</dt>
-                      <dd className="ov-num">{formatUtcTimestamp(drawer.event.timestamp)}</dd>
-                    </div>
-                  </dl>
-                  <div>
-                    <strong>Recorded description</strong>
-                    <p>{drawer.event.description?.trim() || "Unavailable"}</p>
-                  </div>
-                  <div>
-                    <strong>Source link</strong>
-                    <p>
-                      {(() => {
-                        const access = urlAccessState(drawer.event);
-                        return access.href ? (
-                          <a href={access.href} target="_blank" rel="noopener noreferrer" className="ov-link">
-                            {access.href}
-                          </a>
-                        ) : (
-                          access.label
-                        );
-                      })()}
-                    </p>
-                  </div>
-                </>
+                <div className="ev3-drawer-actions">
+                  {reportAccess.href ? (
+                    <a
+                      className="ov-btn ov-btn-primary"
+                      href={reportAccess.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      Open source <ArrowUpRight size={13} aria-hidden="true" />
+                    </a>
+                  ) : (
+                    <button type="button" className="ov-btn" disabled>
+                      {reportAccess.label}
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className="ov-btn"
+                    onClick={() => setDrawer({ kind: "brief", event: drawer.event })}
+                  >
+                    <FileText size={13} aria-hidden="true" /> Draft brief
+                  </button>
+                </div>
               )}
 
-              {drawer.kind === "association" && (
-                <>
-                  <dl className="ev3-meta-grid" style={{ gridTemplateColumns: "1fr 1fr" }}>
-                    <div>
-                      <dt>Relation</dt>
-                      <dd>{drawer.linkage}</dd>
-                    </div>
-                    <div>
-                      <dt>Availability</dt>
-                      <dd>{drawer.evidence.availability}</dd>
-                    </div>
-                    <div>
-                      <dt>Entity</dt>
-                      <dd>
-                        {drawer.entity.name} ({drawer.entity.type})
-                      </dd>
-                    </div>
-                    <div>
-                      <dt>Entity ID</dt>
-                      <dd className="ev3-mono">{drawer.entity.id}</dd>
-                    </div>
-                  </dl>
-                  <div>
-                    <strong>Relationship ID</strong>
-                    <p className="ev3-mono">{drawer.relationshipId}</p>
-                  </div>
-                  {drawer.evidence.excerpt && (
-                    <div>
-                      <strong>Returned excerpt</strong>
-                      <p className="ev3-pre">“{drawer.evidence.excerpt}”</p>
-                    </div>
-                  )}
-                  {drawer.evidence.source_document && (
-                    <div>
-                      <strong>Source document</strong>
-                      <p>{drawer.evidence.source_document}</p>
-                    </div>
-                  )}
-                  {drawer.entity.type === "Company" && (
-                    <a className="ov-btn" href={liveCompanyHref(drawer.entity.id)}>
-                      Open company profile
-                    </a>
-                  )}
-                </>
+              {drawer.kind === "association" && drawer.entity.type === "Company" && (
+                <div className="ev3-drawer-actions">
+                  <a
+                    className="ov-btn ov-btn-primary ev3-action-wide"
+                    href={liveCompanyHref(drawer.entity.id)}
+                  >
+                    Open company profile <ArrowUpRight size={13} aria-hidden="true" />
+                  </a>
+                </div>
               )}
 
               {drawer.kind === "target" && (
-                <>
-                  <dl className="ev3-meta-grid" style={{ gridTemplateColumns: "1fr 1fr" }}>
-                    <div>
-                      <dt>Origin (H0)</dt>
-                      <dd>{drawer.originName}</dd>
-                    </div>
-                    <div>
-                      <dt>Target</dt>
-                      <dd>{drawer.target.company.name}</dd>
-                    </div>
-                    <div>
-                      <dt>Hop / Cap</dt>
-                      <dd className="ov-num">
-                        H{drawer.target.hop} / max H{drawer.maxHops}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt>Contribution</dt>
-                      <dd className="ov-num">
-                        {drawer.event.severity === "unknown"
-                          ? "Indeterminate"
-                          : formatScore(drawer.target.propagatedRisk)}
-                      </dd>
-                    </div>
-                  </dl>
-                  <div>
-                    <strong>Ordered route</strong>
-                    <p>{drawer.pathText}</p>
-                  </div>
+                <div className="ev3-drawer-actions">
                   <a
                     className="ov-btn ov-btn-primary"
                     href={liveHref("network", {
@@ -1618,96 +1606,284 @@ export function LiveEventsV2() {
                       pathId: drawer.target.pathId,
                     })}
                   >
-                    Trace in Network <ArrowUpRight size={13} />
+                    Trace in Network <ArrowUpRight size={13} aria-hidden="true" />
                   </a>
-                </>
+                  <a className="ov-btn" href={liveCompanyHref(drawer.target.company.id)}>
+                    Open profile <ArrowUpRight size={13} aria-hidden="true" />
+                  </a>
+                </div>
               )}
 
-              {drawer.kind === "brief" && (
-                <>
-                  <p className="ev3-conf" style={{ margin: 0 }}>
-                    Local session draft only — reloading the browser clears unsaved text.
-                  </p>
-                  <label>
-                    <strong>Source check</strong>
-                    <textarea
-                      value={activeDraft.sourceChecked}
-                      onChange={(e) => updateActiveDraft({ sourceChecked: e.target.value })}
-                    />
-                  </label>
-                  <label>
-                    <strong>What remains unknown?</strong>
-                    <textarea
-                      value={activeDraft.unknowns}
-                      onChange={(e) => updateActiveDraft({ unknowns: e.target.value })}
-                      placeholder="Missing links, unverified shipment delays, default weights…"
-                    />
-                  </label>
-                  <label>
-                    <strong>Conclusion (required)</strong>
-                    <select
-                      value={activeDraft.conclusion}
-                      onChange={(e) =>
-                        updateActiveDraft({ conclusion: e.target.value as BriefJudgment | "" })
+              {/* Scrollable body */}
+              <div className="ev3-drawer-body">
+                {drawer.kind === "report" && (
+                  <>
+                    <section className="ev3-drawer-section" data-kind="reported">
+                      <span className="ev3-drawer-section-label">Source record</span>
+                      <dl className="ev3-drawer-dl">
+                        <dt>Source</dt>
+                        <dd>{drawer.event.source || "Unknown"}</dd>
+                        <dt>Event time</dt>
+                        <dd className="ov-num">{formatUtcTimestamp(drawer.event.timestamp)}</dd>
+                        {drawer.event.createdAt && (
+                          <>
+                            <dt>Created</dt>
+                            <dd className="ov-num">{formatUtcTimestamp(drawer.event.createdAt)}</dd>
+                          </>
+                        )}
+                        <dt>Severity</dt>
+                        <dd>
+                          <span className="ov-badge" data-tone={riskBandTone(drawer.event.severity)}>
+                            {drawer.event.severity === "unknown" && (
+                              <HelpCircle size={11} aria-hidden="true" />
+                            )}
+                            {riskBandLabel(drawer.event.severity)}
+                          </span>
+                        </dd>
+                        <dt>Type confidence</dt>
+                        <dd className="ov-num">
+                          {drawer.event.confidence !== undefined &&
+                          Number.isFinite(drawer.event.confidence)
+                            ? drawer.event.confidence.toFixed(2)
+                            : "Unavailable"}
+                        </dd>
+                        <dt>Metadata</dt>
+                        <dd>{drawer.event.evidence.availability}</dd>
+                      </dl>
+                    </section>
+
+                    <section className="ev3-drawer-section" data-kind="reported">
+                      <span className="ev3-drawer-section-label">Recorded description</span>
+                      <p className="ev3-drawer-box">
+                        {drawer.event.description?.trim() || "No recorded description available."}
+                      </p>
+                      <span className="ev3-drawer-section-label">Source link</span>
+                      {reportAccess.href ? (
+                        <a
+                          href={reportAccess.href}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="ev3-drawer-url"
+                        >
+                          <span>{reportAccess.href}</span>
+                          <ArrowUpRight size={13} style={{ flexShrink: 0, marginTop: 2 }} />
+                        </a>
+                      ) : (
+                        <span className="ev3-gap-chip" style={{ alignSelf: "flex-start" }}>
+                          {reportAccess.label}
+                        </span>
+                      )}
+                    </section>
+
+                    {reportGaps.length > 0 && (
+                      <section className="ev3-drawer-section">
+                        <span className="ev3-drawer-section-label">Identified gaps</span>
+                        <div className="ev3-queue-badges">
+                          {reportGaps.map((g) => (
+                            <span key={g} className="ev3-gap-chip">
+                              {REVIEW_REASONS.find((r) => r.key === g)?.label}
+                            </span>
+                          ))}
+                        </div>
+                      </section>
+                    )}
+                  </>
+                )}
+
+                {drawer.kind === "association" && (
+                  <>
+                    <section className="ev3-drawer-section" data-kind="graph">
+                      <span className="ev3-drawer-section-label">Relationship</span>
+                      <p className="ev3-drawer-box">
+                        Event ({shortId(drawer.event.eventId)}) →{" "}
+                        <strong>{drawer.linkage}</strong> → {drawer.entity.name}
+                      </p>
+                      <dl className="ev3-drawer-dl">
+                        <dt>Entity type</dt>
+                        <dd>{drawer.entity.type}</dd>
+                        <dt>Availability</dt>
+                        <dd>{drawer.evidence.availability}</dd>
+                        <dt>Traversal</dt>
+                        <dd>{drawer.evidence.traversal}</dd>
+                        {drawer.evidence.confidence != null && (
+                          <>
+                            <dt>Confidence</dt>
+                            <dd className="ov-num">{drawer.evidence.confidence.toFixed(2)}</dd>
+                          </>
+                        )}
+                      </dl>
+                    </section>
+
+                    <section className="ev3-drawer-section" data-kind="graph">
+                      <span className="ev3-drawer-section-label">Relationship ID</span>
+                      <p className="ev3-pre">{drawer.relationshipId}</p>
+                      {drawer.evidence.source_name && (
+                        <dl className="ev3-drawer-dl">
+                          <dt>Source name</dt>
+                          <dd>{drawer.evidence.source_name}</dd>
+                        </dl>
+                      )}
+                      {drawer.evidence.source_document && (
+                        <>
+                          <span className="ev3-drawer-section-label">Source document</span>
+                          <p className="ev3-drawer-box">{drawer.evidence.source_document}</p>
+                        </>
+                      )}
+                      {drawer.evidence.excerpt && (
+                        <>
+                          <span className="ev3-drawer-section-label">Returned excerpt</span>
+                          <blockquote className="ev3-drawer-quote">
+                            “{drawer.evidence.excerpt}”
+                          </blockquote>
+                        </>
+                      )}
+                    </section>
+                  </>
+                )}
+
+                {drawer.kind === "target" && (
+                  <>
+                    <section className="ev3-drawer-section" data-kind="computed">
+                      <span className="ev3-drawer-section-label">Event contribution</span>
+                      {drawer.event.severity === "unknown" ? (
+                        <div className="ev3-warn ev3-warn-unknown" style={{ margin: 0 }}>
+                          <HelpCircle size={14} aria-hidden="true" />
+                          Severity unknown · exposure indeterminate. Unknown severity mapped to 0.
+                        </div>
+                      ) : (
+                        <div className="ev3-drawer-score">
+                          {formatScore(drawer.target.propagatedRisk)}
+                        </div>
+                      )}
+                      <dl className="ev3-drawer-dl">
+                        <dt>Origin (H0)</dt>
+                        <dd>{drawer.originName}</dd>
+                        <dt>Target</dt>
+                        <dd>{drawer.target.company.name}</dd>
+                        <dt>Hop / Cap</dt>
+                        <dd className="ov-num">
+                          H{drawer.target.hop} / max H{drawer.maxHops}
+                        </dd>
+                        {drawer.target.riskLevel && (
+                          <>
+                            <dt>Model band</dt>
+                            <dd>
+                              <span
+                                className="ov-badge"
+                                data-tone={riskBandTone(drawer.target.riskLevel)}
+                              >
+                                {riskBandLabel(drawer.target.riskLevel)}
+                              </span>
+                            </dd>
+                          </>
+                        )}
+                      </dl>
+                    </section>
+
+                    <section className="ev3-drawer-section" data-kind="computed">
+                      <span className="ev3-drawer-section-label">Ordered route</span>
+                      {routeSteps.length > 0 ? (
+                        <ol className="ev3-drawer-steps">
+                          {routeSteps.map((name, idx) => (
+                            <li key={`${name}-${idx}`}>
+                              <span className="ev3-drawer-step-num">H{idx}</span>
+                              <span>{name}</span>
+                            </li>
+                          ))}
+                        </ol>
+                      ) : (
+                        <p className="ev3-drawer-box">{drawer.pathText}</p>
+                      )}
+                    </section>
+                  </>
+                )}
+
+                {drawer.kind === "brief" && (
+                  <>
+                    <p className="ev3-conf" style={{ margin: 0 }}>
+                      Local session draft only — reloading the browser clears unsaved text.
+                    </p>
+                    <label>
+                      <strong>Source check</strong>
+                      <textarea
+                        value={activeDraft.sourceChecked}
+                        onChange={(e) => updateActiveDraft({ sourceChecked: e.target.value })}
+                      />
+                    </label>
+                    <label>
+                      <strong>What remains unknown?</strong>
+                      <textarea
+                        value={activeDraft.unknowns}
+                        onChange={(e) => updateActiveDraft({ unknowns: e.target.value })}
+                        placeholder="Missing links, unverified shipment delays, default weights…"
+                      />
+                    </label>
+                    <label>
+                      <strong>Conclusion (required)</strong>
+                      <select
+                        value={activeDraft.conclusion}
+                        onChange={(e) =>
+                          updateActiveDraft({ conclusion: e.target.value as BriefJudgment | "" })
+                        }
+                      >
+                        <option value="">Choose conclusion…</option>
+                        <option value="Insufficient evidence">Insufficient evidence</option>
+                        <option value="Verify">Verify</option>
+                        <option value="Monitor">Monitor</option>
+                        <option value="Escalate for human review">Escalate for human review</option>
+                      </select>
+                    </label>
+                    <label>
+                      <strong>Next check / proposed owner (required)</strong>
+                      <textarea
+                        value={activeDraft.nextCheck}
+                        onChange={(e) => updateActiveDraft({ nextCheck: e.target.value })}
+                        placeholder="Who should verify what next?"
+                      />
+                    </label>
+                    <div>
+                      <strong>Plain-text preview</strong>
+                      <textarea
+                        ref={briefTextRef}
+                        readOnly
+                        className="ev3-pre"
+                        style={{ minHeight: 170 }}
+                        value={buildBriefText(drawer.event, activeDraft)}
+                      />
+                    </div>
+                  </>
+                )}
+              </div>
+
+              <div className="ev3-drawer-foot">
+                {drawer.kind === "brief" && (
+                  <>
+                    {copyStatus === "fallback" && (
+                      <span className="ev3-copy-err">
+                        Clipboard blocked — text is selected above; press Ctrl+C to copy.
+                      </span>
+                    )}
+                    <button
+                      type="button"
+                      className="ov-btn ov-btn-primary"
+                      disabled={!activeDraft.conclusion || !activeDraft.nextCheck.trim()}
+                      onClick={() =>
+                        void handleCopyBrief(buildBriefText(drawer.event, activeDraft))
                       }
                     >
-                      <option value="">Choose conclusion…</option>
-                      <option value="Insufficient evidence">Insufficient evidence</option>
-                      <option value="Verify">Verify</option>
-                      <option value="Monitor">Monitor</option>
-                      <option value="Escalate for human review">Escalate for human review</option>
-                    </select>
-                  </label>
-                  <label>
-                    <strong>Next check / proposed owner (required)</strong>
-                    <textarea
-                      value={activeDraft.nextCheck}
-                      onChange={(e) => updateActiveDraft({ nextCheck: e.target.value })}
-                      placeholder="Who should verify what next?"
-                    />
-                  </label>
-                  <div>
-                    <strong>Plain-text preview</strong>
-                    <textarea
-                      ref={briefTextRef}
-                      readOnly
-                      className="ev3-pre"
-                      style={{ minHeight: 170 }}
-                      value={buildBriefText(drawer.event, activeDraft)}
-                    />
-                  </div>
-                </>
-              )}
-            </div>
-
-            <div className="ev3-drawer-foot">
-              {drawer.kind === "brief" && (
-                <>
-                  {copyStatus === "fallback" && (
-                    <span className="ev3-copy-err">
-                      Clipboard blocked — text is selected above; press Ctrl+C to copy.
-                    </span>
-                  )}
-                  <button
-                    type="button"
-                    className="ov-btn ov-btn-primary"
-                    disabled={!activeDraft.conclusion || !activeDraft.nextCheck.trim()}
-                    onClick={() =>
-                      void handleCopyBrief(buildBriefText(drawer.event, activeDraft))
-                    }
-                  >
-                    {copyStatus === "copied" ? <Check size={13} /> : <Copy size={13} />}
-                    {copyStatus === "copied" ? "Copied" : "Copy brief"}
-                  </button>
-                </>
-              )}
-              <button type="button" className="ov-btn" onClick={() => setDrawer(null)}>
-                Close
-              </button>
+                      {copyStatus === "copied" ? <Check size={13} /> : <Copy size={13} />}
+                      {copyStatus === "copied" ? "Copied" : "Copy brief"}
+                    </button>
+                  </>
+                )}
+                <button type="button" className="ov-btn" onClick={() => setDrawer(null)}>
+                  Close
+                </button>
+              </div>
             </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
     </LiveWorkspace>
   );
 }
