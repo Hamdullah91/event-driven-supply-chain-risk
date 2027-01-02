@@ -597,38 +597,13 @@ export function LiveEventsV2() {
 
   return (
     <LiveWorkspace active="events" compactContainer>
-      <div className="ev3-head">
-        <div>
-          <h1>Events</h1>
-          <p>Newest recorded first. Verify the source report and check which associations authorize a trace.</p>
+      {fromOverview && (
+        <div className="ev3-scope" style={{ justifyContent: "flex-start" }}>
+          <a className="ov-btn" href={liveHref("overview")}>
+            <ArrowLeft size={13} aria-hidden="true" /> Return to Overview
+          </a>
         </div>
-        <div className="ev3-scope">
-          {fromOverview && (
-            <a className="ov-btn" href={liveHref("overview")}>
-              <ArrowLeft size={13} aria-hidden="true" /> Return to Overview
-            </a>
-          )}
-          <span>
-            Page <strong>{pageNum}</strong>
-          </span>
-          <span>
-            ·{" "}
-            {page.data
-              ? totalCount === 0
-                ? "0 stored"
-                : showEmptyPageRecovery
-                  ? `0 on page (${totalCount} stored)`
-                  : `Showing ${rangeStart}–${rangeEnd} of ${totalCount} stored`
-              : "Count unavailable"}
-          </span>
-          <span>
-            · <strong>{loadedEvents.length}</strong> loaded
-          </span>
-          <span>
-            · <strong>{filteredRows.length}</strong> matches
-          </span>
-        </div>
-      </div>
+      )}
 
       {/* Compact single-row Filter loaded page bar */}
       <section className="ev3-filter-card" aria-label="Filter loaded page">
@@ -1451,6 +1426,28 @@ export function LiveEventsV2() {
           ) : null}
         </div>
       </div>
+
+      {page.data && (
+        <div className="ev3-scope" style={{ justifyContent: "flex-end", paddingTop: 2 }}>
+          <span>
+            Page <strong>{pageNum}</strong>
+          </span>
+          <span>
+            {" "}·{" "}
+            {totalCount === 0
+              ? "0 stored"
+              : showEmptyPageRecovery
+                ? `0 on page (${totalCount} stored)`
+                : `Showing ${rangeStart}–${rangeEnd} of ${totalCount} stored`}
+          </span>
+          <span>
+            {" "}· <strong>{loadedEvents.length}</strong> loaded
+          </span>
+          <span>
+            {" "}· <strong>{filteredRows.length}</strong> matches
+          </span>
+        </div>
+      )}
 
       {/* Overlay drawer: Inspect evidence OR Draft brief (LightEntityInspector polish) */}
       {drawer && (() => {

@@ -294,9 +294,15 @@
 }
 
 .nvl-graph-hover {
+  flex: 1 0 100%;
+  min-width: 0;
+  min-height: 18px;
+  line-height: 18px;
   color: #0f172a;
   font-weight: 500;
-  overflow-wrap: anywhere;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .nvl-graph-legend span {

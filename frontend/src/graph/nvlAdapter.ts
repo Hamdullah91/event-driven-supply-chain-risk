@@ -114,15 +114,31 @@ const b1EdgeColors: Record<string, { color: string; lineStyle?: "solid" | "dashe
 
 const iconUrlCache = new Map<EntityType, string>();
 
+function relativeLuminance(hex: string): number {
+  const clean = hex.replace("#", "");
+  if (clean.length !== 6) return 0.5;
+  const toLinear = (c: number) => {
+    const s = c / 255;
+    return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+  };
+  const r = toLinear(parseInt(clean.slice(0, 2), 16));
+  const g = toLinear(parseInt(clean.slice(2, 4), 16));
+  const b = toLinear(parseInt(clean.slice(4, 6), 16));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
 /**
- * Generates a small, square, black monochrome SVG data URL for NVL node icons.
- * NVL automatically inverts black icons to white on dark node fills.
+ * Generates a small, square, monochrome SVG data URL for NVL node icons.
+ * NVL auto-inverts icons on dark fills (relative luminance < 0.17, e.g. Company blue),
+ * so pass #000 there (renders white) and #FFFFFF on lighter fills (stays white).
  */
 export function entityIconUrl(entityType: EntityType): string {
   const cached = iconUrlCache.get(entityType);
   if (cached) return cached;
   const style = b1EntityStyles[entityType] ?? b1EntityStyles.Unknown;
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">${style.svgPath}</svg>`;
+  const strokeColor = relativeLuminance(style.color) < 0.17 ? "#000" : "#FFFFFF";
+  const path = style.svgPath.replaceAll("#000", strokeColor);
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">${path}</svg>`;
   const url = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
   iconUrlCache.set(entityType, url);
   return url;
@@ -452,7 +468,7 @@ export function adaptProjectionToNvl(options: {
     const palette = b1EdgeColors[edge.type] ?? { color: "#64748B", lineStyle: "solid" as const };
     const isEmphasizedPath = Boolean(emphasisIds?.has(rid));
     const color = isSelected || isEmphasizedPath ? "#1D4ED8" : palette.color;
-    const width = isSelected ? 3.5 : isEmphasizedPath ? 3 : mode === "impact" ? 2.4 : 1.7;
+    const width = isSelected ? 3.5 : isEmphasizedPath ? 3 : mode === "impact" ? 2.6 : 2.0;
     const showCaption = showAllEdgeLabels || isSelected || isHovered || (isActive && showActiveEdgeLabels);
     const captionText =
       mode === "impact" && typeof edge.weight === "number"
@@ -483,7 +499,7 @@ export function adaptProjectionToNvl(options: {
       lineStyle: palette.lineStyle ?? "solid",
       caption: showCaption ? captionText : undefined,
       // NVL captionSize is a relative multiplier (default 1.0), NOT CSS pixels.
-      captionSize: compact ? 1.05 : mode === "impact" ? 1.2 : 1.0,
+      captionSize: compact ? 1.2 : mode === "impact" ? 2.0 : 1.85,
       selected: isSelected,
       hovered: isHovered,
       disabled: isMuted,

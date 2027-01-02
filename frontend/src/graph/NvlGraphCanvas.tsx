@@ -733,37 +733,12 @@ export function NvlGraphCanvas({
       </div>
 
       {!compact && (
-        <>
-          <div className="nvl-graph-context">
-            <span>
-              {mode === "impact"
-                ? "Scroll to zoom · drag background to pan · lanes group returned H0–H3 risk propagation hops."
-                : "Scroll to zoom · drag nodes to arrange (pinned on drop) · drag background to pan · click to inspect."}
-            </span>
-            {adapted.showDenseHint && (
-              <span>Dense graph: relationship labels reveal on hover, selection, or highlighted paths.</span>
-            )}
-            <span className="nvl-graph-hover">{hoverSummary}</span>
-          </div>
-
-          {mode === "structure" ? (
-            <div className="nvl-graph-legend" aria-label="Entity and relationship legend">
-              {Object.entries(b1EntityStyles).map(([type, item]) => (
-                <span key={type} data-entity-type={type}>
-                  <b style={{ "--entity-color": item.color } as CSSProperties} aria-hidden="true">{item.symbol}</b>
-                  {item.label}
-                </span>
-              ))}
-              <span className="nvl-graph-legend-note">Type colors identify entities, not risk severity.</span>
-            </div>
-          ) : (
-            <div className="nvl-graph-legend" aria-label="Impact legend">
-              <span>H0 direct / origin → H1–H3 downstream</span>
-              <span>→ exact returned SUPPLIES</span>
-              <span className="nvl-graph-legend-note">Highlighted path is authoritative backend evidence, not a new risk score.</span>
-            </div>
+        <div className="nvl-graph-context">
+          {adapted.showDenseHint && (
+            <span>Dense graph: relationship labels reveal on hover, selection, or highlighted paths.</span>
           )}
-        </>
+          <span className="nvl-graph-hover">{hoverSummary}</span>
+        </div>
       )}
     </section>
   );
