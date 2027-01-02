@@ -39,6 +39,7 @@ export function LiveWorkspace({
   const stream = useRiskStream();
   const client = useQueryClient();
   const notification = useUiStore((s) => s.newRiskNotification);
+  const lastCompaniesHref = useUiStore((s) => s.lastCompaniesHref);
   const [refreshing, setRefreshing] = useState(false);
   const [refreshError, setRefreshError] = useState(false);
 
@@ -121,7 +122,10 @@ export function LiveWorkspace({
           data-open={menu ? "true" : "false"}
         >
           {HEADER_DESTINATIONS.map((d) => {
-            const href = liveHref(d.key);
+            const href =
+              d.key === "companies" && lastCompaniesHref && active !== "companies"
+                ? lastCompaniesHref
+                : liveHref(d.key);
             return (
               <a
                 key={d.key}

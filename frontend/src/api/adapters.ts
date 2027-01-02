@@ -21,12 +21,14 @@ import type {
 import type {
   AgentAnswer,
   Company,
+  CompanyExposureResult,
   CompanyRiskSummary,
   CompanySummary,
   EntityRef,
   EntityType,
   EventType,
   ExposureContribution,
+  HopDepth,
   ImpactAnalysis,
   ImpactPathEdge,
   PathEntity,
@@ -64,9 +66,21 @@ export function normalizeEntityType(label: string): EntityType {
   return found ?? "Unknown";
 }
 
+export function isKnownRiskLevel(value: string): value is RiskLevel {
+  return RISK_LEVELS.includes(value.trim().toUpperCase() as RiskLevel);
+}
+
 export function normalizeRiskLevel(value: string): RiskLevel {
   const normalized = value.trim().toUpperCase();
   return RISK_LEVELS.includes(normalized as RiskLevel) ? normalized as RiskLevel : "NONE";
+}
+
+function adaptRiskBand(value: string): { riskLevel: RiskLevel; riskBandValid: boolean; rawRiskLevel?: string } {
+  const normalized = value.trim().toUpperCase();
+  if (RISK_LEVELS.includes(normalized as RiskLevel)) {
+    return { riskLevel: normalized as RiskLevel, riskBandValid: true };
+  }
+  return { riskLevel: "NONE", riskBandValid: false, rawRiskLevel: value };
 }
 
 function optionalString(value: unknown): string | undefined {
@@ -202,14 +216,28 @@ export function adaptCompanyNetwork(dto: CompanyNetworkDto): StructureGraph {
       ...(typeof relationship.properties?.dependency_weight === "number" ? { weight: relationship.properties.dependency_weight } : {}),
       ...(typeof relationship.properties?.weight_source === "string" ? { weightSource: relationship.properties.weight_source } : {}),
       ...(typeof relationship.properties?.confidence === "number" ? { confidence: relationship.properties.confidence } : {}),
-      evidence: { availability: relationship.evidence_status, source: optionalString(relationship.properties?.source) },
+      evidence: {
+        availability: relationship.evidence_status,
+        source: optionalString(relationship.properties?.source),
+        ...(safeHttpUrl(relationship.properties?.source_url) ? { sourceUrl: safeHttpUrl(relationship.properties?.source_url) } : {}),
+        ...(typeof relationship.properties?.confidence === "number" ? { confidence: relationship.properties.confidence } : {}),
+      },
       metadata: relationship.properties ?? {},
     })),
   };
 }
 
 export function adaptCompanyRisk(dto: RiskSummaryDto): CompanyRiskSummary {
-  return { companyId: dto.company_id, currentRisk: dto.risk_score, riskLevel: normalizeRiskLevel(dto.risk_level), contributingEventCount: dto.contributing_event_count, maxHops: dto.max_hops };
+  const band = adaptRiskBand(dto.risk_level);
+  return {
+    companyId: dto.company_id,
+    currentRisk: dto.risk_score,
+    riskLevel: band.riskLevel,
+    riskBandValid: band.riskBandValid,
+    ...(band.rawRiskLevel !== undefined ? { rawRiskLevel: band.rawRiskLevel } : {}),
+    contributingEventCount: dto.contributing_event_count,
+    maxHops: dto.max_hops,
+  };
 }
 
 function impactEdges(edges: ImpactPathEdgeDto[] | null | undefined): ImpactPathEdge[] | undefined {
@@ -303,6 +331,15 @@ export function adaptCompanyExposure(dto: CompanyExposureResponseDto): ExposureC
   });
 }
 
+export function adaptCompanyExposureResult(dto: CompanyExposureResponseDto, maxHops: HopDepth): CompanyExposureResult {
+  return {
+    companyId: dto.company_id,
+    maxHops,
+    eventCount: dto.event_count,
+    exposures: adaptCompanyExposure(dto),
+  };
+}
+
 export function adaptRiskHistory(dto: RiskHistoryResponseDto): RiskHistory {
   return {
     companyId: dto.company_id,
@@ -312,7 +349,17 @@ export function adaptRiskHistory(dto: RiskHistoryResponseDto): RiskHistory {
     totalPoints: dto.total_points ?? undefined,
     limit: dto.limit ?? undefined,
     truncated: dto.truncated ?? undefined,
-    points: dto.points.map((point) => ({ timestamp: toTimestamp(point.timestamp), currentRisk: point.risk_score, riskLevel: normalizeRiskLevel(point.risk_level), eventId: point.event_id })),
+    points: dto.points.map((point) => {
+      const band = adaptRiskBand(point.risk_level);
+      return {
+        timestamp: toTimestamp(point.timestamp),
+        currentRisk: point.risk_score,
+        riskLevel: band.riskLevel,
+        riskBandValid: band.riskBandValid,
+        ...(band.rawRiskLevel !== undefined ? { rawRiskLevel: band.rawRiskLevel } : {}),
+        eventId: point.event_id,
+      };
+    }),
   };
 }
 

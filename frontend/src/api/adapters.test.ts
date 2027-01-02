@@ -3,12 +3,15 @@ import {
   adaptAgentAnswer,
   adaptCompanyBlastRadius,
   adaptCompanyExposure,
+  adaptCompanyExposureResult,
   adaptCompanyNetwork,
+  adaptCompanyRisk,
   adaptEvent,
   adaptEventBlastRadius,
   adaptRiskHistory,
   adaptRiskStreamMessage,
   adaptSearchResult,
+  isKnownRiskLevel,
   normalizeEntityType,
   normalizeEventType,
 } from "./adapters";
@@ -161,5 +164,79 @@ describe("Phase 3 adapters", () => {
       riskLevel: "HIGH",
       triggerEventType: "FACILITY_OUTAGE",
     });
+  });
+
+  it("flags unsupported risk bands instead of silently reporting NONE", () => {
+    expect(isKnownRiskLevel("HIGH")).toBe(true);
+    expect(isKnownRiskLevel("SEVERE")).toBe(false);
+
+    const summary = adaptCompanyRisk({
+      company_id: "nvidia",
+      risk_score: 0.5,
+      risk_level: "SEVERE",
+      contributing_event_count: 1,
+      max_hops: 2,
+    });
+    expect(summary.riskBandValid).toBe(false);
+    expect(summary.rawRiskLevel).toBe("SEVERE");
+
+    const history = adaptRiskHistory({
+      company_id: "nvidia",
+      max_hops: 2,
+      count: 1,
+      points: [{ timestamp: "2026-09-24T00:00:00Z", risk_score: 0.5, risk_level: "UNKNOWN_BAND", event_id: "evt-1" }],
+    });
+    expect(history.points[0].riskBandValid).toBe(false);
+    expect(history.points[0].rawRiskLevel).toBe("UNKNOWN_BAND");
+  });
+
+  it("preserves event_count and maxHops on adaptCompanyExposureResult", () => {
+    const result = adaptCompanyExposureResult(
+      {
+        company_id: "nvidia",
+        event_count: 2,
+        exposures: [
+          { event_id: "evt-1", event_type: "SUPPLY_DISRUPTION", severity: "high", affected_company_id: "tsmc", affected_company_name: "TSMC", hop_distance: 1, initial_risk: 0.75, path_dependency: 1, distance_decay: 1, propagated_risk: 0.75, path: [{ company_id: "tsmc", name: "TSMC" }, { company_id: "nvidia", name: "NVIDIA" }], evidence_status: "PARTIAL" },
+          { event_id: "evt-2", event_type: "FACILITY_OUTAGE", severity: "low", affected_company_id: "asml", affected_company_name: "ASML", hop_distance: 2, initial_risk: 0.25, path_dependency: 1, distance_decay: 0.7, propagated_risk: 0.175, path: [{ company_id: "asml", name: "ASML" }, { company_id: "tsmc", name: "TSMC" }, { company_id: "nvidia", name: "NVIDIA" }], evidence_status: "UNAVAILABLE" },
+        ],
+      },
+      2,
+    );
+    expect(result.companyId).toBe("nvidia");
+    expect(result.maxHops).toBe(2);
+    expect(result.eventCount).toBe(2);
+    expect(result.exposures).toHaveLength(2);
+  });
+
+  it("preserves safe sourceUrl on company network edges", () => {
+    const graph = adaptCompanyNetwork({
+      company_id: "tsmc",
+      depth: 1,
+      nodes: [
+        { id: "Company:tsmc", label: "Company", name: "TSMC", properties: { company_id: "tsmc" } },
+        { id: "Company:nvidia", label: "Company", name: "NVIDIA", properties: { company_id: "nvidia" } },
+      ],
+      relationships: [
+        {
+          id: "rel-1",
+          source: "Company:tsmc",
+          target: "Company:nvidia",
+          relationship_type: "SUPPLIES",
+          properties: { source: "SEC 10-K", source_url: "https://sec.gov/filing", confidence: 0.85 },
+          evidence_status: "AVAILABLE",
+        },
+        {
+          id: "rel-2",
+          source: "Company:tsmc",
+          target: "Company:nvidia",
+          relationship_type: "DEPENDS_ON",
+          properties: { source_url: "javascript:alert(1)" },
+          evidence_status: "PARTIAL",
+        },
+      ],
+    });
+    expect(graph.edges[0].evidence?.sourceUrl).toBe("https://sec.gov/filing");
+    expect(graph.edges[0].evidence?.confidence).toBe(0.85);
+    expect(graph.edges[1].evidence?.sourceUrl).toBeUndefined();
   });
 });

@@ -18,15 +18,23 @@ export function newRendererState(): RendererState {
 
 function visibleElements(cy: Core) { return cy.elements().filter(element => !element.hasClass("graph-hidden")); }
 
+const MAX_AUTO_FIT_ZOOM = 0.88;
+
 export function fitVisible(cy: Core, projection?: GraphProjection) {
   if (projection?.rings?.length) {
     const radius = Math.max(...projection.rings.map(ring => ring.radius)) + 85;
-    const zoom = Math.max(cy.minZoom(), Math.min(cy.maxZoom(), Math.min(cy.width(), cy.height()) / (radius * 2)));
+    const zoom = Math.max(cy.minZoom(), Math.min(cy.maxZoom(), MAX_AUTO_FIT_ZOOM, Math.min(cy.width(), cy.height()) / (radius * 2)));
     cy.viewport({ zoom, pan: { x: cy.width() / 2, y: cy.height() / 2 } });
     return;
   }
   const visible = visibleElements(cy);
-  if (visible.length) cy.fit(visible, 40);
+  if (visible.length) {
+    cy.fit(visible, 40);
+    if (cy.zoom() > MAX_AUTO_FIT_ZOOM) {
+      cy.zoom(MAX_AUTO_FIT_ZOOM);
+      cy.center(visible);
+    }
+  }
 }
 
 export function centerFocus(cy: Core, focusId: string | null) {

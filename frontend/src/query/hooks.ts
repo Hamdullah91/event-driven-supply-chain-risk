@@ -5,6 +5,7 @@ import {
   adaptCompany,
   adaptCompanyBlastRadius,
   adaptCompanyExposure,
+  adaptCompanyExposureResult,
   adaptCompanyNetwork,
   adaptCompanyRisk,
   adaptCompanySummary,
@@ -69,6 +70,14 @@ export function useCompanyRisk(companyId: string | undefined, maxHops: 1 | 2 | 3
 
 export function useCompanyExposure(companyId: string | undefined, maxHops: 1 | 2 | 3) {
   return useQuery({ queryKey: queryKeys.companyExposure(companyId ?? "", maxHops), queryFn: ({ signal }) => api.getCompanyExposure(companyId!, maxHops, signal).then(adaptCompanyExposure), enabled: Boolean(companyId) });
+}
+
+export function useCompanyExposureResult(companyId: string | undefined, maxHops: 1 | 2 | 3) {
+  return useQuery({
+    queryKey: queryKeys.companyExposureResult(companyId ?? "", maxHops),
+    queryFn: ({ signal }) => api.getCompanyExposure(companyId!, maxHops, signal).then((dto) => adaptCompanyExposureResult(dto, maxHops)),
+    enabled: Boolean(companyId),
+  });
 }
 
 export function useCompanyImpact(companyId: string | undefined, maxHops: 1 | 2 | 3, keepSameOrigin = false) {

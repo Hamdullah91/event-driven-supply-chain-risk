@@ -263,7 +263,7 @@ export function NvlGraphCanvas({
     try {
       nvl.fit(ids, {
         animated: false,
-        maxZoom: latestRef.current.compact ? 1.15 : latestRef.current.mode === "impact" ? 1.1 : 1.05,
+        maxZoom: latestRef.current.compact ? 1.15 : 0.88,
         minZoom: NVL_MIN_ZOOM,
       });
       requestAnimationFrame(() => publishViewport());
@@ -421,7 +421,7 @@ export function NvlGraphCanvas({
       minZoom: NVL_MIN_ZOOM,
       maxZoom: NVL_MAX_ZOOM,
       allowDynamicMinZoom: true,
-      initialZoom: mode === "impact" ? 0.95 : 0.85,
+      initialZoom: mode === "impact" ? 0.88 : 0.85,
       disableTelemetry: true,
       disableWebWorkers: true,
       disableAria: true, // Our component provides full accessible DOM alternatives and labels.

@@ -165,8 +165,17 @@ export type CompanyRiskSummary = {
   companyId: string;
   currentRisk: number;
   riskLevel: RiskLevel;
+  riskBandValid?: boolean;
+  rawRiskLevel?: string;
   contributingEventCount: number;
   maxHops: HopDepth;
+};
+
+export type CompanyExposureResult = {
+  companyId: string;
+  maxHops: HopDepth;
+  eventCount: number;
+  exposures: ExposureContribution[];
 };
 
 export type ExposureContribution = {
@@ -193,6 +202,8 @@ export type RiskHistoryPoint = {
   timestamp: string;
   currentRisk: number;
   riskLevel: RiskLevel;
+  riskBandValid?: boolean;
+  rawRiskLevel?: string;
   eventId: string;
 };
 

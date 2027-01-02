@@ -21,5 +21,11 @@ export function useLiveParams(){
   return params;
 }
 export function liveDepth(value:string|null):1|2|3{return value==="1"?1:value==="2"?2:3;}
-export function liveCompanyHref(id:string){return liveHref("companies",{companyId:id});}
-export function liveImpactHref(id:string){return liveHref("network",{mode:"impact",eventId:id,maxHops:3});}
+export function parseHopCap(value:string|null):1|2|3{return value==="1"?1:value==="2"?2:3;}
+export function parseStructureDepth(value:string|null):1|2|3{return value==="2"?2:value==="3"?3:1;}
+export function liveCompanyHref(id:string,opts?:{maxHops?:1|2|3;eventId?:string}){
+  return liveHref("companies",{companyId:id,maxHops:opts?.maxHops,eventId:opts?.eventId});
+}
+export function liveImpactHref(id:string,maxHops:1|2|3=3){
+  return liveHref("network",{mode:"impact",eventId:id,maxHops});
+}

@@ -12,6 +12,7 @@ export const queryKeys = {
   eventBlastRadius: (eventId: string, maxHops: number) => ["event-blast-radius", eventId, maxHops] as const,
   companyRisk: (companyId: string, maxHops: number) => ["company-risk", companyId, maxHops] as const,
   companyExposure: (companyId: string, maxHops: number) => ["company-exposure", companyId, maxHops] as const,
+  companyExposureResult: (companyId: string, maxHops: number) => ["company-exposure", companyId, maxHops, "result"] as const,
   companyBlastRadius: (companyId: string, maxHops: number) => ["company-blast-radius", companyId, maxHops] as const,
   riskHistory: (companyId: string, maxHops: number, limit: number) => ["risk-history", companyId, maxHops, limit] as const,
   health: () => ["health", "detailed"] as const,

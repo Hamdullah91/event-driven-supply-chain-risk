@@ -61,3 +61,22 @@ it("bounds pending update identities and preserves the need for reconciliation",
   expect(useUiStore.getState().newRiskNotification?.pendingUpdates).toHaveLength(100);
   expect(useUiStore.getState().newRiskNotification?.requiresReconciliation).toBe(true);
 });
+
+it("stores investigation context and brief drafts independently keyed by event ID", () => {
+  const store = useUiStore.getState();
+  store.setInvestigation({ eventId: "evt-1", companyId: "nvidia", maxHops: 2 });
+  store.setBriefDraft("evt-1", {
+    sourceChecked: "Checked Reuters",
+    unknowns: "Missing contract weight",
+    conclusion: "Verify",
+    nextCheck: "Supply manager",
+  });
+  expect(useUiStore.getState().investigation).toEqual({
+    eventId: "evt-1",
+    companyId: "nvidia",
+    maxHops: 2,
+  });
+  expect(useUiStore.getState().briefDrafts?.["evt-1"]?.conclusion).toBe("Verify");
+  store.clearBriefDraft("evt-1");
+  expect(useUiStore.getState().briefDrafts?.["evt-1"]).toBeUndefined();
+});
